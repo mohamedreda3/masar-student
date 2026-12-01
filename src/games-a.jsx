@@ -483,6 +483,7 @@ export function StoryOrder({ config, onDone }) {
   return (
     <>
       <Hud label="الصفحات" done={res ? res.score : 0} total={pages.length} />
+      {config.heading?.trim() && <div className="g-prompt" style={{ textAlign: 'center', fontWeight: 800, margin: '4px 0 10px' }}>📖 {config.heading.trim()}</div>}
       <div className="so-book" ref={list}>
         {(res ? pages.map((_, i) => i) : seq).map((p, k) => {
           const pg = pages[p];

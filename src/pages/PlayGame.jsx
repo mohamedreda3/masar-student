@@ -79,7 +79,9 @@ export default function PlayGame() {
   const toggleMute = () => { const m = !mute; setMuted(m); setMute(m); if (!m) clickSound(); };
   const pct = mine ? (mine.max_score ? Math.round((mine.score / mine.max_score) * 100) : 0) : 0;
   const stars = starsOf(mine ? pct : null);
-  const howText = G?.instructions || E?.how || G?.description;
+  // a game's own title (e.g. story_order «رتّب الجمل») replaces the fixed default instruction
+  const ownHeading = G?.config?.heading?.trim();
+  const howText = G?.instructions || ownHeading || E?.how || G?.description;
 
   return (
     <div className="page gs-page" style={{ '--cat': color }}>
