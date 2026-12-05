@@ -209,7 +209,7 @@ function CurrentStation({ P }) {
   const U = {
     ar: cu.title, en: cu.title_en, img: unitArt(cu.title, cu.image), desc: cu.description, descEn: cu.description_en,
     stage: unit?.grade?.year_code || cu.level?.code, grade: unit?.grade?.name || cu.level?.name,
-    lessons: (cu.lessons || []).map(l => ({ id: l.id, n: l.number, ar: l.name, en: l.description, status: ST(l.status), pct: Math.round(l.progress_percentage || 0), img: lessonArt(l.thumbnail, l.id) })),
+    lessons: (cu.lessons || []).map(l => ({ id: l.id, n: l.number, ar: l.name, en: l.description, status: ST(l.status), pct: Math.round(l.progress_percentage || 0), img: lessonArt(l.thumbnail, l.id), why: l.locked_reason_label })),
   };
   const CL = unit?.continue_lesson;
   const cur = U.lessons.find(l => l.status === 'current') || U.lessons[0] || {};
@@ -292,7 +292,7 @@ function CurrentStation({ P }) {
                   </div>
                 );
                 return l.status === 'locked'
-                  ? <div key={l.n} title="يُفتح بعد الدرس السابق">{card}</div>
+                  ? <div key={l.n} title={l.why || "لم يفتح معلمك هذا الدرس بعد"}>{card}</div>
                   : <Link key={l.n} to={'/lesson?id=' + l.id}>{card}</Link>;
               })}
             </div>

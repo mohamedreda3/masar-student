@@ -78,7 +78,7 @@ export default function Unit() {
   const U = {
     ar: u.title, en: u.title_en, img: unitArt(u.title, u.image), desc: u.description,
     stage: u.grade?.year_code || u.level?.code, grade: u.grade?.name || u.level?.name,
-    lessons: (u.lessons || []).map(l => ({ id: l.id, n: l.number, ar: l.name, en: l.description, status: toStatus(l.status), pct: Math.round(l.progress_percentage || 0), img: lessonArt(l.thumbnail, l.id), done: l.activities_completed, of: l.activities_count })),
+    lessons: (u.lessons || []).map(l => ({ id: l.id, n: l.number, ar: l.name, en: l.description, status: toStatus(l.status), pct: Math.round(l.progress_percentage || 0), img: lessonArt(l.thumbnail, l.id), done: l.activities_completed, of: l.activities_count, why: l.locked_reason_label })),
   };
   // الأهداف: items لكل درس (عربي/إنكليزي) — نسطّحها
   const unitObjectives = (u.objectives || []).flatMap(o => {
@@ -192,7 +192,7 @@ export default function Unit() {
                 </div>
                 <div className="meta">
                   <span>{l.status === 'current' ? `أنجزت ${l.done} من ${l.of} خطوة`
-                    : l.status === 'locked' ? '🔒 يُفتح بعد الدرس السابق'
+                    : l.status === 'locked' ? `🔒 ${l.why || 'لم يفتح معلمك هذا الدرس بعد'}`
                     : `✓ أنجزت ${l.of} خطوات`}</span>
                   <span className="pct">{l.pct}٪</span>
                 </div>
