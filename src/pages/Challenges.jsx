@@ -20,7 +20,7 @@ const CH_LOOK = {
 };
 const GAME_IMG = { memory_match: '/img/scene-cards.png', word_builder: '/img/needs-words.png', drag_drop: '/img/scene-market.png', puzzle: '/img/scene-story.png', speed_quiz: '/img/scene-discover.png', custom: '/img/scene-garden.png' };
 const gameImg = (g) => realImg(g?.image) || GAME_IMG[g?.game_type] || '/img/scene-cards.png';
-const ST_AR = { completed: 'اكتمل ✓', in_progress: 'جارٍ', not_started: 'لم يبدأ' };
+const ST_AR = { completed: 'اكتمل ✓', in_progress: 'جارٍ', not_started: 'لم يبدأ', unavailable: 'غير متاح بعد' };
 
 /* تفاصيل تحدٍّ — طريقة الحساب + أنشطة مقترحة + آخر 4 أسابيع */
 function ChallengeDetails({ k, onClose }) {
@@ -44,7 +44,7 @@ function ChallengeDetails({ k, onClose }) {
           <button className="btn-sm" onClick={() => { clickSound(); onClose(); }}>✕ إغلاق</button>
         </div>
         <div className="lesson-foot" style={{ paddingTop: 14 }}>
-          <span className="pct">{D.challenge.current}/{D.challenge.target}</span>
+          <span className="pct">{D.challenge.status === 'unavailable' ? '—' : `${D.challenge.current}/${D.challenge.target}`}</span>
           <div className="bar"><i style={{ width: D.challenge.progress_percentage + '%', background: L.color }} /></div>
           <span className="pct">🎁 {D.challenge.reward_points} نقطة{D.challenge.reward_given ? ' ✓' : ''}</span>
         </div>
@@ -139,7 +139,7 @@ export default function Challenges() {
                 <div className="d">{c.goal}</div>
                 <div className="en2">{c.goal_en}</div>
                 <div className="cnt">
-                  <span>{c.current}/{c.target}</span>
+                  <span>{c.status === 'unavailable' ? '—' : `${c.current}/${c.target}`}</span>
                   <span style={{ fontSize: 11, color: c.status === 'completed' ? 'var(--green-deep)' : 'var(--mute)' }}>{ST_AR[c.status]}</span>
                 </div>
                 <div className="bar thin"><i style={{ width: c.progress_percentage + '%', background: L.color }} /></div>

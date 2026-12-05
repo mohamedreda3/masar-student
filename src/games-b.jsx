@@ -84,6 +84,63 @@ function QuickFire({ config, onDone, skin }) {
 export const GrammarMaze = (p) => <QuickFire {...p} skin="maze" />;
 export const AnswerPlane = (p) => <QuickFire {...p} skin="plane" />;
 
+/* treasure_hunt / city_adventure — رحلة على خريطة: كل محطة سؤال، والإجابة الصحيحة تنقل الطالب للمحطة التالية حتى الكنز / الوجهة */
+const JOURNEY_SKINS = {
+  treasure: { walker: '🧭', stops: ['🏝️', '🌴', '🦜', '⚓', '🗿', '🐚', '⛵', '🌋', '🪸', '🏴‍☠️'], goal: '💰', goalShut: '🧰', win: 'وجدت الكنز!', cls: 'jq-treasure' },
+  city: { walker: '🚲', stops: ['🏫', '🏪', '🌳', '🕌', '🏥', '🚉', '📚', '🏟️', '🍞', '🏛️'], goal: '🎡', goalShut: '🎡', win: 'وصلت إلى وجهتك!', cls: 'jq-city' },
+};
+function JourneyQuiz({ config, onDone, skin }) {
+  const S = JOURNEY_SKINS[skin];
+  const qs = useMemo(() => (config.shuffle === false ? config.questions || [] : shuffle(config.questions || [])), [config]);
+  const maxLives = config.lives || 3;
+  const [i, setI] = useState(0);
+  const [right, setRight] = useState(0);
+  const [lives, setLives] = useState(maxLives);
+  const [pick, setPick] = useState(null);
+  const [res, finish] = useFinish(onDone);
+  const clock = useClock(null);
+  const Q = qs[i];
+  const go = (ok) => {
+    const r = right + (ok ? 1 : 0), l = lives - (ok ? 0 : 1);
+    setRight(r); setLives(l);
+    setTimeout(() => {
+      setPick(null);
+      if (l <= 0 || i >= qs.length - 1) finish({ score: r, max_score: qs.length, mistakes: maxLives - l, time_spent_seconds: clock.spent(), completed: l > 0 });
+      else setI(i + 1);
+    }, ok ? 900 : 2000);
+  };
+  const left = useCountdown(config.seconds_per_question, i, !res && pick == null, () => { buzzSound(); setPick(-1); go(false); });
+  const tap = (k) => { if (pick != null) return; setPick(k); const ok = k === Q.answer_index; ok ? dingSound() : buzzSound(); go(ok); };
+  if (!Q && !res) return null;
+  const st = (k) => (pick == null ? '' : k === Q.answer_index ? ' ok' : k === pick ? ' bad' : ' dim');
+  const at = pick != null && pick === Q?.answer_index ? i + 1 : i; // the walker moves on a right answer
+  return (
+    <>
+      <Hud label="المحطة" done={i} total={qs.length} />
+      <div className={'jq-map ' + S.cls}>
+        {qs.map((_, k) => (
+          <span key={k} className={'jq-stop' + (k < at ? ' done' : '')}>
+            {k === at && !res ? <b className="jq-walker">{S.walker}</b> : null}{S.stops[k % S.stops.length]}
+          </span>
+        ))}
+        <span className={'jq-stop goal' + (res?.completed ? ' won' : '')}>{res?.completed ? S.goal : S.goalShut}</span>
+      </div>
+      {!res && <>
+        <div className="qf-top"><Lives n={lives} max={maxLives} /><Ring left={left} total={config.seconds_per_question} size={44} /></div>
+        <div className={'qf-q jq-q ' + S.cls}><Picture src={Q.image} alt={Q.q || 'صورة السؤال'} className="qf-img" /><SoundButton src={Q.audio} size="sm" label={Q.q} /><span>{Q.q}</span></div>
+        <div className="jq-opts">
+          {Q.options.map((o, k) => <button key={k} type="button" className={'jq-opt' + st(k)} onClick={() => tap(k)}>{o}</button>)}
+        </div>
+        {pick != null && pick !== Q.answer_index && <div className="g-answer">💡 {Q.explanation || `الإجابة: ${Q.options[Q.answer_index]}`}</div>}
+      </>}
+      {res?.completed && <div className="jq-win">{S.goal} {S.win}</div>}
+      {res && <DoneBox r={res} />}
+    </>
+  );
+}
+export const TreasureHunt = (p) => <JourneyQuiz {...p} skin="treasure" />;
+export const CityAdventure = (p) => <JourneyQuiz {...p} skin="city" />;
+
 /* vocab_maze — متاهة المفردات: الكلمة المستهدفة مع صوتها، وكل باب يحمل معنى؛ الباب الصحيح يفتح الطريق */
 export function VocabMaze({ config, onDone }) {
   const rounds = useMemo(() => shuffle(config.rounds || []).map((r) => ({ ...r, options: shuffle(r.options || []) })), [config]);
