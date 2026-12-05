@@ -86,12 +86,42 @@ export const AnswerPlane = (p) => <QuickFire {...p} skin="plane" />;
 
 /* treasure_hunt / city_adventure — رحلة على خريطة: كل محطة سؤال، والإجابة الصحيحة تنقل الطالب للمحطة التالية حتى الكنز / الوجهة */
 const JOURNEY_SKINS = {
-  treasure: { walker: '🧭', stops: ['🏝️', '🌴', '🦜', '⚓', '🗿', '🐚', '⛵', '🌋', '🪸', '🏴‍☠️'], goal: '💰', goalShut: '🧰', win: 'وجدت الكنز!', cls: 'jq-treasure' },
-  city: { walker: '🚲', stops: ['🏫', '🏪', '🌳', '🕌', '🏥', '🚉', '📚', '🏟️', '🍞', '🏛️'], goal: '🎡', goalShut: '🎡', win: 'وصلت إلى وجهتك!', cls: 'jq-city' },
+  maze: { start: '🚪', deco: ['🌿', '🍄', '🦋', '🌼', '🐞', '🌿'], walker: '🧒', stops: ['🔀', '🔀', '🔀', '🔀', '🔀', '🔀', '🔀', '🔀', '🔀', '🔀'], goal: '🏆', goalShut: '🏁', win: 'خرجت من المتاهة!', cls: 'jq-maze', label: 'المفترق' },
+  treasure: { start: '⛵', deco: ['☀️', '🌊', '🐚', '🌴', '🦀', '☁️'], walker: '🧑‍🦱', stops: ['🏝️', '🌴', '🦜', '⚓', '🗿', '🐚', '⛵', '🌋', '🪸', '🏴‍☠️'], goal: '💰', goalShut: '🧰', win: 'وجدت الكنز!', cls: 'jq-treasure' },
+  city: { start: '🏠', deco: ['☁️', '🏢', '🚦', '🌳', '🚌', '☁️'], walker: '🚴', stops: ['🏫', '🏪', '🌳', '🕌', '🏥', '🚉', '📚', '🏟️', '🍞', '🏛️'], goal: '🎡', goalShut: '🎡', win: 'وصلت إلى وجهتك!', cls: 'jq-city' },
 };
-function JourneyQuiz({ config, onDone, skin }) {
+
+/* مشهد المغامرة: طريق متعرّج بمحطات، والشخصية تمشي عليه من محطة لمحطة */
+const sceneStops = (n) => {
+  const total = n + 1; // the stations + the goal
+  return Array.from({ length: total + 1 }, (_, k) => ({ x: 92 - (84 * k) / total, y: k % 2 ? 24 : 54 }));
+};
+function JourneyScene({ S, n, at, bump, won, done }) {
+  const pts = sceneStops(n);
+  const d = pts.map((p, k) => (k === 0 ? `M ${p.x} ${p.y}` : `C ${pts[k - 1].x - 5} ${pts[k - 1].y}, ${p.x + 5} ${p.y}, ${p.x} ${p.y}`)).join(' ');
+  const pos = pts[won ? pts.length - 1 : Math.min(at, pts.length - 1)];
+  return (
+    <div className={'jq-scene ' + S.cls}>
+      {S.deco.map((x, k) => <span key={k} className={'jq-deco d' + k} aria-hidden="true">{x}</span>)}
+      <svg className="jq-road" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <path d={d} className="base" />
+        <path d={d} className="done" pathLength="100" style={{ strokeDasharray: 100, strokeDashoffset: 100 - (100 * Math.min(at, pts.length - 1)) / (pts.length - 1) }} />
+      </svg>
+      <span className="jq-node start" style={{ left: pts[0].x + '%', top: pts[0].y + '%' }}>{S.start}</span>
+      {Array.from({ length: n }, (_, k) => (
+        <span key={k} className={'jq-node' + (k + 1 <= at ? ' done' : k + 1 === at + 1 ? ' next' : '')} style={{ left: pts[k + 1].x + '%', top: pts[k + 1].y + '%' }}>
+          {S.stops[k % S.stops.length]}<i>{k + 1}</i>
+        </span>
+      ))}
+      <span className={'jq-node goal' + (won ? ' won' : '')} style={{ left: pts[n + 1].x + '%', top: pts[n + 1].y + '%' }}>{won ? S.goal : S.goalShut}</span>
+      {!done || won ? <span className={'jq-hero' + (bump ? ' bump' : '')} style={{ left: pos.x + '%', top: pos.y + '%' }}>{S.walker}</span> : null}
+      {won && <div className="jq-confetti" aria-hidden="true">{'✨🎉⭐🎊✨'.split('').filter((c) => c.trim()).map((c, k) => <i key={k} style={{ '--k': k }}>{c}</i>)}</div>}
+    </div>
+  );
+}
+function JourneyQuiz({ config, onDone, skin, questions }) {
   const S = JOURNEY_SKINS[skin];
-  const qs = useMemo(() => (config.shuffle === false ? config.questions || [] : shuffle(config.questions || [])), [config]);
+  const qs = useMemo(() => questions || (config.shuffle === false ? config.questions || [] : shuffle(config.questions || [])), [config, questions]);
   const maxLives = config.lives || 3;
   const [i, setI] = useState(0);
   const [right, setRight] = useState(0);
@@ -100,6 +130,7 @@ function JourneyQuiz({ config, onDone, skin }) {
   const [res, finish] = useFinish(onDone);
   const clock = useClock(null);
   const Q = qs[i];
+  useEffect(() => { if (questions && Q?.audio) playClip(Q.audio); }, [i]); // eslint-disable-line react-hooks/exhaustive-deps
   const go = (ok) => {
     const r = right + (ok ? 1 : 0), l = lives - (ok ? 0 : 1);
     setRight(r); setLives(l);
@@ -107,7 +138,7 @@ function JourneyQuiz({ config, onDone, skin }) {
       setPick(null);
       if (l <= 0 || i >= qs.length - 1) finish({ score: r, max_score: qs.length, mistakes: maxLives - l, time_spent_seconds: clock.spent(), completed: l > 0 });
       else setI(i + 1);
-    }, ok ? 900 : 2000);
+    }, ok ? 1200 : 2000);
   };
   const left = useCountdown(config.seconds_per_question, i, !res && pick == null, () => { buzzSound(); setPick(-1); go(false); });
   const tap = (k) => { if (pick != null) return; setPick(k); const ok = k === Q.answer_index; ok ? dingSound() : buzzSound(); go(ok); };
@@ -116,22 +147,32 @@ function JourneyQuiz({ config, onDone, skin }) {
   const at = pick != null && pick === Q?.answer_index ? i + 1 : i; // the walker moves on a right answer
   return (
     <>
-      <Hud label="المحطة" done={i} total={qs.length} />
-      <div className={'jq-map ' + S.cls}>
-        {qs.map((_, k) => (
-          <span key={k} className={'jq-stop' + (k < at ? ' done' : '')}>
-            {k === at && !res ? <b className="jq-walker">{S.walker}</b> : null}{S.stops[k % S.stops.length]}
-          </span>
-        ))}
-        <span className={'jq-stop goal' + (res?.completed ? ' won' : '')}>{res?.completed ? S.goal : S.goalShut}</span>
+      <Hud label={S.label || 'المحطة'} done={i} total={qs.length} />
+      <div className={'jq-stage ' + S.cls}>
+        <JourneyScene S={S} n={qs.length} at={at} bump={pick != null && pick !== Q?.answer_index} won={!!res?.completed} done={!!res} />
+        {!res && <div className="jq-hud"><Lives n={lives} max={maxLives} /><Ring left={left} total={config.seconds_per_question} size={44} /></div>}
+        {!res && Q && (
+          <div className="jq-sign">
+            <Picture src={Q.image} alt={Q.q || 'صورة'} className="jq-sign-img" />
+            {Q.kicker && <small>{Q.kicker}</small>}
+            <span className={Q.big ? 'big' : ''}>{Q.q}</span>
+            <SoundButton src={Q.audio} size="sm" label={Q.q} />
+          </div>
+        )}
       </div>
-      {!res && <>
-        <div className="qf-top"><Lives n={lives} max={maxLives} /><Ring left={left} total={config.seconds_per_question} size={44} /></div>
-        <div className={'qf-q jq-q ' + S.cls}><Picture src={Q.image} alt={Q.q || 'صورة السؤال'} className="qf-img" /><SoundButton src={Q.audio} size="sm" label={Q.q} /><span>{Q.q}</span></div>
-        <div className="jq-opts">
-          {Q.options.map((o, k) => <button key={k} type="button" className={'jq-opt' + st(k)} onClick={() => tap(k)}>{o}</button>)}
+      {!res && Q && <>
+        <div className={'jq-opts ' + S.cls} style={{ '--n': Q.options.length }}>
+          {Q.options.map((o, k) => {
+            const t = typeof o === 'object' && o ? o : { text: o };
+            return (
+              <button key={k} type="button" className={'jq-opt' + st(k)} onClick={() => tap(k)}>
+                {t.image && <Picture src={t.image} alt={t.text || 'صورة'} className="jq-opt-img" />}
+                <span>{t.text}</span>
+              </button>
+            );
+          })}
         </div>
-        {pick != null && pick !== Q.answer_index && <div className="g-answer">💡 {Q.explanation || `الإجابة: ${Q.options[Q.answer_index]}`}</div>}
+        {pick != null && pick !== Q.answer_index && <div className="g-answer">💡 {Q.explanation || `الإجابة: ${(Q.options[Q.answer_index]?.text ?? Q.options[Q.answer_index])}`}</div>}
       </>}
       {res?.completed && <div className="jq-win">{S.goal} {S.win}</div>}
       {res && <DoneBox r={res} />}
@@ -143,59 +184,12 @@ export const CityAdventure = (p) => <JourneyQuiz {...p} skin="city" />;
 
 /* vocab_maze — متاهة المفردات: الكلمة المستهدفة مع صوتها، وكل باب يحمل معنى؛ الباب الصحيح يفتح الطريق */
 export function VocabMaze({ config, onDone }) {
-  const rounds = useMemo(() => shuffle(config.rounds || []).map((r) => ({ ...r, options: shuffle(r.options || []) })), [config]);
-  const maxLives = config.lives || 3;
-  const [i, setI] = useState(0);
-  const [right, setRight] = useState(0);
-  const [lives, setLives] = useState(maxLives);
-  const [pick, setPick] = useState(null);
-  const [res, finish] = useFinish(onDone);
-  const clock = useClock(null);
-  const R = rounds[i];
-  const answer = R ? R.options.findIndex((o) => o.is_correct) : -1;
-  useEffect(() => { if (R?.audio) playClip(R.audio); return () => stopAudio(); }, [i]); // eslint-disable-line react-hooks/exhaustive-deps
-  const go = (ok) => {
-    const r = right + (ok ? 1 : 0), l = lives - (ok ? 0 : 1);
-    setRight(r); setLives(l);
-    setTimeout(() => {
-      setPick(null);
-      if (l <= 0 || i >= rounds.length - 1) finish({ score: r, max_score: rounds.length, mistakes: maxLives - l, time_spent_seconds: clock.spent(), completed: l > 0 });
-      else setI(i + 1);
-    }, ok ? 900 : 2000);
-  };
-  const left = useCountdown(config.seconds_per_round, i, !res && pick == null, () => { buzzSound(); setPick(-1); go(false); });
-  const tap = (k) => { if (pick != null) return; setPick(k); const ok = k === answer; ok ? dingSound() : buzzSound(); go(ok); };
-  if (!R && !res) return null;
-  const st = (k) => (pick == null ? '' : k === answer ? ' ok' : k === pick ? ' bad' : ' dim');
-  return (
-    <>
-      <Hud label="الكلمة" done={i} total={rounds.length} />
-      {!res && <>
-        <div className="qf-top"><Lives n={lives} max={maxLives} /><Ring left={left} total={config.seconds_per_round} size={44} /></div>
-        <div className="vm-trail">{rounds.map((_, k) => <span key={k} className={'vm-stop' + (k < i ? ' done' : k === i ? ' here' : '')}>{k < i ? '✓' : k === i ? '🧒' : k + 1}</span>)}<span className="vm-stop goal">🏁</span></div>
-        <div className="qf-q maze vm-target">
-          <Picture src={R.image} alt={R.word} className="qf-img" />
-          <small>الكلمة المستهدفة</small>
-          <span className="vm-word">{R.word}</span>
-          <SoundButton src={R.audio} size="sm" label={R.word} />
-        </div>
-        <div className="mz-scene">
-          <div className={'mz-walker' + (pick != null ? (pick === answer ? ' go' : ' bump') : '')} style={{ '--col': pick != null && pick >= 0 ? pick : Math.floor(R.options.length / 2), '--n': R.options.length }}>🧒</div>
-          <div className="mz-doors" style={{ '--n': R.options.length }}>
-            {R.options.map((o, k) => (
-              <button key={k} type="button" className={'mz-door' + st(k)} onClick={() => tap(k)}>
-                <span className="knob" />
-                {o.image && <Picture src={o.image} alt={o.text || 'صورة'} className="vm-opt-img" />}
-                {o.text}
-              </button>
-            ))}
-          </div>
-        </div>
-        {pick != null && pick !== answer && <div className="g-answer">💡 معنى «{R.word}»: {R.options[answer]?.text || '—'}</div>}
-      </>}
-      {res && <DoneBox r={res} />}
-    </>
-  );
+  const questions = useMemo(() => shuffle(config.rounds || []).map((r) => {
+    const options = shuffle(r.options || []);
+    return { q: r.word, kicker: 'ما معنى الكلمة؟', big: true, audio: r.audio, image: r.image, options: options.map((o) => ({ text: o.text, image: o.image })), answer_index: options.findIndex((o) => o.is_correct) };
+  }), [config]);
+  useEffect(() => () => stopAudio(), []);
+  return <JourneyQuiz config={{ ...config, seconds_per_question: config.seconds_per_round || 15 }} onDone={onDone} skin="maze" questions={questions} />;
 }
 
 /* error_hunt — محكمة الأخطاء: اضغط الكلمة الخاطئة (½) ثم اختر تصحيحها (½) */
