@@ -3559,3 +3559,41 @@ html[dir="rtl"] .duo-bubble::before,[dir="rtl"] .duo-bubble::before{transform:ro
   background: var(--brand-soft, #e8f5ee); color: var(--brand-ink, #15803d);
   font-weight: 800; font-size: 13px;
 }
+
+/* vocab_maze — متاهة المفردات */
+.vm-trail { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px; margin: 6px 0 10px; }
+.vm-trail .vm-stop { position: relative; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 900; background: #fef3c7; color: #b45309; border: 2px dashed #f59e0b; }
+.vm-trail .vm-stop + .vm-stop::before { content: ''; position: absolute; inset-inline-end: 100%; top: 50%; width: 4px; border-top: 2px dashed #f59e0b; }
+.vm-trail .vm-stop.done { background: #22c55e; color: #fff; border: 2px solid #16a34a; }
+.vm-trail .vm-stop.here { background: #fff; border: 2px solid #0ea5e9; transform: scale(1.2); }
+.vm-trail .vm-stop.goal { background: transparent; border: 0; font-size: 18px; }
+.vm-target { flex-direction: column; gap: 2px; text-align: center; }
+.vm-target small { font-size: 11px; font-weight: 800; opacity: .6; }
+.vm-word { font-size: 30px; font-weight: 900; color: #fff; line-height: 1.4; }
+.vm-opt-img { display: block; max-height: 48px; margin: 0 auto 4px; object-fit: contain; }
+
+/* ثيمات خريطة الرحلة: صحراء · كنز · مدينة */
+.map-themes { position: relative; margin-bottom: 14px; z-index: 3; display: flex; flex-wrap: wrap; gap: 6px; }
+.map-theme-btn { border: 1.5px solid rgba(15,58,117,.15); background: rgba(255,255,255,.85); border-radius: 999px; padding: 5px 11px; font: inherit; font-size: 12px; font-weight: 800; color: var(--ink2); cursor: pointer; }
+.map-theme-btn.on { background: var(--navy, #0f3a75); color: #fff; border-color: transparent; }
+.map-card { overflow: hidden; }
+.map-theme-desert { background: linear-gradient(180deg, #fff7e0 0%, #fde7b0 60%, #f6cf7f 100%); }
+.map-theme-treasure { background: radial-gradient(circle at 20% 30%, #fff3d1 0, transparent 40%), linear-gradient(180deg, #f8e7c0, #ead1a0); border: 3px dashed #b5874b; }
+.map-theme-city { background: linear-gradient(180deg, #e0f2fe 0%, #f0f9ff 55%, #d9f99d 100%); }
+.map-theme-desert .map-wave-base, .map-theme-treasure .map-wave-base { stroke: #b45309; stroke-dasharray: 10 9; }
+.map-theme-treasure .map-wave-base { stroke: #9a3412; }
+.map-theme-city .map-wave-base { stroke: #475569; stroke-dasharray: 18 10; stroke-width: 7; }
+.map-deco { position: absolute; z-index: 0; font-size: 30px; opacity: .55; pointer-events: none; user-select: none; }
+.map-deco.d0 { top: 56px; inset-inline-start: 4%; }
+.map-deco.d1 { bottom: 14px; inset-inline-start: 22%; }
+.map-deco.d2 { top: 70px; inset-inline-start: 48%; }
+.map-deco.d3 { bottom: 10px; inset-inline-end: 30%; }
+.map-deco.d4 { top: 60px; inset-inline-end: 8%; font-size: 38px; }
+.map-deco.d5 { bottom: 18px; inset-inline-end: 4%; }
+.map-walker { position: absolute; top: -26px; font-size: 28px; animation: mapBob 1.4s ease-in-out infinite; z-index: 2; }
+@keyframes mapBob { 50% { transform: translateY(-6px); } }
+.map-goal .pin { display: grid; place-items: center; font-size: 42px; background: #fff; }
+@media (max-width: 640px) {
+
+  .map-deco { font-size: 22px; }
+}

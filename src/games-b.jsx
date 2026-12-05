@@ -84,6 +84,63 @@ function QuickFire({ config, onDone, skin }) {
 export const GrammarMaze = (p) => <QuickFire {...p} skin="maze" />;
 export const AnswerPlane = (p) => <QuickFire {...p} skin="plane" />;
 
+/* vocab_maze — متاهة المفردات: الكلمة المستهدفة مع صوتها، وكل باب يحمل معنى؛ الباب الصحيح يفتح الطريق */
+export function VocabMaze({ config, onDone }) {
+  const rounds = useMemo(() => shuffle(config.rounds || []).map((r) => ({ ...r, options: shuffle(r.options || []) })), [config]);
+  const maxLives = config.lives || 3;
+  const [i, setI] = useState(0);
+  const [right, setRight] = useState(0);
+  const [lives, setLives] = useState(maxLives);
+  const [pick, setPick] = useState(null);
+  const [res, finish] = useFinish(onDone);
+  const clock = useClock(null);
+  const R = rounds[i];
+  const answer = R ? R.options.findIndex((o) => o.is_correct) : -1;
+  useEffect(() => { if (R?.audio) playClip(R.audio); return () => stopAudio(); }, [i]); // eslint-disable-line react-hooks/exhaustive-deps
+  const go = (ok) => {
+    const r = right + (ok ? 1 : 0), l = lives - (ok ? 0 : 1);
+    setRight(r); setLives(l);
+    setTimeout(() => {
+      setPick(null);
+      if (l <= 0 || i >= rounds.length - 1) finish({ score: r, max_score: rounds.length, mistakes: maxLives - l, time_spent_seconds: clock.spent(), completed: l > 0 });
+      else setI(i + 1);
+    }, ok ? 900 : 2000);
+  };
+  const left = useCountdown(config.seconds_per_round, i, !res && pick == null, () => { buzzSound(); setPick(-1); go(false); });
+  const tap = (k) => { if (pick != null) return; setPick(k); const ok = k === answer; ok ? dingSound() : buzzSound(); go(ok); };
+  if (!R && !res) return null;
+  const st = (k) => (pick == null ? '' : k === answer ? ' ok' : k === pick ? ' bad' : ' dim');
+  return (
+    <>
+      <Hud label="الكلمة" done={i} total={rounds.length} />
+      {!res && <>
+        <div className="qf-top"><Lives n={lives} max={maxLives} /><Ring left={left} total={config.seconds_per_round} size={44} /></div>
+        <div className="vm-trail">{rounds.map((_, k) => <span key={k} className={'vm-stop' + (k < i ? ' done' : k === i ? ' here' : '')}>{k < i ? '✓' : k === i ? '🧒' : k + 1}</span>)}<span className="vm-stop goal">🏁</span></div>
+        <div className="qf-q maze vm-target">
+          <Picture src={R.image} alt={R.word} className="qf-img" />
+          <small>الكلمة المستهدفة</small>
+          <span className="vm-word">{R.word}</span>
+          <SoundButton src={R.audio} size="sm" label={R.word} />
+        </div>
+        <div className="mz-scene">
+          <div className={'mz-walker' + (pick != null ? (pick === answer ? ' go' : ' bump') : '')} style={{ '--col': pick != null && pick >= 0 ? pick : Math.floor(R.options.length / 2), '--n': R.options.length }}>🧒</div>
+          <div className="mz-doors" style={{ '--n': R.options.length }}>
+            {R.options.map((o, k) => (
+              <button key={k} type="button" className={'mz-door' + st(k)} onClick={() => tap(k)}>
+                <span className="knob" />
+                {o.image && <Picture src={o.image} alt={o.text || 'صورة'} className="vm-opt-img" />}
+                {o.text}
+              </button>
+            ))}
+          </div>
+        </div>
+        {pick != null && pick !== answer && <div className="g-answer">💡 معنى «{R.word}»: {R.options[answer]?.text || '—'}</div>}
+      </>}
+      {res && <DoneBox r={res} />}
+    </>
+  );
+}
+
 /* error_hunt — محكمة الأخطاء: اضغط الكلمة الخاطئة (½) ثم اختر تصحيحها (½) */
 export function ErrorHunt({ config, onDone }) {
   const S = config.sentences || [];

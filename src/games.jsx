@@ -3,7 +3,7 @@ import { dingSound, buzzSound, clickSound, playClip } from './sounds.js';
 import { shuffle, norm, normAr, ZONE_COLORS, useClock, Hud, DoneBox, useFinish, ShellCtx } from './gamekit.jsx';
 import { Picture, SoundButton } from './media.jsx';
 import { WordHunt, BalloonPop, WordSearch, OddOneOut, ListenPick, SoundSequence, PictureHunt, StoryOrder, StoryCloze } from './games-a.jsx';
-import { GrammarMaze, AnswerPlane, ErrorHunt, Tashkeel, RootFamily, SpeedDictation, ReadKaraoke, SpeakWheel, LetterForms, LetterTrace } from './games-b.jsx';
+import { GrammarMaze, VocabMaze, AnswerPlane, ErrorHunt, Tashkeel, RootFamily, SpeedDictation, ReadKaraoke, SpeakWheel, LetterForms, LetterTrace } from './games-b.jsx';
 
 /* ألعاب الأنشطة — game_type + config من الـAPI، والإجابات داخل config
    كل لعبة تنادي onDone({ score, max_score, mistakes, time_spent_seconds }) مرة واحدة عند الانتهاء */
@@ -433,7 +433,7 @@ export const GAMES = {
   word_hunt: WordHunt, balloon_pop: BalloonPop, word_search: WordSearch, odd_one_out: OddOneOut,
   listen_pick: ListenPick, sound_sequence: SoundSequence, picture_hunt: PictureHunt,
   story_order: StoryOrder, story_cloze: StoryCloze,
-  grammar_maze: GrammarMaze, answer_plane: AnswerPlane, error_hunt: ErrorHunt, tashkeel: Tashkeel, root_family: RootFamily,
+  vocab_maze: VocabMaze, grammar_maze: GrammarMaze, answer_plane: AnswerPlane, error_hunt: ErrorHunt, tashkeel: Tashkeel, root_family: RootFamily,
   speed_dictation: SpeedDictation, read_karaoke: ReadKaraoke, speak_wheel: SpeakWheel, letter_forms: LetterForms, letter_trace: LetterTrace,
 };
 

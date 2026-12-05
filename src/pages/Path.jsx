@@ -152,11 +152,31 @@ function MyGroup() {
   );
 }
 
+/* ثيمات خريطة الرحلة (تصاميم العميل 05–08): الطالب يختار شكل رحلته، ويُحفظ اختياره على الجهاز */
+const MAP_THEMES = [
+  { key: 'classic', ar: 'المسار', ico: '🧭', deco: [], goal: '🏆' },
+  { key: 'desert', ar: 'رحلة الصحراء', ico: '🐪', deco: ['🌴', '🐪', '⛺', '🌵', '☀️', '🏜️'], goal: '🏰' },
+  { key: 'treasure', ar: 'خريطة الكنز', ico: '🗺️', deco: ['🏝️', '⛵', '🦜', '🌊', '⚓', '🐚'], goal: '💰' },
+  { key: 'city', ar: 'مغامرة المدينة', ico: '🏙️', deco: ['🏢', '🚌', '🌳', '🏪', '🚦', '🕌'], goal: '🎡' },
+];
+const THEME_KEY = 'masar.mapTheme';
+
 function JourneyMap({ filter = 'all', P, stations }) {
   const S = P.summary || {};
+  const [themeKey, setThemeKey] = useState(() => { try { return localStorage.getItem(THEME_KEY) || 'desert'; } catch { return 'desert'; } });
+  const theme = MAP_THEMES.find(t => t.key === themeKey) || MAP_THEMES[0];
+  const pickTheme = (k) => { setThemeKey(k); try { localStorage.setItem(THEME_KEY, k); } catch { /* private mode */ } };
   return (
     <div className="container">
-      <div className="card map-card" style={{ marginTop: 20 }}>
+      <div className={'card map-card map-theme-' + theme.key} style={{ marginTop: 20 }}>
+        <div className="map-themes" role="radiogroup" aria-label="شكل الخريطة">
+          {MAP_THEMES.map(t => (
+            <button key={t.key} type="button" role="radio" aria-checked={t.key === theme.key} className={'map-theme-btn' + (t.key === theme.key ? ' on' : '')} onClick={() => pickTheme(t.key)}>
+              <span>{t.ico}</span> {t.ar}
+            </button>
+          ))}
+        </div>
+        {theme.deco.map((d, i) => <span key={i} className={'map-deco d' + i} aria-hidden="true">{d}</span>)}
         <div className="sec-title" style={{ justifyContent: 'flex-start' }}>
           <span>وحدات مستواك — {P.tier?.name_ar}</span>
         </div>
@@ -181,6 +201,7 @@ function JourneyMap({ filter = 'all', P, stations }) {
                     <img loading="lazy" decoding="async" src={s.img} alt="" />
                   </div>
                   <span className="mark">{MARK[s.status]}</span>
+                  {s.status === 'current' && theme.key !== 'classic' && <span className="map-walker" aria-hidden="true">🧒</span>}
                   <div className="t">{s.ar}</div>
                   <div className="e">{s.en}</div>
                 </>
@@ -194,6 +215,7 @@ function JourneyMap({ filter = 'all', P, stations }) {
                   </Link>
                 );
             })}
+            {theme.key !== 'classic' && stations.length > 0 && <div className="station map-goal" aria-label="نهاية الرحلة"><div className="pin">{theme.goal}</div><div className="t">نهاية الرحلة</div></div>}
           </div>
         </div>
       </div>
