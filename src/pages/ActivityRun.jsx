@@ -170,9 +170,10 @@ export default function ActivityRun({ lessonId, activityId, assignment, library 
   };
   // البطاقات: بعد «أعرفها/لم أعرفها» انتقل للبطاقة التالية تلقائياً (الأخيرة تنتظر «إنهاء»)
   const autoNext = () => { if (!last) setTimeout(() => setI(x => x + 1), 350); };
+  // "Next" moves on even without an answer (the student can look at every question first); finishing needs the last one answered
   const next = () => {
-    if (!canNext || busy) return;
-    if (last) return finish();
+    if (busy) return;
+    if (last) return canNext ? finish() : null;
     dingSound();
     setI(i + 1);
   };
@@ -281,7 +282,7 @@ export default function ActivityRun({ lessonId, activityId, assignment, library 
           <div className="activity-nav">
             {i > 0 && <button className="btn btn-ghost" onClick={() => setI(i - 1)}>→ السابق</button>}
             <div className="spacer" />
-            <button className="btn btn-primary" onClick={next} style={{ opacity: canNext && !busy ? 1 : 0.5 }}>
+            <button className="btn btn-primary" onClick={next} style={{ opacity: (canNext || !last) && !busy ? 1 : 0.5 }}>
               {busy ? '…' : last ? 'إنهاء وعرض النتيجة ←' : 'التالي ←'}
             </button>
           </div>
