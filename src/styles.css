@@ -4218,3 +4218,20 @@ a.lp-stop:hover .dot { transform: scale(1.1); }
 .mb-board .mb-item:hover:not(:disabled)::after { border-color:var(--brand, #2563eb); }
 .mb-board.pics .mb-imgbox { background:linear-gradient(160deg, #f8fafc, #eef2ff); }
 .mb-board .mb-item:hover:not(:disabled) { transform:translateY(-2px); }
+
+/* vocalised Arabic (tashkeel): Almarai lacks some mark combinations (shadda+damma, lam-alef with a vowel) — use Noto Naskh Arabic */
+:root { --font-tashkeel: 'Noto Naskh Arabic', 'Almarai', serif; }
+h1, h2, .q-title, .station .t, .fcard-face .w, .tk-word b, .tk-pr b, .tk-phrase b, .vocab-card .ar, .lp-obj p, .lp-qcard .q-text, .mb-txt, .lp-hero h1, .ar-head h1 { font-family: var(--font-tashkeel); }
+.fcard-face .w, .tk-word b, .tk-pr b { font-weight: 700; }
+
+/* English text inside RTL pages: each line takes its own direction (the "?" stays at the end of an English sentence) */
+.option, .opt-text, .opt, .choice, .q-title, .q-text, .q-en, .mb-txt, .lp-qbody button, .lp-qbody p, .lp-qbody li, .lp-qbody label, .lp-qbody span[dir="auto"], .fcard-face .e, .tk-phrase small, .tk-word small { unicode-bidi: plaintext; }
+
+/* practice: the prev / next bar stays visible at the bottom — no scrolling down to move on */
+.lp-quiz-nav { position: sticky; bottom: 0; z-index: 15; background: color-mix(in srgb, var(--surface, #fff) 94%, transparent); backdrop-filter: blur(8px); padding: 10px 12px; margin-inline: -12px; border-top: 1px solid var(--line, #e5e7eb); border-radius: 0 0 18px 18px; }
+/* tighter question body so a question fits on one screen */
+.lp-qbody .q-prompt, .lp-qbody .mascot-q { margin-bottom: 8px; }
+.lp-qbody .options { gap: 8px; }
+.lp-qbody .option { padding: 10px 14px; min-height: 0; }
+.lp-qbody .q-listen { margin: 8px 0; padding: 10px 14px; }
+.lp-qbody .q-listen .sound-btn.snd-lg { width: 48px; height: 48px; font-size: 18px; }
