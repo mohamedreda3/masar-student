@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
 import './styles.css';
 import { applyPrefs, readPrefs } from './prefs.js';
+import { startBidiFix } from './bidiFix.js';
 
 /* تحميل ثيم الطالب المحفوظ قبل الرسم */
 try {
@@ -32,3 +33,5 @@ createRoot(document.getElementById('root')).render(
     <App />
   </React.StrictMode>
 );
+
+startBidiFix();
