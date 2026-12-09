@@ -478,7 +478,14 @@ export function PictureHunt({ config, onDone }) {
 /* story_order — رتّب القصة: صفحات كتاب تُرتَّب بالسحب، ثم «تحقق» وتُقرأ القصة صفحة صفحة */
 export function StoryOrder({ config, onDone }) {
   const pages = config.pages || [];
-  const [seq, setSeq] = useState(() => shuffle(pages.map((_, i) => i)));
+  // خلط مضمون: لا تبدأ الصفحات بترتيبها الصحيح أبداً
+  const [seq, setSeq] = useState(() => {
+    const ids = pages.map((_, i) => i);
+    if (ids.length < 2) return ids;
+    let x = shuffle(ids), tries = 0;
+    while (x.every((p, k) => p === k) && tries++ < 10) x = shuffle(ids);
+    return x.every((p, k) => p === k) ? [...ids.slice(1), ids[0]] : x;
+  });
   const [drag, setDrag] = useState(null);
   const [playing, setPlaying] = useState(null);
   const [res, finish] = useFinish(onDone);
@@ -507,16 +514,28 @@ export function StoryOrder({ config, onDone }) {
     <>
       <Hud label="الصفحات" done={res ? res.score : 0} total={pages.length} />
       {config.heading?.trim() && <div className="g-prompt" style={{ textAlign: 'center', fontWeight: 800, margin: '4px 0 10px' }}>📖 {config.heading.trim()}</div>}
-      <div className="so-book" ref={list}>
-        {(res ? pages.map((_, i) => i) : seq).map((p, k) => {
+      {!res && <div className="so2-tip">✋ اسحب البطاقة إلى مكانها، أو استخدم الأسهم ▲▼ — ثم اضغط «تحقق»</div>}
+      <div className="so2" ref={list}>
+        {(res ? pages.map((_, i) => i) : seq).map((p, k, arr) => {
           const pg = pages[p];
           const st = res ? (seq[k] === k ? ' ok' : ' bad') : '';
+          const over = drag && drag.over === k && drag.from !== k;
           return (
-            <div key={p} className={'so-page' + st + (drag?.from === k ? ' dragging' : '') + (playing === p ? ' play' : '')}
-              style={drag?.from === k ? { transform: `translateY(${drag.dy}px) rotate(-1deg)` } : undefined} onPointerDown={res ? undefined : (e) => start(e, k)}>
-              <span className="so-n">{k + 1}</span>
-              {config.show_images !== false && pg.image && <Picture src={pg.image} alt={pg.text || 'صورة'} zoom={false} />}
-              <span className="so-t">{pg.text}</span>
+            <div key={p} className={'so2-row' + st + (drag?.from === k ? ' dragging' : '') + (over ? ' over' : '') + (playing === p ? ' play' : '')}>
+              <span className="so2-slot">{k + 1}</span>
+              <div className="so2-card" style={drag?.from === k ? { transform: `translateY(${drag.dy}px) rotate(-.6deg) scale(1.02)` } : undefined}
+                onPointerDown={res ? undefined : (e) => start(e, k)}>
+                {!res && <span className="so2-grip" aria-hidden="true">⋮⋮</span>}
+                {config.show_images !== false && pg.image && <Picture src={pg.image} alt={pg.text || 'صورة'} zoom={false} className="so2-pic" />}
+                <span className="so2-t">{pg.text}</span>
+                {res && <span className="so2-mark">{seq[k] === k ? '✓' : '✗'}</span>}
+                {!res && (
+                  <span className="so2-arrows" onPointerDown={(e) => e.stopPropagation()}>
+                    <button type="button" disabled={k === 0} onClick={() => move(k, k - 1)} aria-label="لأعلى">▲</button>
+                    <button type="button" disabled={k === arr.length - 1} onClick={() => move(k, k + 1)} aria-label="لأسفل">▼</button>
+                  </span>
+                )}
+              </div>
             </div>
           );
         })}
