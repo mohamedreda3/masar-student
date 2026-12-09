@@ -4107,8 +4107,8 @@ a.lp-stop:hover .dot { transform: scale(1.1); }
 /* ===== Matching board ===== */
 .mb-board { max-width:820px; margin-inline:auto; grid-template-columns:1fr minmax(40px, 110px) 1fr !important; }
 .mb-board .mb-item { display:flex !important; flex-direction:column; align-items:center; justify-content:center; gap:6px; overflow:hidden; }
-.mb-imgbox { flex:1 1 auto; min-height:0; width:100%; display:flex; align-items:center; justify-content:center; border-radius:10px; background:#fff; }
-.mb-imgbox img { max-width:100%; max-height:100%; width:auto; height:auto; object-fit:contain; display:block; border-radius:8px; pointer-events:none; }
+.mb-imgbox { position:relative; flex:1 1 auto; min-height:60px; width:100%; align-self:stretch; border-radius:10px; background:#fff; }
+.mb-imgbox img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; display:block; pointer-events:none; }
 .mb-item .mb-txt { flex:0 0 auto; line-height:1.3; }
 .mb-board.pics .mb-item:has(.mb-imgbox) .mb-txt { font-size:13px; }
 .mb-board.pics .mb-item:not(:has(.mb-imgbox)) { font-size:19px !important; }
@@ -4221,7 +4221,7 @@ a.lp-stop:hover .dot { transform: scale(1.1); }
 
 /* vocalised Arabic (tashkeel): Almarai lacks some mark combinations (shadda+damma, lam-alef with a vowel) — use Noto Naskh Arabic */
 :root { --font-tashkeel: 'Noto Naskh Arabic', 'Almarai', serif; }
-h1, h2, .q-title, .station .t, .fcard-face .w, .tk-word b, .tk-pr b, .tk-phrase b, .vocab-card .ar, .lp-obj p, .lp-qcard .q-text, .mb-txt, .lp-hero h1, .ar-head h1 { font-family: var(--font-tashkeel); }
+h1, h2, .q-title, .station .t, .fcard-face .w, .tk-word b, .tk-pr b, .tk-phrase b, .vocab-card .ar, .lp-obj p, .lp-qcard .q-text, .lp-hero h1, .ar-head h1 { font-family: var(--font-tashkeel); }
 .fcard-face .w, .tk-word b, .tk-pr b { font-weight: 700; }
 
 /* English text inside RTL pages: each line takes its own direction (the "?" stays at the end of an English sentence) */
@@ -4235,3 +4235,7 @@ h1, h2, .q-title, .station .t, .fcard-face .w, .tk-word b, .tk-pr b, .tk-phrase 
 .lp-qbody .option { padding: 10px 14px; min-height: 0; }
 .lp-qbody .q-listen { margin: 8px 0; padding: 10px 14px; }
 .lp-qbody .q-listen .sound-btn.snd-lg { width: 48px; height: 48px; font-size: 18px; }
+
+.mb-imgbox:not(.ok):not(.fail) { background:linear-gradient(100deg, #eef2ff 30%, #f8fafc 50%, #eef2ff 70%); background-size:240% 100%; animation:pic-shimmer 1.1s linear infinite; }
+.mb-imgbox:not(.ok) img { opacity:0; } .mb-imgbox.ok img { opacity:1; transition:opacity .2s; }
+.mb-imgbox.fail::after { content:'🖼️'; position:absolute; inset:0; display:grid; place-items:center; font-size:28px; opacity:.5; }

@@ -189,7 +189,7 @@ function MatchBoard({ q, value, onChange, readOnly }) {
       <button key={side + it.id} type="button" className={'mb-item mb-' + side + (c ? ' linked' : '') + (on ? ' picked' : '')} ref={el => { refs.current[side + it.id] = el; }} data-mk={side + it.id} onPointerDown={e => startDrag(e, side, it.id)} disabled={readOnly}
         style={{ '--mc': c || '#cbd5e1', width: '100%', minHeight: 54, padding: hasPics ? 8 : '10px 14px', height: hasPics ? 124 : undefined, borderRadius: 14, fontFamily: 'inherit', fontWeight: 800, fontSize: 'clamp(13px, 3.4vw, 16px)', cursor: readOnly ? 'default' : 'grab', touchAction: 'none', userSelect: 'none', textAlign: 'center', wordBreak: 'break-word', transition: 'all .15s',
           border: '2px solid ' + (c || (on ? 'var(--brand)' : 'var(--line)')), background: c ? c + '18' : on ? 'var(--sky-soft, #e8f1ff)' : 'var(--card, #fff)', color: c || 'inherit', transform: on ? 'scale(1.03)' : 'none', boxShadow: on ? '0 4px 14px rgba(59,130,246,.25)' : 'none' }}>
-        {it.image && <span className="mb-imgbox"><img src={it.image} alt={it.text || ''} draggable={false} /></span>}
+        {it.image && <span className="mb-imgbox"><img src={it.image} alt={it.text || ''} draggable={false} onLoad={e => e.currentTarget.parentNode.classList.add('ok')} onError={e => { e.currentTarget.parentNode.classList.add('fail'); }} /></span>}
         {it.text && <span dir="auto" className="mb-txt">{it.text}</span>}
         <SoundButton src={it.audio} size="sm" label={it.text} className="mb-snd" />
       </button>
