@@ -2116,7 +2116,7 @@ img[src$="logo-masar.svg"]:not(.logo-plate img):not(.login-brand img) { object-f
 @media (max-width: 1560px) {
   .nav { gap: 8px; }
   .nav-item { padding: 8px 14px; }
-  .nav-item .en { display: none; }      /* الترجمة الإنكليزية تختفي في الشاشات المتوسطة */
+  .nav-item .en { font-size: 8.5px; }   /* الترجمة الإنكليزية تبقى ظاهرة دائمًا */
   .top-name { display: none; }          /* الاسم يظهر في الإعدادات — الأفاتار يكفي هنا */
 }
 @media (max-width: 1280px) {
