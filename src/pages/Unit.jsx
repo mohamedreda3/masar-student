@@ -235,9 +235,13 @@ export default function Unit() {
                   <div className="lp-panel">
                     <div className="lp-bag-head"><span className="lp-bag">🏅</span><div><b>نواتج تعلمي</b><small>حققت {achieved} من {myOutcomes.length} — «أنا أستطيع أن…»</small></div></div>
                     <SkillTabs groups={ocGroups} cur={ocCur.id} setCur={setOcSkill} doneOf={o => o.done} />
-                    <div className="lp-oc-list">
-                      {ocCur.items.map(o => (
-                        <div key={o.id} className={'lp-oc' + (o.done ? ' done' : '')}><span>{o.done ? '✓' : '○'}</span><div>{o.ar}{o.en && <small>{o.en}</small>}</div></div>
+                    <div className="lp-oc-cards" style={{ '--sk': ocCur.color || '#6366f1' }}>
+                      {ocCur.items.map((o, i) => (
+                        <div key={o.id} className={'lp-occ' + (o.done ? ' done' : '')}>
+                          <div className="lp-occ-top"><span className="no">{i + 1}</span><span className="st">{o.done ? '✓ تحقق' : 'لم يتحقق بعد'}</span></div>
+                          <p>{o.ar}</p>
+                          {o.en && <small>{o.en}</small>}
+                        </div>
                       ))}
                     </div>
                   </div>

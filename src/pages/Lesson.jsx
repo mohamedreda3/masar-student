@@ -188,11 +188,13 @@ export function LessonVideo({ v, poster }) {
 }
 
 /* تجميع النواتج حسب المهارة: شرائح للمهارات وقائمة المهارة المختارة فقط */
+const SKILL_FALLBACK = { 2: ['القراءة', '#10B981'], 3: ['الكتابة', '#DB2777'], 4: ['الاستماع', '#7C3AED'], 5: ['التحدث', '#0891B2'], 6: ['النحو', '#0D9488'] };
 export function groupBySkill(list) {
   const map = new Map();
   for (const o of list || []) {
     const k = o.skill_id || 0;
-    if (!map.has(k)) map.set(k, { id: k, name: o.skill_name || 'مهارات عامة', color: o.skill_color || '#6366f1', items: [] });
+    const fb = SKILL_FALLBACK[k];
+    if (!map.has(k)) map.set(k, { id: k, name: o.skill_name || fb?.[0] || (k ? `مهارة ${map.size + 1}` : 'مهارات عامة'), color: o.skill_color || fb?.[1] || '#6366f1', items: [] });
     map.get(k).items.push(o);
   }
   return [...map.values()];
