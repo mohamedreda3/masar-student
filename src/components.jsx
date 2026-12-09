@@ -23,7 +23,7 @@ export function TopBar() {
         <button className="nav-toggle" onClick={() => setOpen(o => !o)} aria-label="القائمة">☰</button>
         <nav className={'nav' + (open ? ' open' : '')} onClick={() => setOpen(false)}>
           {nav.map(item => (
-            <NavLink key={item.to} to={item.to} end={item.to === "/"} data-en={item.en}
+            <NavLink key={item.to} to={item.to} end={item.to === "/"}
               className={({ isActive }) => 'nav-item' + (isActive ? ' active' : '')}> 
               <span className="ico" aria-hidden="true">{item.ico}</span>
               <span className="ar">{item.ar}</span>
