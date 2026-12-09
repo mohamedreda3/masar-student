@@ -233,7 +233,7 @@ export default function ActivityRun({ lessonId, activityId, assignment, library 
             <>
               <Picture src={it.reference_image} alt={it.text || 'صورة الكلمة'} className="q-img" />
               <div className="q-title">{it.text}</div>
-              <div className="q-en">{it.text_en} · <span dir="ltr">[{it.phonetic}]</span></div>
+              {(it.text_en || it.phonetic) && <div className="q-en">{it.text_en}{it.text_en && it.phonetic ? ' · ' : ''}{it.phonetic && <span dir="ltr">/{it.phonetic}/</span>}</div>}
               {it.reference_audio && (
                 <div className="q-listen">
                   <SoundButton src={it.reference_audio} size="lg" label={it.text} />
@@ -259,29 +259,33 @@ export default function ActivityRun({ lessonId, activityId, assignment, library 
                 <div className="fcard-in">
                   <div className="fcard-face front">
                     <span className="fcard-tag">الكلمة · Word</span>
-                    <Picture src={it.front_image} alt={it.front_text || 'صورة'} zoom={false} />
-                    <div className="w">{it.front_text}</div>
-                    <div className="e">{it.front_text_en}</div>
-                    <SoundButton src={it.front_audio} size="sm" label={it.front_text} className="fcard-snd" />
+                    {it.front_image && <div className="fcard-stage"><Picture src={it.front_image} alt={it.front_text || 'صورة'} zoom={false} /></div>}
+                    <div className="fcard-body">
+                      <SoundButton src={it.front_audio} size="sm" label={it.front_text} className="fcard-snd" />
+                      <div className="w">{it.front_text}</div>
+                      {it.front_text_en && <div className="e">{it.front_text_en}</div>}
+                    </div>
                     <span className="fcard-hint">👆 اضغط لتقلب البطاقة</span>
                   </div>
                   <div className="fcard-face back">
                     <span className="fcard-tag">المعنى · Meaning</span>
-                    <Picture src={it.back_image} alt={it.back_text || 'صورة'} zoom={false} />
-                    <div className="w">{it.back_text}</div>
-                    {it.back_text_en && it.back_text_en !== it.front_text_en && <div className="e">{it.back_text_en}</div>}
-                    <SoundButton src={it.back_audio} size="sm" label={it.back_text} className="fcard-snd" />
+                    {it.back_image && <div className="fcard-stage"><Picture src={it.back_image} alt={it.back_text || 'صورة'} zoom={false} /></div>}
+                    <div className="fcard-body">
+                      <SoundButton src={it.back_audio} size="sm" label={it.back_text} className="fcard-snd" />
+                      <div className="w">{it.back_text}</div>
+                      {it.back_text_en && it.back_text_en !== it.front_text_en && <div className="e">{it.back_text_en}</div>}
+                    </div>
                     <span className="fcard-hint">👆 اضغط للعودة للكلمة</span>
                   </div>
                 </div>
               </div>
               <div className="fcard-dots">{A.flashcards.map(c => <i key={c.id} className={c.id === it.id ? "on" : known[c.id] === true ? "ok" : known[c.id] === false ? "no" : ""} />)}</div>
               {/* تقييم الطالب لنفسه — يُرسل للباك اند: flashcards: [{ id, known }] */}
-              <div className="options" style={{ marginTop: 16 }}>
-                <button className={'option' + (known[it.id] === true ? ' selected' : '')} onClick={() => { dingSound(); setKnown(k => ({ ...k, [it.id]: true })); autoNext(); }}>
+              <div className="fc-rate">
+                <button className={'fc-yes' + (known[it.id] === true ? ' on' : '')} onClick={() => { dingSound(); setKnown(k => ({ ...k, [it.id]: true })); autoNext(); }}>
                   <span className="key">✓</span>أعرفها
                 </button>
-                <button className={'option' + (known[it.id] === false ? ' selected' : '')} onClick={() => { clickSound(); setKnown(k => ({ ...k, [it.id]: false })); autoNext(); }}>
+                <button className={'fc-no' + (known[it.id] === false ? ' on' : '')} onClick={() => { clickSound(); setKnown(k => ({ ...k, [it.id]: false })); autoNext(); }}>
                   <span className="key">✗</span>لم أعرفها بعد
                 </button>
               </div>
