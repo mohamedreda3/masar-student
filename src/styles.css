@@ -4568,3 +4568,22 @@ h1, h2, .q-title, .station .t, .fcard-face .w, .tk-word b, .tk-pr b, .tk-phrase 
   .ar-head-cards { flex-direction:column; }
   .ar-head-cards .ar-voice, .ar-head-cards .ar-score { width:100%; box-sizing:border-box; justify-content:flex-start; }
 }
+
+/* تصغير عام: بطاقات الذاكرة + العمود الجانبي */
+.g-mem.v2 { max-width:min(100%, calc(var(--cols) * 118px + (var(--cols) - 1) * 12px)); gap:12px; }
+.g-mem.v2 .g-mem-card { aspect-ratio:4/5; }
+.g-mem.v2 .face { border-radius:14px; }
+.g-mem.v2 .face.back .mk { width:56%; font-size:clamp(20px, 2.6vw, 28px); }
+.g-mem.v2 .face.back small { font-size:10.5px; }
+.g-mem.v2 .face.front { font-size:clamp(13px, 1.4vw, 17px); }
+@media (min-width: 1100px) {
+  .ar-wrap { grid-template-columns:270px minmax(0, 1fr); }
+  .ar-wrap > .ar-head { padding:16px 16px 24px; gap:12px; }
+  .ar-head .ar-thumb { height:110px; }
+  .ar-head h1 { font-size:19px; }
+  .ar-head .ar-en { font-size:12px; }
+  .ar-head-cards { gap:8px; margin-top:10px; }
+  .ar-head-cards .ar-voice { padding:6px 12px 6px 6px; font-size:13px; }
+  .ar-head-cards .ar-score { padding:6px 12px; }
+  .ar-head-cards .ar-score b { font-size:20px; }
+}
