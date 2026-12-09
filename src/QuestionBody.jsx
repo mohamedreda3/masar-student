@@ -181,15 +181,16 @@ function MatchBoard({ q, value, onChange, readOnly }) {
     return () => ro.disconnect();
   }, [JSON.stringify(pairs)]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const hasPics = [...rights, ...lefts].some(x => x.image);
   const Item = ({ side, it }) => {
     const c = colorOf(side, it.id);
     const on = sel?.side === side && sel.id === it.id;
     return (
-      <button key={side + it.id} type="button" className={'mb-item' + (c ? ' linked' : '') + (on ? ' picked' : '')} ref={el => { refs.current[side + it.id] = el; }} data-mk={side + it.id} onPointerDown={e => startDrag(e, side, it.id)} disabled={readOnly}
-        style={{ width: '100%', minHeight: 54, padding: '10px 14px', borderRadius: 14, fontFamily: 'inherit', fontWeight: 800, fontSize: 'clamp(13px, 3.4vw, 16px)', cursor: readOnly ? 'default' : 'grab', touchAction: 'none', userSelect: 'none', textAlign: 'center', wordBreak: 'break-word', transition: 'all .15s',
+      <button key={side + it.id} type="button" className={'mb-item mb-' + side + (c ? ' linked' : '') + (on ? ' picked' : '')} ref={el => { refs.current[side + it.id] = el; }} data-mk={side + it.id} onPointerDown={e => startDrag(e, side, it.id)} disabled={readOnly}
+        style={{ '--mc': c || '#cbd5e1', width: '100%', minHeight: 54, padding: hasPics ? 8 : '10px 14px', height: hasPics ? 124 : undefined, borderRadius: 14, fontFamily: 'inherit', fontWeight: 800, fontSize: 'clamp(13px, 3.4vw, 16px)', cursor: readOnly ? 'default' : 'grab', touchAction: 'none', userSelect: 'none', textAlign: 'center', wordBreak: 'break-word', transition: 'all .15s',
           border: '2px solid ' + (c || (on ? 'var(--brand)' : 'var(--line)')), background: c ? c + '18' : on ? 'var(--sky-soft, #e8f1ff)' : 'var(--card, #fff)', color: c || 'inherit', transform: on ? 'scale(1.03)' : 'none', boxShadow: on ? '0 4px 14px rgba(59,130,246,.25)' : 'none' }}>
-        <Picture src={it.image} alt={it.text || 'صورة'} zoom={false} className="mb-pic" style={{ maxHeight: 80, margin: '0 auto 6px' }} />
-        <span dir="auto">{it.text}</span>
+        {it.image && <span className="mb-imgbox"><img src={it.image} alt={it.text || ''} draggable={false} /></span>}
+        {it.text && <span dir="auto" className="mb-txt">{it.text}</span>}
         <SoundButton src={it.audio} size="sm" label={it.text} className="mb-snd" />
       </button>
     );
@@ -198,7 +199,7 @@ function MatchBoard({ q, value, onChange, readOnly }) {
   return (
     <div style={{ marginTop: 14 }}>
       {!readOnly && <div style={{ fontSize: 12.5, color: 'var(--mute)', marginBottom: 10 }}>👆 اسحب خطاً من الكلمة إلى ما يقابلها (أو اضغط الاثنين) · اضغط عنصراً موصولاً لفكّه ({pairs.length}/{rights.length})</div>}
-      <div ref={box} className={'mb-board' + ([...rights, ...lefts].some(x => x.image) ? ' pics' : '')} style={{ position: 'relative', display: 'grid', gridTemplateColumns: '1fr minmax(28px, 18%) 1fr', alignItems: 'start' }}>
+      <div ref={box} className={'mb-board' + (hasPics ? ' pics' : '')} style={{ position: 'relative', display: 'grid', gridTemplateColumns: '1fr minmax(28px, 18%) 1fr', alignItems: 'start' }}>
         <div style={{ display: 'grid', gap: 10 }}>{rights.map(r => Item({ side: 'r', it: r }))}</div>
         <div />
         <div style={{ display: 'grid', gap: 10 }}>{lefts.map(l => Item({ side: 'l', it: l }))}</div>
