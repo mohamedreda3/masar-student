@@ -60,8 +60,8 @@ function JourneyRoad({ P }) {
         ))}
       </div>
       {theme.deco.map((d, i) => <span key={i} className={'map-deco d' + i} aria-hidden="true">{d}</span>)}
-      <div className="sec-title" style={{ justifyContent: 'flex-start' }}><span>محطات الدرس</span></div>
-      <div className="sec-en">Lesson Journey</div>
+      <div className="sec-title" style={{ justifyContent: 'flex-start' }}><span>🎮 أنشطة وألعاب إضافية</span><em className="lp-extra-tag">إثرائي</em></div>
+      <div className="sec-en">Extra activities — بعد ما تخلص خطوات الدرس، العب وتدرّب أكثر</div>
       <div className="map-note">
         أنجزت {done} محطة من {steps.length}
         <div className="bar thin"><i style={{ width: Math.round((done / steps.length) * 100) + '%' }} /></div>
@@ -137,16 +137,21 @@ function LessonHero({ P }) {
         {(P.passage?.title_en || P.unit?.title_en) && <div className="lp-hero-en">{P.passage?.title_en || P.unit?.title_en}</div>}
         {P.lesson.description && <p className="lp-hero-desc">{P.lesson.description}</p>}
         <div className="lp-hero-chips">
-          {steps.length > 0 && <span>🎯 {steps.length} أنشطة</span>}
           {P.videos?.length > 0 && <span>🎬 {P.videos.length} فيديو</span>}
           {P.task?.questions?.length > 0 && <span>✍️ {P.task.questions.length} سؤال</span>}
+          {steps.length > 0 && <span>🎮 {steps.length} أنشطة إضافية</span>}
           {P.stories?.length > 0 && <span>📚 {P.stories.length} قصة</span>}
         </div>
-        {nextAct && (
-          <button className="lp-cta" onClick={() => { clickSound(); nav(activityLink(P.lesson.id, nextAct.activity_id)); }}>
-            {done ? 'تابع' : 'ابدأ'}: {nextAct.title || nextAct.type_label} <span>←</span>
+        <div className="lp-hero-ctas">
+          <button className="lp-cta" onClick={() => { clickSound(); document.getElementById('lesson-core')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>
+            {P.task?.submitted ? 'راجع الدرس' : 'ابدأ الدرس'} <span>←</span>
           </button>
-        )}
+          {nextAct && (
+            <button className="lp-cta ghost" onClick={() => { clickSound(); nav(activityLink(P.lesson.id, nextAct.activity_id)); }}>
+              🎮 نشاط إضافي: {nextAct.title || nextAct.type_label}
+            </button>
+          )}
+        </div>
       </div>
       <div className="lp-hero-side">
         {img ? <div className="lp-hero-img"><img src={img} alt="" /></div> : <div className="lp-hero-img ph">📘</div>}
@@ -539,6 +544,7 @@ function LessonNav({ P }) {
   );
 }
 
+
 function LessonBody({ P }) {
   const pass = P.passage;
   const H = P.helpers || {};
@@ -561,6 +567,11 @@ function LessonBody({ P }) {
   const poster = realImg(P.gallery?.[0]?.url);
   return (
     <>
+      <div className="lp-core-head" id="lesson-core">
+        <span className="ic">📘</span>
+        <div><b>خطوات الدرس الأساسية</b><small>ابدأ من هنا: شاهد ← اقرأ واستمع ← تدرّب على أسئلة الدرس</small></div>
+        <em>أساسي</em>
+      </div>
       <div className="lp-tabs" ref={barRef}>
         {tabs.map(t => (
           <button key={t.k} className={'lp-tab' + (tab === t.k ? ' on' : '')} onClick={() => pick(t.k)}>
@@ -618,8 +629,8 @@ export default function Lesson() {
         {error && error.status !== 403 && <Empty t={error.message} e="Could not load lesson" />}
         {P && <div key={P.lesson.id}>
           <LessonHero P={P} />
-          <JourneyRoad P={P} />
           <LessonBody P={P} />
+          <JourneyRoad P={P} />
           <LessonNav P={P} />
         </div>}
       </div>

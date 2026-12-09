@@ -4272,3 +4272,18 @@ h1, h2, .q-title, .station .t, .fcard-face .w, .tk-word b, .tk-pr b, .tk-phrase 
 .tk-word .pic { background: transparent; }
 .ar-card .fcard-stage, .ar-card .fcard-face.back .fcard-stage { background: transparent !important; }
 .ar-card .fcard-face .fcard-stage .pic img { filter: none; }
+
+/* core lesson vs extra activities */
+.lp-core-head { display:flex; align-items:center; gap:12px; margin-top:22px; padding:14px 18px; border-radius:18px; background:linear-gradient(120deg, #eff6ff, #f0fdf4); border:1.5px solid #bfdbfe; scroll-margin-top:20px; }
+.lp-core-head .ic { width:44px; height:44px; border-radius:14px; background:#fff; display:grid; place-items:center; font-size:22px; box-shadow:0 2px 8px rgba(15,23,42,.06); }
+.lp-core-head div { flex:1; } .lp-core-head b { display:block; font-size:18px; color:var(--ink, #0f172a); } .lp-core-head small { color:var(--mute, #64748b); font-size:13.5px; }
+.lp-core-head em, .lp-extra-tag { font-style:normal; font-weight:800; font-size:12.5px; padding:4px 12px; border-radius:999px; }
+.lp-core-head em { background:#2563eb; color:#fff; }
+.lp-extra-tag { background:#f5f3ff; color:#7c3aed; border:1px solid #ddd6fe; margin-inline-start:10px; }
+.lp-core-head + .lp-tabs { margin-top:10px; }
+.lp-tab .step { width:22px; height:22px; border-radius:50%; background:#2563eb; color:#fff; font-size:12px; font-weight:800; display:grid; place-items:center; flex-shrink:0; }
+.lp-tab.on .step { background:#fff; color:#2563eb; }
+.lp-map-card { margin-top:26px; }
+.lp-hero-ctas { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+.lp-cta.ghost { background:rgba(255,255,255,.16); color:#fff; border:1.5px solid rgba(255,255,255,.5); box-shadow:none; font-size:14px; }
+@media (max-width:600px) { .lp-core-head em { display:none; } }
