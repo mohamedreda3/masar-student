@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Picture } from '../media.jsx';
 import { Logo, Empty, Crumbs } from '../components.jsx';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../api/client.js';
@@ -467,7 +468,7 @@ function Tools({ P, only }) {
         const photo = photoOnly(v.front_image);
         return (
           <button type="button" key={v.id} className={'tk-word' + (playing === 'v' + v.id ? ' on' : '')} disabled={!v.front_audio} onClick={() => play('v' + v.id, v.front_audio)}>
-            <span className="pic">{photo ? <img loading="lazy" src={photo} alt="" /> : <span className="ph">🃏</span>}</span>
+            <span className="pic">{photo ? <Picture src={photo} alt="" zoom={false} /> : <span className="ph">🃏</span>}</span>
             <b>{v.front_text}</b>
             {v.front_text_en && <small>{v.front_text_en}</small>}
             {v.front_audio && <span className="snd">🔊</span>}

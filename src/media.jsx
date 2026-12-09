@@ -1,6 +1,21 @@
 import { useEffect, useState } from 'react';
 import { playClip, stopAudio, onAudio, playingSrc } from './sounds.js';
 import { openFile } from './FileViewer.jsx';
+import { cutout } from './cutout.js';
+
+/* الصورة بعد تفريغ خلفيتها في المتصفح (لو خلفيتها لون واحد)، وإلا الأصلية. null أثناء المعالجة */
+export function useCutout(src, on = true) {
+  const [out, setOut] = useState(() => (on ? null : src));
+  useEffect(() => {
+    if (!on || !src) { setOut(src); return; }
+    let live = true;
+    setOut(null);
+    const t = setTimeout(() => { if (live) setOut(o => o || src); }, 2500); // never wait forever
+    cutout(src).then(u => { if (live) setOut(u || src); });
+    return () => { live = false; clearTimeout(t); };
+  }, [src, on]);
+  return out;
+}
 
 /* ============================================================
    الصور والأصوات في كل الشاشات — مكوّنان صغيران بنفس تصميم المنصة
@@ -21,9 +36,10 @@ export function useStopAudio(deps = []) {
 
 /* صورة اختيارية — تختفي بهدوء إن فشل تحميلها، ومكانها محجوز فلا تقفز الشاشة.
    الضغط يفتحها بحجم كامل (عارض الملفات) إلا داخل بطاقة اختيار (zoom={false}) */
-export function Picture({ src, alt = 'صورة', className = '', ratio, zoom = true, style, children }) {
+export function Picture({ src, alt = 'صورة', className = '', ratio, zoom = true, style, children, cut = true }) {
   const [state, setState] = useState('loading');   // loading · ok · fail
-  useEffect(() => { setState('loading'); }, [src]);
+  const shown = useCutout(src, cut);
+  useEffect(() => { setState('loading'); }, [shown]);
   if (!src || state === 'fail') return null;
   const big = (e) => { e.stopPropagation(); e.preventDefault(); openFile({ url: src, name: alt, file_type: 'image' }); };
   return (
@@ -35,7 +51,7 @@ export function Picture({ src, alt = 'صورة', className = '', ratio, zoom = t
       role={zoom ? 'button' : undefined} tabIndex={zoom ? 0 : undefined}
       title={zoom ? 'اضغط لتكبير الصورة' : undefined}
     >
-      <img src={src} alt={alt} loading="lazy" decoding="async" onLoad={() => setState('ok')} onError={() => setState('fail')} />
+      {shown && <img src={shown} alt={alt} decoding="async" onLoad={() => setState('ok')} onError={() => setState('fail')} />}
       {children}
     </span>
   );
