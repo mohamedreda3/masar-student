@@ -4095,3 +4095,17 @@ a.lp-stop:hover .dot { transform: scale(1.1); }
 .lp-video .lp-play { box-shadow:0 0 0 10px rgba(255,255,255,.25), 0 10px 30px rgba(0,0,0,.35); animation:lpPulse 2s infinite; }
 @keyframes lpPulse { 0%,100% { box-shadow:0 0 0 8px rgba(255,255,255,.25), 0 10px 30px rgba(0,0,0,.35); } 50% { box-shadow:0 0 0 18px rgba(255,255,255,.08), 0 10px 30px rgba(0,0,0,.35); } }
 .lp-vgrid .lp-video { max-width:none; }
+
+/* images never cropped: the image fits inside its frame's max height */
+.pic img { max-height: inherit; object-fit: contain; }
+.mb-pic { background: transparent; }
+
+/* ===== Compact question body (lesson practice + activity run) ===== */
+.lp-qbody { font-size: 15px; }
+.lp-qbody .q-img { max-height: 280px; max-width: 520px; margin-inline: auto; }
+.lp-qbody .q-img img { max-height: 280px; }
+.lp-qbody .mb-item { padding: 8px 12px !important; min-height: 0 !important; font-size: 15px !important; border-radius: 12px !important; }
+.lp-qbody .mb-item .mb-pic { max-height: 72px !important; }
+.lp-qbody .qt-opt, .lp-qbody .opt, .lp-qbody .choice { padding: 10px 14px; font-size: 15px; }
+.lp-qcard-head { padding: 10px 16px; }
+.lp-qcard-head .n { width: 32px; height: 32px; font-size: 15px; }

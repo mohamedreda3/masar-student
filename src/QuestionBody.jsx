@@ -188,7 +188,7 @@ function MatchBoard({ q, value, onChange, readOnly }) {
       <button key={side + it.id} type="button" className={'mb-item' + (c ? ' linked' : '') + (on ? ' picked' : '')} ref={el => { refs.current[side + it.id] = el; }} data-mk={side + it.id} onPointerDown={e => startDrag(e, side, it.id)} disabled={readOnly}
         style={{ width: '100%', minHeight: 54, padding: '10px 14px', borderRadius: 14, fontFamily: 'inherit', fontWeight: 800, fontSize: 'clamp(13px, 3.4vw, 16px)', cursor: readOnly ? 'default' : 'grab', touchAction: 'none', userSelect: 'none', textAlign: 'center', wordBreak: 'break-word', transition: 'all .15s',
           border: '2px solid ' + (c || (on ? 'var(--brand)' : 'var(--line)')), background: c ? c + '18' : on ? 'var(--sky-soft, #e8f1ff)' : 'var(--card, #fff)', color: c || 'inherit', transform: on ? 'scale(1.03)' : 'none', boxShadow: on ? '0 4px 14px rgba(59,130,246,.25)' : 'none' }}>
-        <Picture src={it.image} alt={it.text || 'صورة'} zoom={false} className="mb-pic" style={{ maxHeight: 70, margin: '0 auto 6px' }} />
+        <Picture src={it.image} alt={it.text || 'صورة'} zoom={false} className="mb-pic" style={{ maxHeight: 80, margin: '0 auto 6px' }} />
         <span dir="auto">{it.text}</span>
         <SoundButton src={it.audio} size="sm" label={it.text} className="mb-snd" />
       </button>
