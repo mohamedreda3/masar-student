@@ -78,47 +78,48 @@ export default function SkillsHub() {
       </div>
 
       <div className="container">
-        {/* بطاقات المهارات — قابلة للاختيار */}
-        <div className="home-skills" style={{ marginTop: 20 }}>
+        {/* شريط المهارات: بطاقات صغيرة قابلة للاختيار */}
+        <div className="sk-tiles" style={{ '--n': Math.max(skills.length, 1) }}>
           {skills.map(s => {
             const K = look(s);
-            const active = s.is_selected;
-            // الشارت: الأيام قبل أول نتيجة = null → نبدأ من أول نتيجة
-            const pts = (s.chart?.points || []).map(p => p.score).filter(v => v !== null && v !== undefined);
-            const data = pts.length > 1 ? pts : pts.length === 1 ? [pts[0], pts[0]] : [0, 0];
-            const gained = s.points_gained ?? 0;
+            const has = s.score != null;
             return (
-              <button type="button" key={s.id} className={'home-skill' + (active ? ' active' : '')} style={{ '--sc': K.color }}
+              <button type="button" key={s.id} className={'sk-tile' + (s.is_selected ? ' on' : '') + (has ? '' : ' empty')} style={{ '--sc': K.color }}
                 onClick={() => { clickSound(); setSkillId(s.id); setTab('all'); }}>
-                <div className="hs-side">
-                  <div className="hs-head">
-                    <img src={K.ico} alt="" />
-                    <div>
-                      <div className="t">{s.name}</div>
-                      <div className="e">{K.en}</div>
-                    </div>
-                  </div>
-                  <Ring pct={s.score ?? 0} size={96} stroke={10} color={K.color} track="var(--line2)">
-                    <div style={{ color: K.color, fontWeight: 900, fontSize: 19, lineHeight: 1.1 }}>
-                      {s.score != null ? Math.round(s.score) + '%' : '—'}
-                      <div style={{ fontSize: 9.5, fontWeight: 700, color: 'var(--mute)' }}>{s.level?.label}</div>
-                    </div>
-                  </Ring>
-                  <span className="go">{active ? '✓ محددة' : 'اختر ←'}</span>
-                </div>
-                <div className="hs-chart">
-                  <div className="hs-trend">
-                    <span className="lbl">تفاعلك اليومي · آخر {s.chart?.days === 30 ? 'شهر' : `${s.chart?.days ?? 30} يوماً`}</span>
-                    <span className={'delta ' + (gained >= 0 ? 'up' : 'down')}>{gained >= 0 ? '▲' : '▼'} {Math.abs(gained)} نقطة</span>
-                  </div>
-                  {pts.length
-                    ? <Sparkline data={data} color={K.color} id={'hub-' + s.id} variant={SPARK_VARIANT[K.key] || 'wave'} />
-                    : <div style={{ display: 'grid', placeItems: 'center', height: 150, color: 'var(--mute)', fontSize: 13, fontWeight: 700 }}>لا توجد نتائج بعد — ابدأ أول نشاط!</div>}
-                </div>
+                <img className="ic" src={K.ico} alt="" />
+                <div className="nm"><b>{s.name}</b><small>{K.en}</small></div>
+                <Ring pct={s.score ?? 0} size={64} stroke={7} color={K.color} track="var(--line2)">
+                  <span className="pc">{has ? Math.round(s.score) + '%' : '—'}</span>
+                </Ring>
+                <span className="lv">{has ? (s.level?.label || '') : 'لم تبدأ بعد'}</span>
               </button>
             );
           })}
         </div>
+
+        {/* المهارة المختارة: ملخص + منحنى التفاعل */}
+        {sel && (() => {
+          const pts = (sel.chart?.points || []).map(p => p.score).filter(v => v !== null && v !== undefined);
+          const data = pts.length > 1 ? pts : pts.length === 1 ? [pts[0], pts[0]] : [0, 0];
+          const gained = sel.points_gained ?? 0;
+          return (
+            <div className="sk-focus" style={{ '--sc': S.color }}>
+              <div className="sk-focus-side">
+                <img src={S.ico} alt="" />
+                <div><b>{sel.name}</b><small>{S.en}</small></div>
+                <div className="big">{sel.score != null ? Math.round(sel.score) + '%' : '—'}</div>
+                <span className="lvl">{sel.level?.label || 'ابدأ أول نشاط لتظهر نتيجتك'}</span>
+                <span className={'delta ' + (gained >= 0 ? 'up' : 'down')}>{gained >= 0 ? '▲' : '▼'} {Math.abs(gained)} نقطة هذا الشهر</span>
+              </div>
+              <div className="sk-focus-chart">
+                <div className="lbl">تفاعلك اليومي · آخر {sel.chart?.days === 30 ? 'شهر' : `${sel.chart?.days ?? 30} يوماً`}</div>
+                {pts.length
+                  ? <Sparkline data={data} color={S.color} id={'hub-' + sel.id} variant={SPARK_VARIANT[S.key] || 'wave'} />
+                  : <div className="sk-empty"><span>📈</span><b>لا توجد نتائج في هذه المهارة بعد</b><small>أكمل درساً أو تدريباً من القائمة بالأسفل وسيظهر تقدّمك هنا.</small></div>}
+              </div>
+            </div>
+          );
+        })()}
 
         {sel && <>
           <SecHead ico={S.ico} ar={`أنشطتي ومهامي في مهارة ${sel.name}`} en={`My Activities & Tasks in ${S.en}`} link="عرض الكل" onLink={() => setTab('all')} />
