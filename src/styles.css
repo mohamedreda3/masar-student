@@ -4287,3 +4287,10 @@ h1, h2, .q-title, .station .t, .fcard-face .w, .tk-word b, .tk-pr b, .tk-phrase 
 .lp-hero-ctas { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
 .lp-cta.ghost { background:rgba(255,255,255,.16); color:#fff; border:1.5px solid rgba(255,255,255,.5); box-shadow:none; font-size:14px; }
 @media (max-width:600px) { .lp-core-head em { display:none; } }
+
+/* unit lesson map with its own picture (uploaded from the dashboard) */
+.map-card.has-bg { background: var(--map-bg) center / cover no-repeat !important; position: relative; overflow: hidden; }
+.map-card.has-bg::before { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(255,255,255,.55), rgba(255,255,255,.15) 45%, rgba(255,255,255,.35)); pointer-events: none; z-index: 0; }
+.map-card.has-bg > * { position: relative; z-index: 1; }
+.map-card.has-bg .station .t { text-shadow: 0 1px 0 #fff, 0 0 6px #fff, 0 0 10px rgba(255,255,255,.9); }
+.map-card.has-bg .station .e { text-shadow: 0 0 6px #fff; }

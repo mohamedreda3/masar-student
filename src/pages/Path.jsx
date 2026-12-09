@@ -10,7 +10,7 @@ import { useApi, useHome, ST, activityLink, unitArt, lessonArt } from '../api/us
 const toStation = (u) => {
   const status = ST(u.status);
   return {
-    id: u.id, ar: u.title, en: u.title_en, img: unitArt(u.title, u.image), status, pct: Math.round(u.progress_percentage || 0),
+    id: u.id, ar: u.title, en: u.title_en, img: unitArt(u.title, u.image), mapBg: u.map_background || null, status, pct: Math.round(u.progress_percentage || 0),
     meta: status === 'done' ? 'أتقنت كل الدروس' : status === 'current' ? `أنجزت ${u.lessons_completed} من ${u.lessons_count} دروس` : 'بتكليف من معلمك',
   };
 };
@@ -166,17 +166,19 @@ function JourneyMap({ filter = 'all', P, stations }) {
   const [themeKey, setThemeKey] = useState(() => { try { return localStorage.getItem(THEME_KEY) || 'desert'; } catch { return 'desert'; } });
   const theme = MAP_THEMES.find(t => t.key === themeKey) || MAP_THEMES[0];
   const pickTheme = (k) => { setThemeKey(k); try { localStorage.setItem(THEME_KEY, k); } catch { /* private mode */ } };
+  // picture of the current unit (uploaded from the dashboard) replaces the built-in theme
+  const bg = (stations.find(s => s.status === 'current') || stations[0])?.mapBg || null;
   return (
     <div className="container">
-      <div className={'card map-card map-theme-' + theme.key} style={{ marginTop: 20 }}>
-        <div className="map-themes" role="radiogroup" aria-label="شكل الخريطة">
+      <div className={'card map-card map-theme-' + theme.key + (bg ? ' has-bg' : '')} style={{ marginTop: 20, ...(bg ? { '--map-bg': `url("${bg}")` } : null) }}>
+        {!bg && <div className="map-themes" role="radiogroup" aria-label="شكل الخريطة">
           {MAP_THEMES.map(t => (
             <button key={t.key} type="button" role="radio" aria-checked={t.key === theme.key} className={'map-theme-btn' + (t.key === theme.key ? ' on' : '')} onClick={() => pickTheme(t.key)}>
               <span>{t.ico}</span> {t.ar}
             </button>
           ))}
-        </div>
-        {theme.deco.map((d, i) => <span key={i} className={'map-deco d' + i} aria-hidden="true">{d}</span>)}
+        </div>}
+        {!bg && theme.deco.map((d, i) => <span key={i} className={'map-deco d' + i} aria-hidden="true">{d}</span>)}
         <div className="sec-title" style={{ justifyContent: 'flex-start' }}>
           <span>وحدات مستواك — {P.tier?.name_ar}</span>
         </div>

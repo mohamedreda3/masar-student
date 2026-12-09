@@ -51,15 +51,15 @@ function JourneyRoad({ P }) {
   const here = steps.findIndex(s => s.status !== 'done' && !s.locked);   // الطالب يقف عند أول محطة لم تكتمل
   const W = Math.max(steps.length * 132 + 150, 760);
   return (
-    <div className={'card map-card lp-map-card map-theme-' + theme.key}>
-      <div className="map-themes" role="radiogroup" aria-label="شكل الخريطة">
+    <div className={'card map-card lp-map-card map-theme-' + theme.key + (P.unit?.map_background ? ' has-bg' : '')} style={P.unit?.map_background ? { '--map-bg': `url("${P.unit?.map_background}")` } : undefined}>
+      {!P.unit?.map_background && <div className="map-themes" role="radiogroup" aria-label="شكل الخريطة">
         {MAP_THEMES.map(t => (
           <button key={t.key} type="button" role="radio" aria-checked={t.key === theme.key} className={'map-theme-btn' + (t.key === theme.key ? ' on' : '')} onClick={() => pickTheme(t.key)}>
             <span>{t.ico}</span> {t.ar}
           </button>
         ))}
-      </div>
-      {theme.deco.map((d, i) => <span key={i} className={'map-deco d' + i} aria-hidden="true">{d}</span>)}
+      </div>}
+      {!P.unit?.map_background && theme.deco.map((d, i) => <span key={i} className={'map-deco d' + i} aria-hidden="true">{d}</span>)}
       <div className="sec-title" style={{ justifyContent: 'flex-start' }}><span>🎮 أنشطة وألعاب إضافية</span><em className="lp-extra-tag">إثرائي</em></div>
       <div className="sec-en">Extra activities — بعد ما تخلص خطوات الدرس، العب وتدرّب أكثر</div>
       <div className="map-note">

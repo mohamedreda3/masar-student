@@ -81,7 +81,7 @@ export default function Unit() {
   if (!u) return <div className="page"><StatsBar /></div>;
 
   const U = {
-    ar: u.title, en: u.title_en, img: unitArt(u.title, u.image), desc: u.description,
+    ar: u.title, en: u.title_en, img: unitArt(u.title, u.image), mapBg: u.map_background || null, desc: u.description,
     stage: u.grade?.year_code || u.level?.code, grade: u.grade?.name || u.level?.name,
     lessons: (u.lessons || []).map(l => ({ id: l.id, n: l.number, ar: l.name, en: l.description, status: toStatus(l.status), pct: Math.round(l.progress_percentage || 0), img: lessonArt(l.thumbnail, l.id), done: l.activities_completed, of: l.activities_count, why: l.locked_reason_label })),
   };
@@ -169,15 +169,15 @@ export default function Unit() {
         </section>
 
         {/* دروس الوحدة — خريطة مغامرة */}
-        <div className={'card map-card lp-map-card map-theme-' + theme.key}>
-          <div className="map-themes" role="radiogroup" aria-label="شكل الخريطة">
+        <div className={'card map-card lp-map-card map-theme-' + theme.key + (U.mapBg ? ' has-bg' : '')} style={U.mapBg ? { '--map-bg': `url("${U.mapBg}")` } : undefined}>
+          {!U.mapBg && <div className="map-themes" role="radiogroup" aria-label="شكل الخريطة">
             {MAP_THEMES.map(t => (
               <button key={t.key} type="button" role="radio" aria-checked={t.key === theme.key} className={'map-theme-btn' + (t.key === theme.key ? ' on' : '')} onClick={() => pickTheme(t.key)}>
                 <span>{t.ico}</span> {t.ar}
               </button>
             ))}
-          </div>
-          {theme.deco.map((d, i) => <span key={i} className={'map-deco d' + i} aria-hidden="true">{d}</span>)}
+          </div>}
+          {!U.mapBg && theme.deco.map((d, i) => <span key={i} className={'map-deco d' + i} aria-hidden="true">{d}</span>)}
           <div className="sec-title" style={{ justifyContent: 'flex-start' }}><span>دروس الوحدة</span></div>
           <div className="sec-en">Unit Lessons</div>
           <div className="map-note">
