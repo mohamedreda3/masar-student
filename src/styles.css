@@ -4068,3 +4068,7 @@ a.lp-stop:hover .dot { transform: scale(1.1); }
 .lp-oc-pages button { border:1px solid var(--line2, #e5e7eb); background:#fff; border-radius:10px; padding:6px 14px; font:inherit; font-weight:700; cursor:pointer; color:var(--ink, #0f172a); }
 .lp-oc-pages button:disabled { opacity:.4; cursor:default; }
 @media (max-width:600px) { .lp-oc-cards { grid-template-columns:1fr; } .lp-oc-sum { flex-wrap:wrap; } .lp-oc-sum .tr { flex-basis:100%; order:3; } }
+
+/* sticky tabs: full width, square when stuck at the top */
+.lp-tabs { transition: border-radius .2s, box-shadow .2s; }
+.lp-tabs.stuck { border-radius: 0; border-inline-color: transparent; border-top-color: transparent; background: var(--surface); box-shadow: 0 0 0 100vmax var(--surface), 0 6px 14px -6px rgba(15,23,42,.18); clip-path: inset(0 -100vmax -20px); }

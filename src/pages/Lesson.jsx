@@ -187,6 +187,19 @@ export function LessonVideo({ v, poster }) {
   );
 }
 
+/* شريط التبويبات: لما يلزق فوق يبقى بعرض الشاشة بدون حواف */
+export function useStuck(ref) {
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const on = () => el.classList.toggle('stuck', el.getBoundingClientRect().top <= 1);
+    on();
+    window.addEventListener('scroll', on, { passive: true });
+    window.addEventListener('resize', on);
+    return () => { window.removeEventListener('scroll', on); window.removeEventListener('resize', on); };
+  });
+}
+
 /* تجميع النواتج حسب المهارة: شرائح للمهارات وقائمة المهارة المختارة فقط */
 const SKILL_FALLBACK = { 2: ['القراءة', '#10B981'], 3: ['الكتابة', '#DB2777'], 4: ['الاستماع', '#7C3AED'], 5: ['التحدث', '#0891B2'], 6: ['النحو', '#0D9488'] };
 export function groupBySkill(list) {
@@ -573,6 +586,7 @@ function LessonBody({ P }) {
   ].filter(Boolean);
   const [tab, setTab] = useState(tabs[0]?.k);
   const barRef = useRef();
+  useStuck(barRef);
   const pick = (k) => {
     clickSound(); setTab(k);
     const y = barRef.current?.getBoundingClientRect().top + window.scrollY - 70;

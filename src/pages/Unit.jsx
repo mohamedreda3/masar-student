@@ -1,5 +1,5 @@
 import { createPortal } from 'react-dom';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { showToast } from '../toast.js';
 import { openFile } from '../FileViewer.jsx';
@@ -8,7 +8,7 @@ import api from '../api/client.js';
 import { useApi, ST as toStatus, activityLink, unitArt, lessonArt, usePageTitle } from '../api/useApi.js';
 import { clickSound } from '../sounds.js';
 import { MAP_THEMES, THEME_KEY } from './Path.jsx';
-import { LessonVideo, groupBySkill, SkillTabs } from './Lesson.jsx';
+import { LessonVideo, groupBySkill, SkillTabs, useStuck } from './Lesson.jsx';
 
 /* مودال الفيديو التمهيدي — فيديو الوحدة (مولّد بستايل مسار)، يُدار لاحقاً من لوحة المعلم */
 const DEMO_VIDEO = '/media/unit-intro.mp4';
@@ -69,6 +69,8 @@ export default function Unit() {
   const [uTab, setUTab] = useState(null);
   const [ocSkill, setOcSkill] = useState(null);
   const [ocPage, setOcPage] = useState(0);
+  const tabsRef = useRef(null);
+  useStuck(tabsRef);
   const [themeKey, setThemeKey] = useState(() => { try { return localStorage.getItem(THEME_KEY) || 'desert'; } catch { return 'desert'; } });
   const nav = useNavigate();
   /* «تابع» / «راجع» يفتحان صفحة الدرس (المحتوى + شريط خطواته) */
@@ -211,7 +213,7 @@ export default function Unit() {
         </div>
 
         {tabs.length > 0 && <>
-          <div className="lp-tabs">
+          <div className="lp-tabs" ref={tabsRef}>
             {tabs.map(t => (
               <button key={t.k} className={'lp-tab' + (tab === t.k ? ' on' : '')} onClick={() => { clickSound(); setUTab(t.k); }}>
                 <span className="i">{t.ico}</span>
