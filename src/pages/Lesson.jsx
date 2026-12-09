@@ -9,6 +9,7 @@ import QuestionGoals from '../QuestionGoals.jsx';
 import QuestionPassage from '../QuestionPassage.jsx';
 import ActivityLibrary from './ActivityLibrary.jsx';
 import { StoryCard } from './Library.jsx';
+import { embedUrl } from './Unit.jsx';
 
 /* صفحة الدرس (المحتوى الدراسي) — GET /path/lessons/:id/page
    journey = شريط الخطوات · gallery/passage = النص · task = صح/خطأ · self_check · mascot · helpers */
@@ -425,6 +426,21 @@ export default function Lesson() {
             <div className="col">
               <Activity key={P.lesson.id} P={P} />
               <ToolkitBar P={P} />
+              {/* فيديوهات الدرس (GET /path/lessons/:id/page → videos) */}
+              {P.videos?.length > 0 && <>
+                <SecHead ico="/img/target.png" ar={`فيديوهات الدرس (${P.videos.length})`} en="Lesson Videos" />
+                {P.videos.map(v => (
+                  <div key={v.id} className="card" style={{ padding: 14, marginBottom: 14 }}>
+                    {embedUrl(v.url)
+                      ? <iframe src={embedUrl(v.url).replace('autoplay=1', 'autoplay=0')} title={v.name || 'video'} referrerPolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen" allowFullScreen style={{ width: '100%', aspectRatio: '16 / 9', display: 'block', border: 0, borderRadius: 12, background: '#000' }} />
+                      : <video src={v.url} controls playsInline preload="metadata" style={{ width: '100%', aspectRatio: '16 / 9', display: 'block', borderRadius: 12, background: '#000' }} />}
+                    {(v.name || v.description) && <div style={{ marginTop: 10 }}>
+                      {v.name && <div style={{ fontWeight: 800 }}>{v.name}{v.duration ? ` · ${v.duration}` : ''}</div>}
+                      {v.description && <div style={{ fontSize: 13.5, color: 'var(--muted)', marginTop: 4 }}>{v.description}</div>}
+                    </div>}
+                  </div>
+                ))}
+              </>}
               {/* قصص الدرس (GET /path/lessons/:id/page → stories) */}
               {P.stories?.length > 0 && <>
                 <SecHead ico="/img/bookOpenGold.png" ar={`قصص الدرس (${P.stories.length})`} en="Lesson Stories" link="مكتبة القصص" to="/library" />

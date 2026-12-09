@@ -12,7 +12,7 @@ import { clickSound } from '../sounds.js';
 const DEMO_VIDEO = '/media/unit-intro.mp4';
 
 /* رابط يوتيوب/فيميو → رابط embed، وغير ذلك null (يُشغَّل بـ <video>) */
-function embedUrl(url) {
+export function embedUrl(url) {
   try {
     const u = new URL(url);
     const h = u.hostname.replace(/^www\.|^m\./, '');
