@@ -436,119 +436,67 @@ function PracticePanel({ P }) {
 }
 
 function Tools({ P, only }) {
-  const show = (k) => !only || only === k;
   const H = P.helpers || {};
   const phrases = H.phrases || [];
   const vocab = H.vocabulary || [];
   const pron = H.pronunciation || [];
   const g = H.grammar;
-  const [pi, setPi] = useState(0);
-  const pw = pron[pi];
-  return (
-    <div className="col">
-      {P.mascot?.text && (
-        <div className="mascot">
-          <img src="/img/owl.png" alt="" />
-          <div className="b">{P.mascot.text}</div>
-        </div>
-      )}
+  const [playing, setPlaying] = useState(null);
+  const play = (id, src) => { if (!src) return; setPlaying(id); playClip(src); setTimeout(() => setPlaying(p => (p === id ? null : p)), 1600); };
 
-      {show('phrases') && phrases.length > 0 && (
-        <div className="side-card tool-card tc-blue" id="tool-phrases">
-          <div className="head">
-            <img src="/img/speech.png" alt="" />
-            <div>
-              <h3>عبارات مفيدة</h3>
-              <div className="en">Useful Phrases</div>
-            </div>
-          </div>
-          {phrases.map(p => (
-            <div className="phrase-row" key={p.ar}>
-              <button className="sound-btn" onClick={() => playClip(p.audio)} aria-label={'استمع: ' + p.ar}>🔊</button>
-              <div className="txt">
-                <div className="ar">{p.ar}</div>
-                <div className="tr">{p.en}</div>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {show('vocab') && vocab.length > 0 && (
-        <div className="side-card tool-card tc-green" id="tool-vocab">
-          <div className="head">
-            <img src="/img/flashcards.png" alt="" />
-            <div>
-              <h3>بنك المفردات</h3>
-              <div className="en">Vocabulary Bank</div>
-            </div>
-          </div>
-          <div className="vocab-grid">
-            {vocab.map(v => {
-              const photo = photoOnly(v.front_image);
-              return (
-                <button type="button" className="vocab-card" key={v.id} disabled={!v.front_audio}
-                  onClick={() => playClip(v.front_audio)} aria-label={v.front_audio ? 'استمع: ' + v.front_text : v.front_text}>
-                  {photo && <span className="img"><img loading="lazy" decoding="async" src={photo} alt="" /></span>}
-                  <span className="ar">{v.front_text}</span>
-                  <span className="tr">{v.front_text_en}</span>
-                  {v.front_audio && <span className="sound-btn" aria-hidden="true">🔊</span>}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {show('pron') && pw && (
-        <div className="side-card tool-card tc-purple" id="tool-pron">
-          <div className="head">
-            <img src="/img/mic.png" alt="" />
-            <div>
-              <h3>دعم النطق</h3>
-              <div className="en">Pronunciation Support</div>
-            </div>
-          </div>
-          <div className="pron-box">
-            <button className="audio-play" aria-label="استمع للنطق" onClick={() => playClip(pw.reference_audio)}>🔊</button>
-            <div className="w">
-              <div className="t">{pw.text}</div>
-              <div className="ph">[{pw.phonetic}]</div>
-            </div>
-            {pron.length > 1 && (
-              <button className="sound-btn nx" onClick={() => { clickSound(); setPi((pi + 1) % pron.length); }}
-                aria-label="الكلمة التالية" title={`كلمة أخرى (${pi + 1}/${pron.length})`}>↻</button>
-            )}
-          </div>
-          {pw.hint && (
-            <div className="pron-hint"><span>🗣</span> {pw.hint}</div>
-          )}
-        </div>
-      )}
-
-      {show('grammar') && g && (
-        <div className="side-card tool-card tc-gold" id="tool-grammar">
-          <div className="head">
-            <img src="/img/book.png" alt="" />
-            <div>
-              <h3>{g.title || 'القاعدة المساعدة'}</h3>
-              <div className="en">Grammar Helper</div>
-            </div>
-          </div>
-          <div className="grammar-box">
-            <div className="rule">{g.rule}</div>
-            {(g.correct?.length > 0 || g.wrong?.length > 0) && (
-              <div className="ex">
-                {(g.correct || []).map(c => <span key={c}><span className="ok">✔ {c}</span><br /></span>)}
-                {(g.wrong || []).map(c => <span key={c}><span className="no">✘ {c}</span><br /></span>)}
-              </div>
-            )}
-            {g.common_mistake && <div className="warn">{g.common_mistake}</div>}
-          </div>
-        </div>
-      )}
+  if (only === 'vocab') return (
+    <div className="tk-grid tk-vocab">
+      {vocab.map(v => {
+        const photo = photoOnly(v.front_image);
+        return (
+          <button type="button" key={v.id} className={'tk-word' + (playing === 'v' + v.id ? ' on' : '')} disabled={!v.front_audio} onClick={() => play('v' + v.id, v.front_audio)}>
+            <span className="pic">{photo ? <img loading="lazy" src={photo} alt="" /> : <span className="ph">🃏</span>}</span>
+            <b>{v.front_text}</b>
+            {v.front_text_en && <small>{v.front_text_en}</small>}
+            {v.front_audio && <span className="snd">🔊</span>}
+          </button>
+        );
+      })}
     </div>
   );
+
+  if (only === 'phrases') return (
+    <div className="tk-grid tk-phrases">
+      {phrases.map((p, i) => (
+        <button type="button" key={p.ar + i} className={'tk-phrase' + (playing === 'p' + i ? ' on' : '')} disabled={!p.audio} onClick={() => play('p' + i, p.audio)}>
+          <span className="snd">{p.audio ? '🔊' : '💬'}</span>
+          <span className="tx"><b>{p.ar}</b>{p.en && <small>{p.en}</small>}</span>
+        </button>
+      ))}
+    </div>
+  );
+
+  if (only === 'pron') return (
+    <div className="tk-grid tk-pron">
+      {pron.map((w, i) => (
+        <div key={w.id || i} className={'tk-pr' + (playing === 'r' + i ? ' on' : '')}>
+          <button type="button" className="play" disabled={!w.reference_audio} onClick={() => play('r' + i, w.reference_audio)} aria-label={'استمع: ' + w.text}>🔊</button>
+          <b>{w.text}</b>
+          {w.phonetic && String(w.phonetic).trim() && <span className="ph">/{w.phonetic}/</span>}
+          {w.hint && <small>🗣 {w.hint}</small>}
+        </div>
+      ))}
+    </div>
+  );
+
+  if (only === 'grammar' && g) return (
+    <div className="tk-gram">
+      <div className="rule"><span className="ic">📐</span><div><small>{g.title || 'القاعدة'}</small><p>{g.rule}</p></div></div>
+      {(g.correct?.length > 0 || g.wrong?.length > 0) && (
+        <div className="ex">
+          {g.correct?.length > 0 && <div className="col ok"><h4>✔ صحيح</h4>{g.correct.map(c => <div key={c} className="it">{c}</div>)}</div>}
+          {g.wrong?.length > 0 && <div className="col no"><h4>✘ خطأ</h4>{g.wrong.map(c => <div key={c} className="it">{c}</div>)}</div>}
+        </div>
+      )}
+      {g.common_mistake && <div className="warn"><span>⚠️</span><div><b>خطأ شائع</b><p>{g.common_mistake}</p></div></div>}
+    </div>
+  );
+  return null;
 }
 
 /* التنقل بين الدروس */
