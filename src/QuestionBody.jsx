@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { clickSound } from './sounds.js';
 import { Picture, SoundButton, useStopAudio, isMediaOnly, useCutout } from './media.jsx';
 
@@ -35,9 +35,43 @@ export function isAnswered(q, v) {
   return String(v).trim() !== '';
 }
 
+/* خلط ثابت لكل سؤال: يتغيّر بين الجلسات، ولا يتغيّر أثناء الحل (نفس البذرة لنفس السؤال) */
+const SALT = Math.floor(Math.random() * 1e9);
+const seeded = (seed) => () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+function shuf(arr, key) {
+  if (!Array.isArray(arr) || arr.length < 2) return arr;
+  let h = SALT; for (const ch of String(key)) h = (h * 31 + ch.charCodeAt(0)) % 4294967296;
+  const rnd = seeded(h), a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  // لا نترك الترتيب الأصلي كما هو (خصوصاً في الترتيب والتوصيل)
+  if (a.every((x, i) => x === arr[i])) a.push(a.shift());
+  return a;
+}
+const KEEP_ORDER = ['tf', 'true_false', 'highlight', 'error_correction', 'error_tap'];
+export function shuffleQ(q) {
+  if (!q || KEEP_ORDER.includes(q.type)) return q;
+  const k = q.id ?? q.text ?? '';
+  const out = { ...q };
+  if (q.type === 'match') {
+    const { rights, lefts } = matchSides(q);
+    out.right_items = shuf(rights, k + 'r'); out.left_items = shuf(lefts, k + 'l');
+    return out;
+  }
+  if (Array.isArray(q.options) && !q.options.some(o => o && o.side)) out.options = shuf(q.options, k + 'o');
+  // عناصر نصية: نثبّت المعرّف (موضعها الأصلي) قبل الخلط حتى لا يتغيّر التصحيح
+  const keep = (arr) => arr.map((x, i) => (typeof x === 'string' ? { id: i, text: x } : x));
+  if (Array.isArray(q.items)) out.items = shuf(keep(q.items), k + 'i');
+  if (q.type === 'arrange' && !q.items && Array.isArray(q.words)) out.words = shuf(keep(q.words), k + 'w');
+  if (q.type === 'arrange' && !q.items && !q.words && Array.isArray(q.options)) out.options = shuf(keep(q.options), k + 'o');
+  if (Array.isArray(q.labels)) out.labels = shuf(q.labels, k + 'lb');
+  if (Array.isArray(q.blanks)) out.blanks = q.blanks.map((b, i) => (Array.isArray(b.options) ? { ...b, options: shuf(b.options, k + 'b' + i) } : b));
+  return out;
+}
+
 const KEYS = ['أ', 'ب', 'ج', 'د', 'هـ', 'و'];
 
-export default function QuestionBody({ q, value, onChange, readOnly = false, showImage = true, model, timed = false }) {
+export default function QuestionBody({ q: rawQ, value, onChange, readOnly = false, showImage = true, model, timed = false }) {
+  const q = useMemo(() => shuffleQ(rawQ), [rawQ]);
   const set = (v) => { if (readOnly) return; clickSound(); onChange(v); };
   useStopAudio([q.id]);
   const NT = NEW_TYPES[q.type];
