@@ -61,7 +61,7 @@ function JourneyRoad({ P }) {
       </div>}
       {!P.unit?.map_background && theme.deco.map((d, i) => <span key={i} className={'map-deco d' + i} aria-hidden="true">{d}</span>)}
       <div className="sec-title" style={{ justifyContent: 'flex-start' }}><span>🎮 أنشطة وألعاب إضافية</span><em className="lp-extra-tag">إثرائي</em></div>
-      <div className="sec-en">Extra activities — بعد ما تخلص خطوات الدرس، العب وتدرّب أكثر</div>
+      <div className="sec-en">Extra activities — بعد إنهاء خطوات الدرس الأساسية، العب وتدرّب أكثر</div>
       <div className="map-note">
         أنجزت {done} محطة من {steps.length}
         <div className="bar thin"><i style={{ width: Math.round((done / steps.length) * 100) + '%' }} /></div>
