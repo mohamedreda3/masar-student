@@ -172,16 +172,20 @@ function MatchBoard({ q, value, onChange, readOnly }) {
   // رسم الخطوط بين العناصر الموصولة (يُعاد عند تغيّر المقاس)
   useLayoutEffect(() => {
     const draw = () => {
-      const B = box.current?.getBoundingClientRect(); if (!B) return;
+      if (!box.current) return;
+      // offsets (not getBoundingClientRect): an entry animation that scales the card must not shift the line ends
+      const pos = (el) => { let x = 0, y = 0, n = el; while (n && n !== box.current) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; } return { x, y, w: el.offsetWidth, h: el.offsetHeight }; };
       setLines(pairs.map(p => {
-        const r = refs.current['r' + p.right_id]?.getBoundingClientRect(), l = refs.current['l' + p.left_id]?.getBoundingClientRect();
-        if (!r || !l) return null;
-        return { x1: r.left - B.left, y1: r.top + r.height / 2 - B.top, x2: l.right - B.left, y2: l.top + l.height / 2 - B.top, c: colorOf('r', p.right_id), k: p.right_id + '-' + p.left_id };
+        const re = refs.current['r' + p.right_id], le = refs.current['l' + p.left_id];
+        if (!re || !le) return null;
+        const r = pos(re), l = pos(le);
+        return { x1: r.x, y1: r.y + r.h / 2, x2: l.x + l.w, y2: l.y + l.h / 2, c: colorOf('r', p.right_id), k: p.right_id + '-' + p.left_id };
       }).filter(Boolean));
     };
     draw();
-    const ro = new ResizeObserver(draw); if (box.current) ro.observe(box.current);
-    return () => ro.disconnect();
+    const ro = new ResizeObserver(draw); if (box.current) { ro.observe(box.current); [...box.current.querySelectorAll('.mb-item')].forEach(el => ro.observe(el)); }
+    window.addEventListener('resize', draw);
+    return () => { ro.disconnect(); window.removeEventListener('resize', draw); };
   }, [JSON.stringify(pairs)]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const hasPics = [...rights, ...lefts].some(x => x.image);
