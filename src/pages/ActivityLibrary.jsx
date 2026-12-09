@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { SecHead, Empty } from '../components.jsx';
+import { Empty } from '../components.jsx';
 import api from '../api/client.js';
 import { useApi, unitArt } from '../api/useApi.js';
 import { realImg } from '../QuestionBody.jsx';
@@ -41,97 +41,86 @@ export default function ActivityLibrary({ lessonId }) {
   const units = D?.units || [];
   useEffect(() => { if (units.length && !units.some(u => u.id === openUnit)) setOpenUnit(units[0].id); }, [D]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const row = (a) => {
+  const cnt = { all: S.total, not_started: S.not_started, in_progress: S.in_progress, completed: S.completed };
+  const tile = (a) => {
     const L = TYPE_LOOK[a.type] || TYPE_LOOK.exercise;
     const pct = a.percentage != null ? Math.round(a.percentage) : a.status === 'completed' ? 100 : 0;
+    const go = () => { clickSound(); nav(openLink(a)); };
     return (
-      <div className="act-row" key={a.activity_id + '-' + a.lesson_id} style={{ '--edge': L.color }}>
-        <div className="ico" style={{ background: L.color + '18' }}><img src={realImg(a.thumbnail) || L.ico} alt="" /></div>
-        <div className="body">
+      <div className={'al-tile st-' + a.status} key={a.activity_id + '-' + a.lesson_id} style={{ '--c': L.color }} onClick={go}>
+        <div className="al-ico"><img src={realImg(a.thumbnail) || L.ico} alt="" /></div>
+        <div className="al-body">
+          <span className="al-type">{a.type_label}</span>
           <h4>{a.title}</h4>
-          <div className="en">{a.title_en}</div>
-          <div className="d">{[a.type_label, a.duration_minutes && a.duration_minutes + ' دقيقة', a.points && a.points + ' نقطة', a.items_count && a.items_count + ' عناصر'].filter(Boolean).join(' · ')}</div>
+          {a.title_en && <div className="al-en">{a.title_en}</div>}
+          <div className="al-meta">{[a.duration_minutes && '⏱ ' + a.duration_minutes + ' د', a.points && '⭐ ' + a.points + ' نقطة'].filter(Boolean).join('   ')}</div>
         </div>
-        <span className={'st-chip ' + (CHIP[a.status] || 'قادمة')}>{a.status_label}</span>
-        <div className="prog">
-          <div className="lab">{a.score != null ? `${a.score} / ${a.max_score} (${pct}٪)` : a.status === 'completed' ? 'اكتملت' : 'لم تبدأ بعد'}</div>
-          <div className="bar thin"><i style={{ width: pct + '%', background: L.color }} /></div>
-        </div>
-        <div className="act" style={{ minWidth: 84, textAlign: 'center' }}>
-          <button className={'btn-sm' + (a.status === 'not_started' ? ' pink' : '')} onClick={() => { clickSound(); nav(openLink(a)); }}>
-            {a.status === 'completed' ? 'أعد' : a.status === 'in_progress' ? 'تابع' : 'ابدأ'}
-          </button>
+        <div className="al-foot">
+          <div className="al-bar"><i style={{ width: pct + '%' }} /></div>
+          <span className="al-st">{a.status === 'completed' ? (a.score != null ? `✓ ${pct}٪` : '✓ مكتمل') : a.status === 'in_progress' ? 'جارٍ' : 'لم يبدأ'}</span>
+          <button className="al-btn" onClick={(e) => { e.stopPropagation(); go(); }}>{a.status === 'completed' ? 'أعد' : a.status === 'in_progress' ? 'تابع' : 'ابدأ'}</button>
         </div>
       </div>
     );
   };
 
   return (
-    <>
-      {/* العدّادات */}
-      <div className="unit-meta-chips" style={{ marginTop: 6 }}>
-        <span className="chip">الكل: {S.total ?? '—'}</span>
-        <span className="chip">مكتملة: {S.completed ?? '—'}</span>
-        <span className="chip">جارية: {S.in_progress ?? '—'}</span>
-        <span className="chip">لم تبدأ: {S.not_started ?? '—'}</span>
-        {D && D.filtered_count !== S.total && <span className="chip" style={{ background: 'var(--lav-soft)' }}>النتائج: {D.filtered_count}</span>}
-      </div>
-
-      {/* الفلاتر: الحالة + النوع + البحث */}
-      <div className="filters" style={{ marginTop: 14 }}>
-        {STATUS.map(f => (
-          <button key={f.key} className={'filter' + (status === f.key ? ' active' : '')} onClick={() => { clickSound(); setStatus(f.key); }}>
-            <span>{f.ar}<span className="en">{f.en}</span></span>
-          </button>
-        ))}
-      </div>
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginTop: 12 }}>
-        <button className={'chip'} onClick={() => setType('')} style={{ cursor: 'pointer', border: 0, ...(type === '' ? { background: 'var(--brand)', color: '#fff' } : {}) }}>كل الأنواع</button>
-        {(D?.types || []).map(t => (
-          <button key={t.key} className="chip" onClick={() => { clickSound(); setType(t.key); }}
-            style={{ cursor: 'pointer', border: 0, ...(type === t.key ? { background: (TYPE_LOOK[t.key] || {}).color || 'var(--brand)', color: '#fff' } : {}) }}>{t.label}</button>
-        ))}
-        <input className="eng-input" dir="rtl" placeholder="🔍 ابحث في عناوين الأنشطة…" value={search} onChange={e => setSearch(e.target.value)} style={{ flex: 1, minWidth: 200 }} />
+    <div className="al">
+      {/* شريط واحد: الحالة (بالعدد) + النوع + البحث */}
+      <div className="al-toolbar">
+        <div className="al-seg">
+          {STATUS.map(f => (
+            <button key={f.key} className={status === f.key ? 'on' : ''} onClick={() => { clickSound(); setStatus(f.key); }}>
+              {f.ar} <b>{cnt[f.key] ?? '—'}</b>
+            </button>
+          ))}
+        </div>
+        <div className="al-types">
+          <button className={type === '' ? 'on' : ''} onClick={() => setType('')}>الكل</button>
+          {(D?.types || []).map(t => (
+            <button key={t.key} className={type === t.key ? 'on' : ''} style={{ '--c': (TYPE_LOOK[t.key] || {}).color }} onClick={() => { clickSound(); setType(t.key); }}>{t.label}</button>
+          ))}
+        </div>
+        <input className="al-search" dir="rtl" placeholder="🔍 ابحث عن نشاط…" value={search} onChange={e => setSearch(e.target.value)} />
       </div>
 
       {error && <Empty t={error.message} e="Could not load activities" />}
       {!loading && !error && !units.length && <Empty t="لا توجد أنشطة بهذه الفلاتر" e="No activities match" />}
 
-      {/* الوحدات (أكورديون) → الدروس → الأنشطة */}
       {units.map(u => {
         const open = openUnit === u.id;
         const us = u.summary || {};
+        const p = us.total ? Math.round((us.completed / us.total) * 100) : 0;
         return (
-          <div key={u.id} style={{ marginTop: 18 }}>
-            <button className="card" onClick={() => { clickSound(); setOpenUnit(open ? null : u.id); }}
-              style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 14, padding: '14px 18px', textAlign: 'start', cursor: 'pointer', border: 0 }}>
-              <img src={unitArt(u.title, u.image)} alt="" style={{ width: 46, height: 46, objectFit: 'cover', borderRadius: 10 }} />
-              <div style={{ flex: 1 }}>
-                <div style={{ fontWeight: 900, fontSize: 16.5 }}>{u.title}</div>
-                <div style={{ fontSize: 11.5, color: 'var(--mute)' }}>{u.title_en} · أنجزت {us.completed ?? 0} من {us.total ?? 0}</div>
-                <div className="bar thin" style={{ marginTop: 6 }}><i style={{ width: (us.total ? (us.completed / us.total) * 100 : 0) + '%', background: 'var(--green)' }} /></div>
+          <section key={u.id} className={'al-unit' + (open ? ' open' : '')}>
+            <button className="al-unit-head" onClick={() => { clickSound(); setOpenUnit(open ? null : u.id); }}>
+              <img src={unitArt(u.title, u.image)} alt="" />
+              <div className="t">
+                <b>{u.title}</b>
+                <small>{u.title_en}</small>
               </div>
-              <span style={{ fontSize: 20, color: 'var(--mute)' }}>{open ? '▴' : '▾'}</span>
+              <div className="al-unit-prog"><span>{us.completed ?? 0}/{us.total ?? 0}</span><div className="al-bar"><i style={{ width: p + '%' }} /></div></div>
+              <span className="chev">{open ? '▴' : '▾'}</span>
             </button>
             {open && (
-              <>
+              <div className="al-unit-body">
                 {(u.lessons || []).map(l => (
-                  <div key={l.id}>
-                    <SecHead ico="/img/book.png" ar={l.name} en={`${l.activities.length} نشاط`} />
-                    {l.activities.map(row)}
+                  <div key={l.id} className="al-lesson">
+                    <div className="al-lesson-head"><b>{l.name}</b><small>{l.activities.length} نشاط</small></div>
+                    <div className="al-grid">{l.activities.map(tile)}</div>
                   </div>
                 ))}
                 {u.unit_activities?.length > 0 && (
-                  <>
-                    <SecHead ico="/img/clipboard.png" ar="أنشطة عامة في الوحدة" en="Unit activities" />
-                    {u.unit_activities.map(row)}
-                  </>
+                  <div className="al-lesson">
+                    <div className="al-lesson-head"><b>أنشطة عامة في الوحدة</b><small>{u.unit_activities.length} نشاط</small></div>
+                    <div className="al-grid">{u.unit_activities.map(tile)}</div>
+                  </div>
                 )}
-              </>
+              </div>
             )}
-          </div>
+          </section>
         );
       })}
-    </>
+    </div>
   );
 }
