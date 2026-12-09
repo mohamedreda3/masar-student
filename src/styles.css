@@ -4294,3 +4294,7 @@ h1, h2, .q-title, .station .t, .fcard-face .w, .tk-word b, .tk-pr b, .tk-phrase 
 .map-card.has-bg > * { position: relative; z-index: 1; }
 .map-card.has-bg .station .t { text-shadow: 0 1px 0 #fff, 0 0 6px #fff, 0 0 10px rgba(255,255,255,.9); }
 .map-card.has-bg .station .e { text-shadow: 0 0 6px #fff; }
+/* toolkit word cards: picture always whole inside its box */
+.tk-word > .pic { position:relative; height:120px; display:block; }
+.tk-word > .pic > .pic { position:absolute !important; inset:0; background:transparent; border-radius:0; }
+.tk-word > .pic img { position:absolute; inset:0; width:100% !important; height:100% !important; object-fit:contain; }
