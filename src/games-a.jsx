@@ -238,7 +238,7 @@ export function WordSearch({ config, onDone }) {
   const capsule = (cells, color, key, cls = '') => {
     if (!cells.length) return null;
     const p1 = pt(cells[0]), p2 = pt(cells[cells.length - 1]);
-    return <line key={key} className={'ws2-cap ' + cls} x1={p1.x} y1={p1.y} x2={p2.x} y2={p2.y} stroke={color} strokeWidth={100 / n * 0.78} strokeLinecap="round" />;
+    return <line key={key} className={'ws2-cap ' + cls} x1={p1.x} y1={p1.y} x2={p2.x} y2={p2.y} stroke={color} strokeLinecap="round" vectorEffect="non-scaling-stroke" style={{ strokeWidth: "calc(var(--ch) * 0.72)" }} />;
   };
   const colorOf = (w) => WS_COLORS[placed.findIndex(p => p.w === w) % WS_COLORS.length];
   return (

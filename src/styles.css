@@ -4511,3 +4511,11 @@ h1, h2, .q-title, .station .t, .fcard-face .w, .tk-word b, .tk-pr b, .tk-phrase 
 .ws2-hint { border:0; border-radius:12px; padding:10px; font:inherit; font-weight:800; font-size:14px; cursor:pointer; background:#fffbeb; color:#b45309; box-shadow:inset 0 0 0 2px #fcd34d; }
 .ws2-tip { font-size:11.5px; color:var(--mute,#94a3b8); line-height:1.7; }
 @media (max-width:760px) { .ws2-side { width:100%; } .ws2-words { flex-direction:row; flex-wrap:wrap; } }
+/* البحث عن الكلمات: اللوح يملأ عرض الصندوق كله (القائمة بجانبه) */
+.ws2 { flex-wrap:nowrap; align-items:stretch; }
+.ws2-board { flex:1; min-width:0; }
+.ws2-grid { --ch:clamp(44px, 5.4vw, 66px); width:100%; aspect-ratio:auto; grid-auto-rows:var(--ch); }
+.ws2-c { border-radius:12px; font-size:clamp(19px, 2.6vw, 30px); }
+.ws2-c:hover { background:rgba(99,102,241,.06); }
+.ws2-side { width:280px; flex-shrink:0; }
+@media (max-width:760px) { .ws2 { flex-wrap:wrap; } .ws2-grid { --ch:clamp(32px, 9vw, 48px); } .ws2-side { width:100%; } }
