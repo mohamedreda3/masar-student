@@ -43,15 +43,15 @@ function MemoryMatch({ config, onDone }) {
     <>
       <Hud label="الأزواج" done={matched.length} total={pairs.length} clock={clock} />
       <div className="mm-legend"><span className="a">● تحية</span><span className="b">● رد</span>{combo > 1 && <span className="mm-combo" key={combo}>🔥 ×{combo}</span>}</div>
-      <div className="g-mem">
+      <div className="g-mem v2" style={{ '--cols': cards.length <= 6 ? 3 : cards.length <= 8 ? 4 : cards.length <= 12 ? 6 : cards.length <= 16 ? 4 : 6, '--mcols': cards.length <= 9 ? 3 : 4 }}>
         {cards.map((c, idx) => {
           const m = matched.includes(c.pair);
           const shown = open.includes(c.k) || m;
           return (
             <button key={c.k} type="button" className={'g-mem-card side-' + c.side + (shown ? ' flip' : '') + (m ? ' gone' : '') + (bad.includes(c.k) ? ' bad' : '')} onClick={() => tap(c)} style={{ animationDelay: idx * 0.04 + 's' }}>
               <span className="in">
-                <span className="face back">{c.side === 'a' ? '👋' : '💬'}</span>
-                <span className="face front" dir="auto">{c.img ? <Picture src={c.img} alt={c.text || 'صورة'} zoom={false} className="mm-img" /> : c.text}</span>
+                <span className="face back"><i className="mk">{c.side === 'a' ? '👋' : '💬'}</i><small>{c.side === 'a' ? 'تحية' : 'رد'}</small></span>
+                <span className="face front" dir="auto">{m && <i className="ok">✓</i>}{c.img ? <Picture src={c.img} alt={c.text || 'صورة'} zoom={false} className="mm-img" /> : c.text}</span>
               </span>
             </button>
           );
