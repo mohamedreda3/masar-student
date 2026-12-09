@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Logo, Empty, SecHead, Crumbs } from '../components.jsx';
+import { Logo, Empty, Crumbs } from '../components.jsx';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../api/client.js';
 import { useApi, useHome, activityLink, ST, photoOnly, usePageTitle } from '../api/useApi.js';
@@ -32,43 +32,164 @@ function FocusBar({ P }) {
   );
 }
 
-function FlowStrip({ P }) {
+/* طريق الخطوات — أنشطة الدرس كمحطات على خط واحد */
+function JourneyRoad({ P }) {
   const steps = (P.journey || []).map(a => {
     const s = ST(a.status);
     return { n: a.index, ar: a.title, en: a.type_label, status: s === 'done' ? 'done' : s === 'current' ? 'current' : 'todo', locked: a.is_locked, to: activityLink(P.lesson.id, a.activity_id) };
   });
   if (!steps.length) return null;
   return (
-    <div className="flow-strip" style={{ marginTop: 30 }}>
-      {steps.map(s => {
-        const inner = (
-          <>
-            <div className="n">{s.status === 'done' ? '✓' : s.n}</div>
-            <div className="t">{s.ar}</div>
-            <div className="e">{s.en}</div>
-          </>
-        );
-        return s.locked
-          ? <div key={s.n} className={'flow-step ' + s.status} title="يُفتح بعد الخطوة السابقة">{inner}</div>
-          : <Link key={s.n} to={s.to} className={'flow-step ' + s.status}>{inner}</Link>;
-      })}
+    <div className="lp-road">
+      <div className="lp-road-head">
+        <span className="lp-kicker">🧭 محطات الدرس</span>
+        <span className="lp-road-en">Lesson Journey · {steps.filter(s => s.status === 'done').length}/{steps.length}</span>
+      </div>
+      <div className="lp-road-track">
+        {steps.map(s => {
+          const inner = (
+            <>
+              <span className="dot">{s.status === 'done' ? '✓' : s.locked ? '🔒' : s.n}</span>
+              <span className="t">{s.ar}</span>
+              <span className="e">{s.en}</span>
+            </>
+          );
+          return s.locked
+            ? <div key={s.n} className={'lp-stop ' + s.status + ' locked'} title="يُفتح بعد الخطوة السابقة">{inner}</div>
+            : <Link key={s.n} to={s.to} className={'lp-stop ' + s.status} onClick={() => clickSound()}>{inner}</Link>;
+        })}
+      </div>
     </div>
   );
 }
 
-function Activity({ P }) {
-  const { reload: reloadHome } = useHome();
+/* الهيرو: اسم الدرس + التقدم + زر المتابعة */
+function LessonHero({ P }) {
   const nav = useNavigate();
+  const steps = P.journey || [];
+  const done = steps.filter(a => a.status === 'completed').length;
+  const pct = steps.length ? Math.round((done / steps.length) * 100) : 0;
+  const nextAct = steps.find(a => !a.is_locked && a.status !== 'completed') || steps.find(a => !a.is_locked);
+  const img = realImg(P.gallery?.[0]?.url);
+  const R = 34, C = 2 * Math.PI * R;
+  return (
+    <section className="lp-hero">
+      <div className="lp-hero-bg" aria-hidden="true"><i /><i /><i /></div>
+      <div className="lp-hero-main">
+        <div className="lp-hero-badge">الدرس {P.lesson.number} · {P.unit?.title}</div>
+        <h1>{P.passage?.title || P.lesson.name}</h1>
+        {(P.passage?.title_en || P.unit?.title_en) && <div className="lp-hero-en">{P.passage?.title_en || P.unit?.title_en}</div>}
+        {P.lesson.description && <p className="lp-hero-desc">{P.lesson.description}</p>}
+        <div className="lp-hero-chips">
+          {steps.length > 0 && <span>🎯 {steps.length} أنشطة</span>}
+          {P.videos?.length > 0 && <span>🎬 {P.videos.length} فيديو</span>}
+          {P.task?.questions?.length > 0 && <span>✍️ {P.task.questions.length} سؤال</span>}
+          {P.stories?.length > 0 && <span>📚 {P.stories.length} قصة</span>}
+        </div>
+        {nextAct && (
+          <button className="lp-cta" onClick={() => { clickSound(); nav(activityLink(P.lesson.id, nextAct.activity_id)); }}>
+            {done ? 'تابع' : 'ابدأ'}: {nextAct.title || nextAct.type_label} <span>←</span>
+          </button>
+        )}
+      </div>
+      <div className="lp-hero-side">
+        {img ? <div className="lp-hero-img"><img src={img} alt="" /></div> : <div className="lp-hero-img ph">📘</div>}
+        <div className="lp-ring" title="تقدمك في الدرس">
+          <svg viewBox="0 0 80 80"><circle cx="40" cy="40" r={R} className="bg" /><circle cx="40" cy="40" r={R} className="fg" strokeDasharray={C} strokeDashoffset={C - (C * pct) / 100} /></svg>
+          <div><b>{pct}%</b><small>تقدمك</small></div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* مشغل فيديو بغلاف: صورة الدرس + زر تشغيل كبير، يتحول للمشغل عند الضغط */
+function LessonVideo({ v, poster }) {
+  const [on, setOn] = useState(false);
+  const emb = embedUrl(v.url);
+  // اسم الملف المرفوع (video_1_12-37_...) لا يُعرض كعنوان
+  const name = v.name && !/^[\w.\-]+$/.test(v.name.trim()) ? v.name : null;
+  return (
+    <div className="lp-video">
+      <div className="lp-video-frame">
+        {!on ? (
+          <button className="lp-video-cover" onClick={() => { clickSound(); setOn(true); }} aria-label={'شغّل: ' + (v.name || 'الفيديو')}>
+            {poster ? <img src={poster} alt="" /> : <span className="lp-video-ph" />}
+            <span className="lp-play">▶</span>
+            {v.duration && <span className="lp-dur">⏱ {v.duration}</span>}
+          </button>
+        ) : emb
+          ? <iframe src={emb} title={v.name || 'video'} referrerPolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
+          : <video src={v.url} controls autoPlay playsInline />}
+      </div>
+      {(name || v.description) && (
+        <div className="lp-video-info">
+          {name && <div className="t">{name}</div>}
+          {v.description && <div className="d">{v.description}</div>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* نواتج التعلم — مختصرة مع «عرض الكل» */
+function Outcomes({ list }) {
+  const [all, setAll] = useState(false);
+  if (!list?.length) return null;
+  const shown = all ? list : list.slice(0, 3);
+  return (
+    <div className="lp-outcomes">
+      <div className="lp-outcomes-head"><img src="/img/target2.png" alt="" /><div><b>ماذا ستتعلم؟</b><small>Learning Outcomes</small></div></div>
+      <ul>{shown.map(o => <li key={o.id}>{o.title}</li>)}</ul>
+      {list.length > 3 && <button className="lp-more" onClick={() => setAll(!all)}>{all ? 'عرض أقل ▲' : `عرض الكل (${list.length}) ▼`}</button>}
+    </div>
+  );
+}
+
+/* تبويب «اقرأ»: الحوار + الصوت */
+function ReadPanel({ P }) {
   const [speed, setSpeed] = useState('1.0x');
+  const pass = P.passage;
+  if (!pass?.paragraphs?.length && !pass?.audio && !pass?.instruction) return <Empty t="لا يوجد نص قرائي لهذا الدرس" e="No reading for this lesson" />;
+  return (
+    <div className="lp-panel">
+      {pass?.instruction && <p className="lp-note">💡 {pass.instruction} مرّر الماوس فوق أي جملة لترى ترجمتها.</p>}
+      {(pass?.audio || pass?.paragraphs?.length > 0) && (
+        <div className="lp-audio">
+          <button className="lp-audio-play" onClick={() => pass.audio ? playClip(pass.audio, parseFloat(speed)) : playClip(pass.paragraphs[0].audio, parseFloat(speed))}>▶</button>
+          <div className="lp-audio-txt"><b>استمع للحوار كاملاً</b><small>Listen to the whole dialogue</small></div>
+          <div className="speed-pills">
+            {['0.75x', '1.0x', '1.25x'].map(s => <button key={s} className={'speed-pill' + (speed === s ? ' active' : '')} onClick={() => setSpeed(s)}>{s}</button>)}
+          </div>
+        </div>
+      )}
+      {pass?.paragraphs?.length > 0 && (
+        <div className="lp-chat">
+          {pass.paragraphs.map((p, i) => (
+            <div className={'lp-msg' + (i % 2 ? ' alt' : '')} key={p.index}>
+              <span className="av">{p.icon}</span>
+              <div className="body">
+                <div className="who">{p.speaker}{p.audio && <button className="sound-btn" onClick={() => playClip(p.audio, parseFloat(speed))} aria-label={'استمع: ' + p.speaker}>🔊</button>}</div>
+                <div className="bubble"><span className="tr-hover" data-tr={p.text_en}>{p.text}</span></div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* تبويب «تدرّب»: صح/خطأ + تحقق من نفسك */
+function PracticePanel({ P }) {
+  const { reload: reloadHome } = useHome();
   const task = P.task;
   const qs = task?.questions || [];
-  // مهارات الدرس بترتيبها — تظهر كعناوين فوق أسئلة كل مهارة
   const skillNames = new Map((P.skills || []).map(s => [s.skill_id, s.name]));
-  const [tf, setTf] = useState({});                 // question_id → 'true' | 'false'
-  const [res, setRes] = useState(task?.result || null); // { answers: [{ question_id, is_correct }] }
+  const [tf, setTf] = useState({});
+  const [res, setRes] = useState(task?.result || null);
   const [checked, setChecked] = useState(() => (P.self_check?.items || []).filter(i => i.checked).map(i => i.index));
   const saveTimer = useRef();
-
   const isRight = (id) => res?.answers?.find(a => a.question_id === id)?.is_correct;
 
   const answerTf = (q, val) => {
@@ -77,7 +198,6 @@ function Activity({ P }) {
     const next = { ...tf, [q.id]: val };
     setTf(next);
     if (Object.keys(next).length === qs.length) {
-      // كل الأسئلة أُجيبت → تصحيح على السيرفر
       api.submitLessonTask(P.lesson.id, qs.map(x => ({ question_id: x.id, answer: next[x.id] }))).then(r => {
         setRes(r);
         r.percentage >= 60 ? dingSound() : buzzSound();
@@ -88,7 +208,6 @@ function Activity({ P }) {
       }, ex => showToast(ex.message, '⚠️'));
     }
   };
-
   const toggleCheck = (idx) => {
     clickSound();
     const next = checked.includes(idx) ? checked.filter(x => x !== idx) : [...checked, idx];
@@ -98,138 +217,63 @@ function Activity({ P }) {
   };
   useEffect(() => () => clearTimeout(saveTimer.current), []);
 
-  const pass = P.passage;
-  const img = realImg(P.gallery?.[0]?.url);
-  const outcome = P.learning_outcomes?.[0];
-  const steps = P.journey || [];
-  const nextAct = steps.find(a => !a.is_locked && a.status !== 'completed') || steps.find(a => !a.is_locked);
-  const firstAct = steps.find(a => !a.is_locked);
-
+  if (!qs.length && !P.self_check?.items?.length) return <Empty t="لا توجد أسئلة تدريب لهذا الدرس" e="No practice for this lesson" />;
+  const answered = Object.keys(tf).length;
   return (
-    <div className="card activity-card">
-      {img && (
-        <div className="scene">
-          <img src={img} alt="" />
-        </div>
-      )}
-      <h2>{pass?.title || P.lesson.name}</h2>
-      <div className="en">{pass?.title_en}</div>
-      {outcome && (
-        <div className="outcome-banner">
-          <img src="/img/target2.png" alt="" />
-          <div>
-            <div className="l">ناتج التعلم لهذا الدرس · Learning Outcome</div>
-            {P.learning_outcomes.map(o => <div className="t" key={o.id}>{o.title}</div>)}
-          </div>
-        </div>
-      )}
-      {pass?.instruction && (
-        <p className="prompt">
-          {pass.instruction} مرّر الماوس فوق أي فقرة لترى ترجمتها.
-        </p>
-      )}
-
-      {/* الحوار — فقاعات محادثة: كل متحدث في جهة، بترجمة هوفر وصوت لفقرته */}
-      {pass?.paragraphs?.length > 0 && (
-        <div className="dlg">
-          {pass.paragraphs.map((p, i) => (
-            <div className={'dlg-row' + (i % 2 ? ' alt' : '')} key={p.index}>
-              <span className="av">{p.icon}</span>
-              <div className="dlg-main">
-                <div className="who">
-                  <span className="nm">{p.speaker}</span>
-                  {p.audio && <button className="sound-btn" onClick={() => playClip(p.audio, parseFloat(speed))} aria-label={'استمع: ' + p.speaker}>🔊</button>}
-                </div>
-                <div className="passage bubble">
-                  <span className="tr-hover" data-tr={p.text_en}>{p.text}</span>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {(pass?.audio || pass?.paragraphs?.length > 0) && (
-        <div className="audio-player">
-          <button className="audio-play" onClick={() => pass.audio
-            ? playClip(pass.audio, parseFloat(speed))
-            : playClip(pass.paragraphs[0].audio, parseFloat(speed))}>▶</button>
-          <div className="audio-track">
-            <div className="bar"><i style={{ width: '35%' }} /></div>
-          </div>
-          <span className="speed-lab">سرعة التشغيل</span>
-          <div className="speed-pills">
-            {['0.75x', '1.0x', '1.25x'].map(s => (
-              <button key={s} className={'speed-pill' + (speed === s ? ' active' : '')} onClick={() => setSpeed(s)}>{s}</button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* المهمة: صح أم خطأ — التصحيح من السيرفر بعد آخر إجابة */}
+    <div className="lp-panel">
       {qs.length > 0 && (
-        <div style={{ marginTop: 18 }}>
-          <h4 style={{ fontSize: 15.5 }}>{task.title} ✓✗</h4>
-          <div className="en" style={{ fontSize: 11, color: 'var(--mute)' }}>{task.instruction}</div>
-          <div className="tf-list">
+        <>
+          <div className="lp-practice-head">
+            <div><b>{task.title}</b>{task.instruction && <small>{task.instruction}</small>}</div>
+            <div className="lp-meter"><i style={{ width: `${Math.round(((res ? qs.length : answered) / qs.length) * 100)}%` }} /><span>{res ? qs.length : answered}/{qs.length}</span></div>
+          </div>
+          {res && (
+            <div className={'lp-score' + ((res.percentage ?? 0) >= 60 ? ' good' : '')}>
+              {(res.percentage ?? 0) >= 60 ? '🎉 أحسنت!' : '💪 حاول مرة أخرى في الأنشطة'} نتيجتك {res.correct_count ?? res.answers?.filter(a => a.is_correct).length} من {res.questions_count ?? qs.length}
+            </div>
+          )}
+          <div className="lp-qs">
             {qs.map((q, i) => {
               const mine = tf[q.id];
               const ok = isRight(q.id);
               const graded = ok !== undefined;
-              const cls = (v) => 'option' + (mine === v && graded ? (ok ? ' correct' : ' wrong') : mine === v ? ' selected' : '');
-              // اسم المهارة مرة واحدة فوق أول سؤال فيها (الأسئلة تأتي مرتبة بالمهارات)
+              const cls = (v) => 'lp-tf' + (mine === v && graded ? (ok ? ' correct' : ' wrong') : mine === v ? ' selected' : '');
               const prevSkill = i > 0 ? (qs[i - 1].skill_id ?? null) : undefined;
               const mySkill = q.skill_id ?? null;
-              const skillHead = prevSkill !== mySkill
-                ? (skillNames.get(mySkill) ?? (mySkill == null ? 'أسئلة عامة' : null))
-                : null;
+              const skillHead = prevSkill !== mySkill ? (skillNames.get(mySkill) ?? (mySkill == null ? 'أسئلة عامة' : null)) : null;
               return [
                 skillHead && <div key={`skill-${mySkill ?? 'none'}-${i}`} className="skill-head">{skillHead}</div>,
-                // النص القرائي مرة واحدة قبل أول أسئلته
                 q.passage && q.passage_position?.is_first && <QuestionPassage key={`passage-${q.passage.id}`} q={q} />,
-                <div key={q.id} className={'tf-row' + (graded ? (ok ? ' correct' : ' wrong') : '')}>
-                  <span className="n">{i + 1}</span>
-                  <span className="q"><span className="tr-hover" data-tr={q.text_en}>{q.text}</span></span>
-                  {q.audio && <button className="sound-btn" onClick={() => playClip(q.audio)} aria-label="استمع للسؤال">🔊</button>}
-                  <span className="tf-ans">
-                    <button className={cls('true')} disabled={!!res || mine !== undefined} onClick={() => answerTf(q, 'true')}>صح ✓</button>
-                    <button className={cls('false')} disabled={!!res || mine !== undefined} onClick={() => answerTf(q, 'false')}>خطأ ✗</button>
-                  </span>
+                <div key={q.id} className={'lp-q' + (graded ? (ok ? ' correct' : ' wrong') : '')}>
+                  <div className="lp-q-top">
+                    <span className="n">{i + 1}</span>
+                    <span className="q"><span className="tr-hover" data-tr={q.text_en}>{q.text}</span></span>
+                    {q.audio && <button className="sound-btn" onClick={() => playClip(q.audio)} aria-label="استمع للسؤال">🔊</button>}
+                  </div>
+                  <div className="lp-q-ans">
+                    <button className={cls('true')} disabled={!!res || mine !== undefined} onClick={() => answerTf(q, 'true')}>✓ صح</button>
+                    <button className={cls('false')} disabled={!!res || mine !== undefined} onClick={() => answerTf(q, 'false')}>✗ خطأ</button>
+                  </div>
                   <QuestionGoals question={q} />
                 </div>,
               ];
             })}
           </div>
-          {res && (
-            <div className="eng-note" style={{ marginTop: 10, fontWeight: 700 }}>
-              نتيجتك: {res.correct_count ?? res.answers?.filter(a => a.is_correct).length} من {res.questions_count ?? qs.length}
-            </div>
-          )}
-        </div>
+        </>
       )}
-
       {P.self_check?.items?.length > 0 && (
-        <div className="self-check">
-          <h4>{P.self_check.title}</h4>
-          <div className="e">Check yourself after reading</div>
-          <div style={{ marginTop: 8 }}>
+        <div className="lp-selfcheck">
+          <b>{P.self_check.title}</b><small>Check yourself</small>
+          <div className="lp-checks">
             {P.self_check.items.map(c => (
-              <label key={c.index}><input type="checkbox" checked={checked.includes(c.index)} onChange={() => toggleCheck(c.index)} /> {c.text}</label>
+              <label key={c.index} className={checked.includes(c.index) ? 'on' : ''}>
+                <input type="checkbox" checked={checked.includes(c.index)} onChange={() => toggleCheck(c.index)} />
+                <span className="box">✓</span>{c.text}
+              </label>
             ))}
           </div>
         </div>
       )}
-
-      <div className="activity-nav">
-        {P.hint && <button className="hint-btn" onClick={() => showToast(P.hint, '💡')}>💡 تلميح</button>}
-        <div className="spacer" />
-        {firstAct && <button className="btn btn-ghost" onClick={() => nav(activityLink(P.lesson.id, firstAct.activity_id))}>أنشطة الدرس</button>}
-        {nextAct && (
-          <button className="btn btn-primary" onClick={() => nav(activityLink(P.lesson.id, nextAct.activity_id))}>
-            الخطوة التالية: {nextAct.type_label} ←
-          </button>
-        )}
-      </div>
     </div>
   );
 }
@@ -349,16 +393,9 @@ function Tools({ P }) {
   );
 }
 
-function ToolkitBar({ P }) {
+/* التنقل بين الدروس */
+function LessonNav({ P }) {
   const nav = useNavigate();
-  const c = P.helpers?.counts || {};
-  const jump = (id) => { clickSound(); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
-  const items = [
-    { t: 'بطاقات المفردات', e: 'Flashcards',      ico: '/img/flashcards.png', cnt: c.vocabulary,    id: 'tool-vocab' },
-    { t: 'قواعد اللغة',     e: 'Grammar Toolkit', ico: '/img/book.png',       cnt: c.grammar,       id: 'tool-grammar' },
-    { t: 'عبارات مساعدة',   e: 'Helping Phrases', ico: '/img/speech.png',     cnt: c.phrases,       id: 'tool-phrases' },
-    { t: 'دعم النطق',       e: 'Pronunciation',   ico: '/img/mic.png',        cnt: c.pronunciation, id: 'tool-pron' },
-  ].filter(i => i.cnt > 0);
   const prev = P.previous_lesson, next = P.next_lesson;
   const go = (l) => {
     clickSound();
@@ -367,34 +404,68 @@ function ToolkitBar({ P }) {
     nav('/lesson?id=' + l.id);
   };
   return (
-    <div className="toolkit-bar">
-      {items.length > 0 && <>
-        <div className="head">أدوات مساعدة</div>
-        <div className="en">Helpful Tools — حقيبة أدواتك في كل درس</div>
-        <div className="toolkit-items">
-          {items.map(i => (
-            <a href="#!" onClick={(e) => { e.preventDefault(); jump(i.id); }} className="toolkit-item" key={i.t}>
-              <span className="cnt">{i.cnt}</span>
-              <img src={i.ico} alt="" />
-              <div>
-                <div className="t">{i.t}</div>
-                <div className="e">{i.e}</div>
-              </div>
-            </a>
-          ))}
-        </div>
-      </>}
-      <div className="lesson-nav-bar">
-        <button className="btn btn-ghost" disabled={!prev} style={{ opacity: prev ? 1 : 0.5 }}
-          onClick={() => (prev ? go(prev) : showToast('هذا أول درس في الوحدة — أنت في البداية!', '🌱'))}>→ الدرس السابق</button>
-        <div className="mid">
-          <div className="t">الدرس {P.lesson.number}: {P.lesson.name}</div>
-          <div className="e">{P.lesson.description}</div>
-        </div>
-        <button className="btn btn-primary" disabled={!next} style={{ opacity: next ? 1 : 0.5 }}
-          onClick={() => (next ? go(next) : showToast('هذا آخر درس في الوحدة', '🏁'))}>الدرس التالي ←</button>
-      </div>
+    <div className="lp-nav">
+      <button className="lp-nav-btn" disabled={!prev} onClick={() => go(prev)}>
+        <span className="a">→</span><span><small>الدرس السابق</small><b>{prev?.name || '—'}</b></span>
+      </button>
+      <button className="lp-nav-btn next" disabled={!next} onClick={() => go(next)}>
+        <span><small>الدرس التالي</small><b>{next?.name || 'آخر درس في الوحدة 🏁'}</b></span><span className="a">←</span>
+      </button>
     </div>
+  );
+}
+
+function LessonBody({ P }) {
+  const pass = P.passage;
+  const H = P.helpers || {};
+  const hasTools = (H.phrases?.length || 0) + (H.vocabulary?.length || 0) + (H.pronunciation?.length || 0) > 0 || !!H.grammar;
+  const tabs = [
+    P.videos?.length > 0 && { k: 'watch', ico: '🎬', t: 'شاهد', e: 'Watch', n: P.videos.length },
+    (pass?.paragraphs?.length > 0 || pass?.audio) && { k: 'read', ico: '📖', t: 'اقرأ واستمع', e: 'Read & Listen' },
+    (P.task?.questions?.length > 0 || P.self_check?.items?.length > 0) && { k: 'practice', ico: '✍️', t: 'تدرّب', e: 'Practice', n: P.task?.questions?.length },
+    hasTools && { k: 'tools', ico: '🧰', t: 'أدواتي', e: 'My Toolkit' },
+    P.stories?.length > 0 && { k: 'stories', ico: '📚', t: 'قصص', e: 'Stories', n: P.stories.length },
+  ].filter(Boolean);
+  const [tab, setTab] = useState(tabs[0]?.k);
+  const barRef = useRef();
+  const pick = (k) => {
+    clickSound(); setTab(k);
+    const y = barRef.current?.getBoundingClientRect().top + window.scrollY - 70;
+    if (barRef.current && barRef.current.getBoundingClientRect().top < 60) window.scrollTo({ top: y, behavior: 'smooth' });
+  };
+  const poster = realImg(P.gallery?.[0]?.url);
+  return (
+    <>
+      <div className="lp-tabs" ref={barRef}>
+        {tabs.map(t => (
+          <button key={t.k} className={'lp-tab' + (tab === t.k ? ' on' : '')} onClick={() => pick(t.k)}>
+            <span className="i">{t.ico}</span>
+            <span className="tx"><b>{t.t}</b><small>{t.e}</small></span>
+            {t.n > 0 && <span className="c">{t.n}</span>}
+          </button>
+        ))}
+      </div>
+      <div className="lp-layout">
+        <div className="lp-content" key={tab}>
+          {tab === 'watch' && <div className="lp-panel lp-videos">{P.videos.map(v => <LessonVideo key={v.id} v={v} poster={poster} />)}</div>}
+          {tab === 'read' && <ReadPanel P={P} />}
+          {tab === 'practice' && <PracticePanel P={P} />}
+          {tab === 'tools' && <div className="lp-panel lp-tools"><Tools P={{ ...P, mascot: null }} /></div>}
+          {tab === 'stories' && (
+            <div className="lp-panel">
+              <div className="stations-grid lp-stories">{P.stories.map(s => <StoryCard key={s.id} s={s} />)}</div>
+              <Link to="/library" className="lp-more" style={{ display: 'inline-block', marginTop: 14 }}>مكتبة القصص ←</Link>
+            </div>
+          )}
+          {!tabs.length && <Empty t="محتوى الدرس قيد الإعداد" e="Lesson content coming soon" />}
+        </div>
+        <aside className="lp-aside">
+          {P.mascot?.text && <div className="lp-mascot"><img src="/img/owl.png" alt="" /><div>{P.mascot.text}</div></div>}
+          <Outcomes list={P.learning_outcomes} />
+          {P.hint && <button className="lp-hint" onClick={() => showToast(P.hint, '💡')}>💡 محتاج تلميح؟</button>}
+        </aside>
+      </div>
+    </>
   );
 }
 
@@ -405,7 +476,7 @@ export default function Lesson() {
   usePageTitle(P?.lesson?.name, P?.unit?.title);
   if (!id) return <Navigate to="/path" replace />;
   return (
-    <div className="page" style={{ background: 'var(--wash)' }}>
+    <div className="page lp-page">
       <FocusBar P={P} />
       <div className="container">
         {P && <Crumbs items={[{ label: 'مساري', to: '/path' }, { label: P.unit?.title, to: P.unit?.id ? '/unit?id=' + P.unit.id : '/path' }, { label: P.lesson?.name }]} />}
@@ -420,38 +491,12 @@ export default function Lesson() {
           </div>
         )}
         {error && error.status !== 403 && <Empty t={error.message} e="Could not load lesson" />}
-        {P && <>
-          <FlowStrip P={P} />
-          <div className="lesson-grid">
-            <div className="col">
-              <Activity key={P.lesson.id} P={P} />
-              <ToolkitBar P={P} />
-              {/* فيديوهات الدرس (GET /path/lessons/:id/page → videos) */}
-              {P.videos?.length > 0 && <>
-                <SecHead ico="/img/target.png" ar={`فيديوهات الدرس (${P.videos.length})`} en="Lesson Videos" />
-                {P.videos.map(v => (
-                  <div key={v.id} className="card" style={{ padding: 14, marginBottom: 14 }}>
-                    {embedUrl(v.url)
-                      ? <iframe src={embedUrl(v.url).replace('autoplay=1', 'autoplay=0')} title={v.name || 'video'} referrerPolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen" allowFullScreen style={{ width: '100%', aspectRatio: '16 / 9', display: 'block', border: 0, borderRadius: 12, background: '#000' }} />
-                      : <video src={v.url} controls playsInline preload="metadata" style={{ width: '100%', aspectRatio: '16 / 9', display: 'block', borderRadius: 12, background: '#000' }} />}
-                    {(v.name || v.description) && <div style={{ marginTop: 10 }}>
-                      {v.name && <div style={{ fontWeight: 800 }}>{v.name}{v.duration ? ` · ${v.duration}` : ''}</div>}
-                      {v.description && <div style={{ fontSize: 13.5, color: 'var(--muted)', marginTop: 4 }}>{v.description}</div>}
-                    </div>}
-                  </div>
-                ))}
-              </>}
-              {/* قصص الدرس (GET /path/lessons/:id/page → stories) */}
-              {P.stories?.length > 0 && <>
-                <SecHead ico="/img/bookOpenGold.png" ar={`قصص الدرس (${P.stories.length})`} en="Lesson Stories" link="مكتبة القصص" to="/library" />
-                <div className="stations-grid" style={{ gridTemplateColumns: 'repeat(2, 1fr)' }}>
-                  {P.stories.map(s => <StoryCard key={s.id} s={s} />)}
-                </div>
-              </>}
-            </div>
-            <Tools P={P} />
-          </div>
-        </>}
+        {P && <div key={P.lesson.id}>
+          <LessonHero P={P} />
+          <JourneyRoad P={P} />
+          <LessonBody P={P} />
+          <LessonNav P={P} />
+        </div>}
       </div>
       <div style={{ height: 40 }} />
     </div>
