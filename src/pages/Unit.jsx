@@ -8,7 +8,7 @@ import api from '../api/client.js';
 import { useApi, ST as toStatus, activityLink, unitArt, lessonArt, usePageTitle } from '../api/useApi.js';
 import { clickSound } from '../sounds.js';
 import { MAP_THEMES, THEME_KEY } from './Path.jsx';
-import { LessonVideo } from './Lesson.jsx';
+import { LessonVideo, groupBySkill, SkillTabs } from './Lesson.jsx';
 
 /* مودال الفيديو التمهيدي — فيديو الوحدة (مولّد بستايل مسار)، يُدار لاحقاً من لوحة المعلم */
 const DEMO_VIDEO = '/media/unit-intro.mp4';
@@ -65,6 +65,7 @@ export default function Unit() {
   const unitId = qs.get('id');
   const lessonParam = qs.get('lesson');
   const [uTab, setUTab] = useState(null);
+  const [ocSkill, setOcSkill] = useState(null);
   const [themeKey, setThemeKey] = useState(() => { try { return localStorage.getItem(THEME_KEY) || 'desert'; } catch { return 'desert'; } });
   const nav = useNavigate();
   /* «تابع» / «راجع» يفتحان صفحة الدرس (المحتوى + شريط خطواته) */
@@ -88,7 +89,7 @@ export default function Unit() {
     const en = o.items?.items_en || [];
     return it.map((ar, i) => ({ ar, en: en[i] || '' }));
   });
-  const myOutcomes = (u.learning_outcomes || []).map(o => ({ id: o.id, ar: o.title, en: o.title_en || '', done: !!o.is_achieved }));
+  const myOutcomes = (u.learning_outcomes || []).map(o => ({ id: o.id, ar: o.title, en: o.title_en || '', done: !!o.is_achieved, skill_id: o.skill_id, skill_name: o.skill_name, skill_color: o.skill_color }));
   const unitResources = (u.resources || []).map(r => ({ id: r.id, ar: r.title ?? r.name, en: r.title_en ?? r.type ?? '', d: r.description ?? '', url: r.file_url ?? r.url ?? r.file }));
   const exam = u.summative_exam;   // يظهر فقط لو المعلم كلّف به
   const lessonBars = (u.lessons_progress || []).map(l => ({ id: l.id, ar: l.name, pct: Math.round(l.progress_percentage || 0), status: toStatus(l.status) }));
@@ -111,6 +112,8 @@ export default function Unit() {
   const totalPct = U.lessons.length ? Math.round(U.lessons.reduce((t, l) => t + l.pct, 0) / U.lessons.length) : 0;
   const doneLessons = U.lessons.filter(l => l.status === 'done').length;
   const achieved = myOutcomes.filter(o => o.done).length;
+  const ocGroups = groupBySkill(myOutcomes);
+  const ocCur = ocGroups.find(g => g.id === ocSkill) || ocGroups[0] || { id: 0, items: [] };
   const R = 34, C = 2 * Math.PI * R;
   const tabs = [
     vids.length > 0 && { k: 'videos', ico: '🎬', t: 'الفيديوهات', e: 'Videos', n: vids.length },
@@ -231,8 +234,9 @@ export default function Unit() {
                 {myOutcomes.length > 0 && (
                   <div className="lp-panel">
                     <div className="lp-bag-head"><span className="lp-bag">🏅</span><div><b>نواتج تعلمي</b><small>حققت {achieved} من {myOutcomes.length} — «أنا أستطيع أن…»</small></div></div>
+                    <SkillTabs groups={ocGroups} cur={ocCur.id} setCur={setOcSkill} doneOf={o => o.done} />
                     <div className="lp-oc-list">
-                      {myOutcomes.map(o => (
+                      {ocCur.items.map(o => (
                         <div key={o.id} className={'lp-oc' + (o.done ? ' done' : '')}><span>{o.done ? '✓' : '○'}</span><div>{o.ar}{o.en && <small>{o.en}</small>}</div></div>
                       ))}
                     </div>

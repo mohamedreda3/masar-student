@@ -4039,3 +4039,12 @@ a.lp-stop:hover .dot { transform: scale(1.1); }
   .ar-voice { padding-left: 12px; }
   .ar-voice small { display: none; }
 }
+
+/* ===== Outcomes by skill + video groups ===== */
+.lp-skilltabs { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 10px; }
+.lp-skilltab { --sk:#6366f1; border:1.5px solid color-mix(in srgb, var(--sk) 35%, transparent); background:color-mix(in srgb, var(--sk) 8%, #fff); color:var(--sk); border-radius:999px; padding:5px 12px; font:inherit; font-weight:700; font-size:13px; cursor:pointer; }
+.lp-skilltab small { opacity:.75; font-weight:600; margin-inline-start:4px; }
+.lp-skilltab.on { background:var(--sk); color:#fff; border-color:var(--sk); }
+.lp-vsec + .lp-vsec { margin-top:18px; }
+.lp-vsec-head { display:flex; align-items:center; gap:8px; margin-bottom:10px; font-size:16px; }
+.lp-vsec-head small { color:#64748b; font-size:12px; }

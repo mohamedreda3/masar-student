@@ -187,16 +187,68 @@ export function LessonVideo({ v, poster }) {
   );
 }
 
-/* نواتج التعلم — مختصرة مع «عرض الكل» */
+/* تجميع النواتج حسب المهارة: شرائح للمهارات وقائمة المهارة المختارة فقط */
+export function groupBySkill(list) {
+  const map = new Map();
+  for (const o of list || []) {
+    const k = o.skill_id || 0;
+    if (!map.has(k)) map.set(k, { id: k, name: o.skill_name || 'مهارات عامة', color: o.skill_color || '#6366f1', items: [] });
+    map.get(k).items.push(o);
+  }
+  return [...map.values()];
+}
+
+export function SkillTabs({ groups, cur, setCur, doneOf }) {
+  if (groups.length < 2) return null;
+  return (
+    <div className="lp-skilltabs">
+      {groups.map(g => {
+        const done = doneOf ? g.items.filter(doneOf).length : null;
+        return (
+          <button key={g.id} className={'lp-skilltab' + (cur === g.id ? ' on' : '')} style={{ '--sk': g.color }} onClick={() => setCur(g.id)}>
+            {g.name} <small>{done !== null ? `${done}/${g.items.length}` : g.items.length}</small>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/* نواتج التعلم — مقسّمة حسب المهارة */
 function Outcomes({ list }) {
+  const groups = groupBySkill(list);
+  const [cur, setCur] = useState(null);
   const [all, setAll] = useState(false);
-  if (!list?.length) return null;
-  const shown = all ? list : list.slice(0, 3);
+  if (!groups.length) return null;
+  const g = groups.find(x => x.id === cur) || groups[0];
+  const shown = all ? g.items : g.items.slice(0, 4);
   return (
     <div className="lp-outcomes">
       <div className="lp-outcomes-head"><img src="/img/target2.png" alt="" /><div><b>ماذا ستتعلم؟</b><small>Learning Outcomes</small></div></div>
+      <SkillTabs groups={groups} cur={g.id} setCur={(id) => { setCur(id); setAll(false); }} />
       <ul>{shown.map(o => <li key={o.id}>{o.title}</li>)}</ul>
-      {list.length > 3 && <button className="lp-more" onClick={() => setAll(!all)}>{all ? 'عرض أقل ▲' : `عرض الكل (${list.length}) ▼`}</button>}
+      {g.items.length > 4 && <button className="lp-more" onClick={() => setAll(!all)}>{all ? 'عرض أقل ▲' : `عرض الكل (${g.items.length}) ▼`}</button>}
+    </div>
+  );
+}
+
+/* فيديوهات الدرس مقسّمة: القراءة / النحو / أخرى */
+const VIDEO_GROUPS = [
+  { k: 'reading', ico: '📖', t: 'فيديو القراءة', e: 'Reading' },
+  { k: 'grammar', ico: '📐', t: 'فيديو النحو', e: 'Grammar' },
+  { k: null, ico: '🎬', t: 'فيديوهات الدرس', e: 'Lesson videos' },
+];
+function WatchPanel({ videos, poster }) {
+  const groups = VIDEO_GROUPS.map(g => ({ ...g, list: videos.filter(v => (v.category || null) === g.k) })).filter(g => g.list.length);
+  const titled = groups.length > 1 || groups[0]?.k;
+  return (
+    <div className="lp-panel lp-videos">
+      {groups.map(g => (
+        <section key={g.k || 'other'} className="lp-vsec">
+          {titled && <div className="lp-vsec-head"><span>{g.ico}</span><b>{g.t}</b><small>{g.e}</small></div>}
+          {g.list.map(v => <LessonVideo key={v.id} v={v} poster={poster} />)}
+        </section>
+      ))}
     </div>
   );
 }
@@ -538,7 +590,7 @@ function LessonBody({ P }) {
       </div>
       <div className="lp-layout">
         <div className="lp-content" key={tab}>
-          {tab === 'watch' && <div className="lp-panel lp-videos">{P.videos.map(v => <LessonVideo key={v.id} v={v} poster={poster} />)}</div>}
+          {tab === 'watch' && <WatchPanel videos={P.videos} poster={poster} />}
           {tab === 'read' && <ReadPanel P={P} />}
           {tab === 'practice' && <PracticePanel P={P} />}
           {tab === 'tools' && <ToolsPanel P={P} />}
