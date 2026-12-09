@@ -327,12 +327,12 @@ function PracticePanel({ P }) {
           {q && (
             <div className={'lp-qcard' + (v === true ? ' correct' : v === false ? ' wrong' : '')} key={q.id}>
               <div className="lp-qcard-head">
+                <span className="lp-qlabel">سؤال</span>
                 <span className="n">{i + 1}</span>
                 {skill && <span className="lp-skill">{skill}</span>}
                 {v !== undefined && <span className={'lp-verdict' + (v ? ' ok' : '')}>{v ? '✓ إجابة صحيحة' : '✗ إجابة غير صحيحة'}</span>}
               </div>
-              {q.passage && <QuestionPassage q={q} />}
-              <QuestionBody q={q} value={ans[q.id]} onChange={(val) => !res && setAns(a => ({ ...a, [q.id]: val }))} readOnly={!!res} />
+              <div className="lp-qbody"><QuestionBody q={q} value={ans[q.id]} onChange={(val) => !res && setAns(a => ({ ...a, [q.id]: val }))} readOnly={!!res} /></div>
             </div>
           )}
 

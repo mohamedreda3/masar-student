@@ -3929,3 +3929,33 @@ a.lp-stop:hover .dot { transform: scale(1.1); }
 .lp-tool-one .vocab-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
 .lp-tool-one .phrase-row { padding: 14px 16px; }
 @media (max-width: 760px) { .lp-tool-one .vocab-grid { grid-template-columns: repeat(2, 1fr); } }
+
+/* كارت السؤال في تبويب «تدرّب» */
+.lp-qcard { padding: 0; overflow: hidden; background: var(--surface); border: 0; box-shadow: 0 10px 30px rgba(15,58,117,.10); }
+.lp-qcard-head { margin: 0; padding: 14px 20px; background: linear-gradient(125deg, var(--grad1), var(--grad2)); color: #fff; }
+.lp-qcard-head .n { background: #fff; color: var(--brand-deep); width: 40px; height: 40px; font-size: 17px; order: 1; }
+.lp-qlabel { font-weight: 800; font-size: 15px; opacity: .9; }
+.lp-qcard-head .lp-skill { background: rgba(255,255,255,.2); color: #fff; order: 2; }
+.lp-qcard.correct .lp-qcard-head { background: linear-gradient(125deg, #15803d, #22c55e); }
+.lp-qcard.wrong .lp-qcard-head { background: linear-gradient(125deg, #b91c1c, #ef4444); }
+.lp-qcard-head .lp-verdict { background: #fff; order: 3; }
+.lp-qbody { padding: 22px 24px 24px; }
+.lp-qbody .duo-q { margin: 0; }
+.lp-qbody .q-img { display: block; max-width: 420px; margin: 0 auto 18px; border-radius: 18px; overflow: hidden; background: var(--wash); }
+.lp-qbody .q-img img { max-height: 230px; width: 100%; object-fit: contain; display: block; }
+.lp-qbody .duo-ask { align-items: center; margin-bottom: 16px; }
+.lp-qbody .duo-owl { width: 64px; }
+.lp-qbody .duo-bubble { background: var(--lav-soft); border: 2px solid var(--lav2); border-radius: 20px; padding: 14px 18px; }
+.lp-qbody .q-title { font-size: 20px; line-height: 1.7; }
+.lp-qbody .options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+.lp-qbody .options.pics { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.lp-qbody .option { min-height: 58px; border-radius: 16px; border-width: 2px; font-size: 16px; transition: transform .12s, box-shadow .12s; }
+.lp-qbody .option:not(:disabled):hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(29,111,224,.15); }
+.lp-qbody .option .opt-pic { max-height: 120px; }
+.lp-qbody .option .opt-pic img { max-height: 120px; object-fit: contain; }
+.lp-qbody img { max-width: 100%; }
+@media (max-width: 760px) {
+  .lp-qbody { padding: 16px; }
+  .lp-qbody .options { grid-template-columns: 1fr; }
+  .lp-qbody .q-title { font-size: 17px; }
+}
