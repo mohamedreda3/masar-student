@@ -159,7 +159,7 @@ function LessonHero({ P }) {
 }
 
 /* مشغل فيديو بغلاف: صورة الدرس + زر تشغيل كبير، يتحول للمشغل عند الضغط */
-function LessonVideo({ v, poster }) {
+export function LessonVideo({ v, poster }) {
   const [on, setOn] = useState(false);
   const emb = embedUrl(v.url);
   // اسم الملف المرفوع (video_1_12-37_...) لا يُعرض كعنوان

@@ -179,13 +179,30 @@ export default function ActivityRun({ lessonId, activityId, assignment, library 
   };
 
   return (
-    <div className="page" style={{ background: 'var(--wash)' }}>
+    <div className="page lp-page">
       <FocusBar A={A} back={back} />
-      <div className="container">
-        <div className="quiz-progress">
-          <span className="lab">{it.kind === 'question' ? 'السؤال' : 'الخطوة'} {i + 1} من {items.length}</span>
-          <div className="bar"><i style={{ width: ((i + (canNext ? 1 : 0)) / items.length) * 100 + '%' }} /></div>
-          <span className="pts">{it.kind === 'question' ? `درجة السؤال ${it.points} · المجموع ${totalPts}` : `${A.points} نقطة`}</span>
+      <div className="container ar-wrap">
+        {/* رأس النشاط: العنوان + التعليمات الصوتية + التقدم */}
+        <div className="ar-head">
+          <div className="lp-hero-bg" aria-hidden="true"><i /><i /><i /></div>
+          {realImg(A.thumbnail) && <div className="ar-thumb"><Picture src={realImg(A.thumbnail)} alt={A.title} zoom={false} /></div>}
+          <div className="ar-head-main">
+            <span className="ar-type">{A.type_label}</span>
+            <h1>{A.title}</h1>
+            {A.title_en && <div className="ar-en">{A.title_en}</div>}
+            {A.voice && (
+              <div className="ar-voice">
+                <SoundButton src={A.voice} size="md" label="تعليمات النشاط" />
+                <span>اسمع التعليمات <small>Listen to the instructions</small></span>
+              </div>
+            )}
+          </div>
+          <div className="ar-score">
+            <b>{i + 1}<small>/{items.length}</small></b>
+            <span>{it.kind === 'question' ? 'السؤال' : 'الخطوة'}</span>
+            <em>⭐ {it.kind === 'question' ? `${it.points} من ${totalPts}` : `${A.points} نقطة`}</em>
+          </div>
+          <div className="ar-bar"><i style={{ width: ((i + (canNext ? 1 : 0)) / items.length) * 100 + '%' }} /></div>
         </div>
 
         {items.length > 1 && items.every(x => x.kind === 'question') && (
@@ -196,23 +213,15 @@ export default function ActivityRun({ lessonId, activityId, assignment, library 
           />
         )}
 
-        {i === 0 && (A.thumbnail || A.voice) && (
-          <div className="ac-intro">
-            <Picture src={realImg(A.thumbnail)} alt={A.title} className="ac-cover" />
-            {A.voice && (
-              <div className="ac-voice">
-                <SoundButton src={A.voice} size="md" label="تعليمات النشاط" />
-                <span>اسمع التعليمات · Listen to the instructions</span>
-              </div>
-            )}
-          </div>
-        )}
         {i === 0 && intro && <GoalsIntro questions={A.questions || []} onStart={() => setIntro(false)} />}
 
-        <div className="card activity-card" style={{ marginTop: 22 }}>
-          <div className="ac-top">
-            {it.hint && <button className="hint-btn" onClick={() => showToast(it.hint, '💡')}>💡 تلميح</button>}
+        <div className="lp-qcard ar-card" key={it.id}>
+          <div className="lp-qcard-head">
+            <span className="lp-qlabel">{it.kind === 'question' ? 'سؤال' : it.kind === 'card' ? 'بطاقة' : it.kind === 'pron' ? 'نطق' : it.kind === 'game' ? 'لعبة' : 'خطوة'}</span>
+            <span className="n">{i + 1}</span>
+            {it.hint && <button className="ar-hint" onClick={() => showToast(it.hint, '💡')}>💡 تلميح</button>}
           </div>
+          <div className="lp-qbody">
 
           {it.kind === 'question' && (
             <>
@@ -279,13 +288,16 @@ export default function ActivityRun({ lessonId, activityId, assignment, library 
             </>
           )}
 
-          <div className="activity-nav">
-            {i > 0 && <button className="btn btn-ghost" onClick={() => setI(i - 1)}>→ السابق</button>}
-            <div className="spacer" />
-            <button className="btn btn-primary" onClick={next} style={{ opacity: (canNext || !last) && !busy ? 1 : 0.5 }}>
-              {busy ? '…' : last ? 'إنهاء وعرض النتيجة ←' : 'التالي ←'}
-            </button>
           </div>
+        </div>
+        <div className="lp-quiz-nav ar-nav">
+          <button className="lp-qbtn" disabled={i === 0} onClick={() => { clickSound(); setI(i - 1); }}>→ السابق</button>
+          <div className="lp-mini">
+            {items.slice(Math.max(0, i - 3), Math.max(0, i - 3) + 7).map((x, k) => <i key={k} className={Math.max(0, i - 3) + k === i ? 'on' : ''} />)}
+          </div>
+          <button className={'lp-qbtn ' + (last ? 'submit' : 'primary')} onClick={next} style={{ opacity: (canNext || !last) && !busy ? 1 : 0.5 }}>
+            {busy ? '…' : last ? 'إنهاء وعرض النتيجة ✓' : 'التالي ←'}
+          </button>
         </div>
       </div>
       <div style={{ height: 40 }} />

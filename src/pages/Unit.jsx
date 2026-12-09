@@ -7,6 +7,8 @@ import { StatsBar, SecHead, Crumbs, FooterStrip } from '../components.jsx';
 import api from '../api/client.js';
 import { useApi, ST as toStatus, activityLink, unitArt, lessonArt, usePageTitle } from '../api/useApi.js';
 import { clickSound } from '../sounds.js';
+import { MAP_THEMES, THEME_KEY } from './Path.jsx';
+import { LessonVideo } from './Lesson.jsx';
 
 /* مودال الفيديو التمهيدي — فيديو الوحدة (مولّد بستايل مسار)، يُدار لاحقاً من لوحة المعلم */
 const DEMO_VIDEO = '/media/unit-intro.mp4';
@@ -62,14 +64,14 @@ export default function Unit() {
   const [qs] = useSearchParams();
   const unitId = qs.get('id');
   const lessonParam = qs.get('lesson');
-  const [video, setVideo] = useState(null); // الفيديو المفتوح في المودال
+  const [uTab, setUTab] = useState(null);
+  const [themeKey, setThemeKey] = useState(() => { try { return localStorage.getItem(THEME_KEY) || 'desert'; } catch { return 'desert'; } });
   const nav = useNavigate();
   /* «تابع» / «راجع» يفتحان صفحة الدرس (المحتوى + شريط خطواته) */
   const openLesson = (lessonId) => { clickSound(); nav('/lesson?id=' + lessonId); };
   const { data: u, error } = useApi(() => (unitId ? api.unit(unitId) : Promise.resolve(null)), [unitId]);
   // الدرس المختار (من الرابط) أو الدرس الجاري — نجلب أنشطته لرحلة الدرس
   const selId = lessonParam || u?.continue_lesson?.id;
-  const { data: L } = useApi(() => (selId ? api.lesson(selId) : Promise.resolve(null)), [selId]);
   usePageTitle(u?.title && `الوحدة: ${u.title}`);
   if (!unitId) return <Navigate to="/path" replace />;
   if (error) return <div className="page"><StatsBar /><div className="container"><SecHead ar={error.message} en="" /></div></div>;
@@ -98,241 +100,188 @@ export default function Unit() {
       .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
       .map(v => ({ id: v.id, url: v.url, title: v.title, titleEn: v.title_en, desc: v.description, duration: v.duration_formatted, thumb: v.thumbnail })),
   ];
-  const cur = U.lessons.find(l => String(l.id) === String(selId)) || U.lessons.find(l => l.status === 'current') || U.lessons[0] || {};
-  const acts = L?.activities || [];
-  const lessonFlow = acts.map(a => ({ n: a.index, ar: a.title, en: a.type_label, status: toStatus(a.status) === 'done' ? 'done' : toStatus(a.status) === 'current' ? 'current' : 'todo', to: activityLink(L.id, a.activity_id), locked: a.is_locked }));
-  const nextAct = acts.find(a => !a.is_locked && a.status !== 'completed') || acts.find(a => !a.is_locked);
   // صفحة الدرس الجاري — ولو كل الدروس مقفلة/بلا محتوى نعطّل الزر بدل ما نرجّع الطالب
   // الدرس الجاري، وإلا (الوحدة مكتملة) أول درس مفتوح للمراجعة — والقفل فقط لو مفيش ولا درس مفتوح
   const curRow = U.lessons.find(l => String(l.id) === String(selId) && l.status !== 'locked');
   const reviewMode = !curRow && U.lessons.some(l => l.status === 'done');
   const openLessonRow = curRow || (reviewMode ? U.lessons.find(l => l.status !== 'locked') : null);
   const resume = openLessonRow ? '/lesson?id=' + openLessonRow.id : null;
-  const openVideo = (v) => { clickSound(); setVideo(v); };
   const ST = { current: 'الدرس الجاري', locked: 'يُفتح لاحقاً', done: 'مكتمل' };
 
+  const totalPct = U.lessons.length ? Math.round(U.lessons.reduce((t, l) => t + l.pct, 0) / U.lessons.length) : 0;
+  const doneLessons = U.lessons.filter(l => l.status === 'done').length;
+  const achieved = myOutcomes.filter(o => o.done).length;
+  const R = 34, C = 2 * Math.PI * R;
+  const tabs = [
+    vids.length > 0 && { k: 'videos', ico: '🎬', t: 'الفيديوهات', e: 'Videos', n: vids.length },
+    (unitObjectives.length > 0 || myOutcomes.length > 0) && { k: 'goals', ico: '🎯', t: 'الأهداف والنواتج', e: 'Goals', n: myOutcomes.length || unitObjectives.length },
+    lessonBars.length > 0 && { k: 'progress', ico: '📈', t: 'تقدمي', e: 'My Progress' },
+    exam && { k: 'exam', ico: '📝', t: 'اختبار الوحدة', e: 'Unit Exam' },
+    unitResources.length > 0 && { k: 'res', ico: '🖨️', t: 'المصادر', e: 'Resources', n: unitResources.length },
+  ].filter(Boolean);
+  const tab = tabs.some(t => t.k === uTab) ? uTab : tabs[0]?.k;
+  const theme = MAP_THEMES.find(t => t.key === themeKey) || MAP_THEMES[0];
+  const pickTheme = (k) => { clickSound(); setThemeKey(k); try { localStorage.setItem(THEME_KEY, k); } catch { /* private mode */ } };
+  const here = U.lessons.findIndex(l => l.status === 'current');
+  const W = Math.max(U.lessons.length * 150 + 160, 760);
+
   return (
-    <div className="page">
+    <div className="page lp-page">
       <StatsBar />
       <div className="container">
         <Crumbs items={[{ label: 'مساري', to: '/path' }, { label: u.level?.name || u.grade?.name, to: '/path' }, { label: U.ar }]} />
-        <div className="hero" style={{ padding: '30px 40px' }}>
-          <div className="hero-img" style={{ maxWidth: 300, width: '100%' }}>
-            <img src={U.img} alt="" />
-          </div>
-          <div className="hero-txt">
-            <span className="hero-chip">📚 الوحدة الجارية</span>
-            <h1 style={{ marginTop: 12 }}>{U.ar}</h1>
-            <div className="en-sub">{U.en}</div>
-            <div className="unit-meta-chips" style={{ marginTop: 14 }}>
-              {u.grade?.display_name && <span className="chip">{u.grade.display_name}</span>}
-              {u.grade?.name && <span className="chip">{u.grade.name}</span>}
-              {u.tier?.label && <span className="chip">{u.tier.label}</span>}
-            </div>
-            <p style={{ marginTop: 14 }}>{U.desc}</p>
-            <div className="hero-actions">
-              {resume ? (
-                <Link to={resume} className="btn btn-primary btn-col">
-                  <span>{reviewMode ? '↺ راجع دروس الوحدة' : '⏵ تابع الدرس الجاري'}</span>
-                  <span className="sub">{reviewMode ? 'أكملت الوحدة 🎉 · ' + openLessonRow.ar : openLessonRow.ar}</span>
-                </Link>
-              ) : (
-                <button className="btn btn-primary btn-col" style={{ opacity: 0.55, cursor: 'not-allowed' }}
-                  onClick={() => showToast(u.has_content ? 'دروس هذه الوحدة تُفتح بتكليف من معلمك' : 'محتوى هذه الوحدة لم يُضف بعد — سنخبرك فور جاهزيته', '🔒')}>
-                  <span>🔒 تابع الدرس الجاري</span>
-                  <span className="sub">{u.has_content ? 'بتكليف من معلمك' : 'المحتوى قيد الإعداد'}</span>
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
 
-        {vids.length > 0 && <>
-        <SecHead ico="/img/target.png" ar={vids[0].intro ? 'الفيديو التمهيدي للوحدة' : 'فيديوهات الوحدة'} en={vids[0].intro ? 'Unit Intro Video' : 'Unit Videos'} />
-        {vids.map((v, vi) => (
-        <div key={v.id ?? vi} className="card next-card" style={{ borderTopColor: 'var(--brand)', marginTop: vi ? 14 : undefined }}>
-          <div style={{ position: 'relative', width: 220, borderRadius: 14, overflow: 'hidden', flexShrink: 0, cursor: 'pointer' }} title="شغّل الفيديو" onClick={() => openVideo(v)}>
-            <img src={v.thumb || U.img} alt="" style={{ width: '100%', display: 'block' }} />
-            <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', background: 'rgba(0,0,0,0.28)' }}>
-              <span style={{ width: 54, height: 54, borderRadius: '50%', background: 'var(--white)', display: 'grid', placeItems: 'center', fontSize: 22, color: 'var(--brand)', boxShadow: '0 6px 18px rgba(0,0,0,0.25)' }}>▶</span>
+        <section className="lp-hero">
+          <div className="lp-hero-bg" aria-hidden="true"><i /><i /><i /></div>
+          <div className="lp-hero-main">
+            <div className="lp-hero-badge">📚 الوحدة · {[u.grade?.display_name, u.tier?.label].filter(Boolean).join(' · ')}</div>
+            <h1>{U.ar}</h1>
+            {U.en && <div className="lp-hero-en">{U.en}</div>}
+            {U.desc && <p className="lp-hero-desc">{U.desc}</p>}
+            <div className="lp-hero-chips">
+              <span>📖 {U.lessons.length} دروس</span>
+              <span>✅ أنجزت {doneLessons}</span>
+              {vids.length > 0 && <span>🎬 {vids.length} فيديو</span>}
+              {myOutcomes.length > 0 && <span>🎯 {achieved}/{myOutcomes.length} نواتج</span>}
             </div>
-            {v.duration && <span style={{ position: 'absolute', bottom: 8, insetInlineStart: 8, background: 'rgba(0,0,0,0.65)', color: '#fff', fontSize: 12, fontWeight: 800, padding: '3px 9px', borderRadius: 8 }}>{v.duration}</span>}
+            {resume ? (
+              <Link to={resume} className="lp-cta" onClick={() => clickSound()}>
+                {reviewMode ? '↺ راجع الوحدة' : 'تابع'}: {openLessonRow.ar} <span>←</span>
+              </Link>
+            ) : (
+              <button className="lp-cta" style={{ opacity: .7 }} onClick={() => showToast(u.has_content ? 'دروس هذه الوحدة تُفتح بتكليف من معلمك' : 'محتوى هذه الوحدة لم يُضف بعد — سنخبرك فور جاهزيته', '🔒')}>
+                🔒 {u.has_content ? 'بتكليف من معلمك' : 'المحتوى قيد الإعداد'}
+              </button>
+            )}
           </div>
-          <div className="body">
-            <h3>{v.intro ? `شاهد قبل أن تبدأ: ${v.title}` : v.title}</h3>
-            <div className="en">{v.titleEn || (v.intro ? "Watch first — what you'll learn in this unit" : '')}</div>
-            {v.desc && <div className="d">{v.desc}</div>}
-          </div>
-          <div className="actions">
-            <button className="btn btn-primary btn-col" onClick={() => openVideo(v)}>
-              <span>▶ شاهد الفيديو</span>
-              <span className="sub">{v.intro ? 'Watch Intro' : 'Watch'}</span>
-            </button>
-          </div>
-        </div>
-        ))}
-        </>}
-
-        <SecHead ico="/img/book.png" ar="دروس الوحدة" en="Unit Lessons" />
-        <div className="stations-grid lessons-grid" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
-          {U.lessons.map(l => (
-            <div key={l.n} className={'station-card lsn ' + l.status}>
-              <div className="img">
-                <img loading="lazy" decoding="async" src={l.img} alt="" />
-                <span className={'st ' + l.status}>{ST[l.status]}</span>
-                {l.status === 'locked' && <div className="lock-overlay"><span>🔒</span></div>}
-              </div>
-              <div className="body">
-                <div className="lsn-head">
-                  <span className="no">{l.n}</span>
-                  <div style={{ minWidth: 0 }}>
-                    <h4>{lessonTitle(l)}</h4>
-                    {l.en && <div className="e">{l.en}</div>}
-                  </div>
-                </div>
-                <div className="meta">
-                  <span>{l.status === 'current' ? `أنجزت ${l.done} من ${l.of} خطوة`
-                    : l.status === 'locked' ? `🔒 ${l.why || 'لم يفتح معلمك هذا الدرس بعد'}`
-                    : `✓ أنجزت ${l.of} خطوات`}</span>
-                  <span className="pct">{l.pct}٪</span>
-                </div>
-                <div className="bar"><i style={{ width: Math.max(l.pct, l.pct ? 4 : 0) + '%' }} /></div>
-                <div className="cta">
-                  {l.status === 'locked'
-                    ? <button className="off" disabled>🔒 مقفل</button>
-                    : <button className={l.status === 'done' ? 'review' : 'continue'} onClick={() => openLesson(l.id, l.status === 'done')}>
-                        {l.status === 'done' ? '↺ راجع الدرس' : '⏵ تابع الدرس'}
-                      </button>}
-                </div>
-              </div>
+          <div className="lp-hero-side">
+            <div className="lp-hero-img"><img src={U.img} alt="" /></div>
+            <div className="lp-ring" title="تقدمك في الوحدة">
+              <svg viewBox="0 0 80 80"><circle cx="40" cy="40" r={R} className="bg" /><circle cx="40" cy="40" r={R} className="fg" strokeDasharray={C} strokeDashoffset={C - (C * totalPct) / 100} /></svg>
+              <div><b>{totalPct}%</b><small>الوحدة</small></div>
             </div>
-          ))}
-        </div>
-
-        <SecHead ico="/img/target.png" ar="رحلة الدرس الجاري" en="Current Lesson Journey" />
-        <div className="card" style={{ padding: 26 }}>
-          <div style={{ fontWeight: 900, fontSize: 17 }}>{cur.ar}</div>
-          <div className="sec-en">{lessonFlow.length} خطوات — يُحدَّث تقدمك بعد كل خطوة</div>
-          <div className="flow-strip" style={{ marginTop: 20 }}>
-            {lessonFlow.map(s => {
-              const inner = (
-                <>
-                  <div className="n">{s.status === 'done' ? '✓' : s.n}</div>
-                  <div className="t">{s.ar}</div>
-                  <div className="e">{s.en}</div>
-                </>
-              );
-              return s.locked
-                ? <div key={s.n} className={'flow-step ' + s.status} title="يُفتح بعد الخطوة السابقة">{inner}</div>
-                : <Link key={s.n} to={s.to} className={'flow-step ' + s.status}>{inner}</Link>;
-            })}
           </div>
-        </div>
+        </section>
 
-        {/* شارت تقدمك بدروس الوحدة — أعمدة سريعة القراءة */}
-        <SecHead ico="/img/clipboard.png" ar="تقدمك في دروس الوحدة" en="Unit Lessons Progress" />
-        <div className="card" style={{ padding: '24px 28px' }}>
-          <div className="unit-bars">
-            {lessonBars.map(l => (
-              <div className="ub" key={l.id}>
-                <div className="col-wrap">
-                  <span className="pct" style={{ color: l.pct > 0 ? 'var(--brand)' : 'var(--mute2)' }}>{l.pct}٪</span>
-                  <div className="col">
-                    <i style={{ height: Math.max(l.pct, 4) + '%', background: l.status === 'current' ? 'var(--gold)' : l.pct === 100 ? 'var(--green)' : 'var(--line)' }} />
-                  </div>
-                </div>
-                <div className="l">{l.ar}</div>
-              </div>
+        {/* دروس الوحدة — خريطة مغامرة */}
+        <div className={'card map-card lp-map-card map-theme-' + theme.key}>
+          <div className="map-themes" role="radiogroup" aria-label="شكل الخريطة">
+            {MAP_THEMES.map(t => (
+              <button key={t.key} type="button" role="radio" aria-checked={t.key === theme.key} className={'map-theme-btn' + (t.key === theme.key ? ' on' : '')} onClick={() => pickTheme(t.key)}>
+                <span>{t.ico}</span> {t.ar}
+              </button>
             ))}
           </div>
+          {theme.deco.map((d, i) => <span key={i} className={'map-deco d' + i} aria-hidden="true">{d}</span>)}
+          <div className="sec-title" style={{ justifyContent: 'flex-start' }}><span>دروس الوحدة</span></div>
+          <div className="sec-en">Unit Lessons</div>
+          <div className="map-note">
+            أنجزت {doneLessons} درس من {U.lessons.length}
+            <div className="bar thin"><i style={{ width: totalPct + '%' }} /></div>
+          </div>
+          <div className="lp-map-scroll">
+            <div className="map-track" style={{ minWidth: W }}>
+              <svg className="map-svg" viewBox="0 0 1200 150" preserveAspectRatio="none" aria-hidden="true">
+                <path className="map-wave-base" d="M1155 45 C 1080 45, 1010 95, 935 95 S 790 45, 715 45 S 570 95, 495 95 S 350 45, 275 45 S 130 95, 55 95" />
+              </svg>
+              {U.lessons.map((l, i) => {
+                const body = (
+                  <>
+                    <div className="pin"><img loading="lazy" decoding="async" src={l.img} alt="" /></div>
+                    <span className="mark">{l.status === 'done' ? '✓' : l.status === 'locked' ? '🔒' : l.n}</span>
+                    {i === here && theme.key !== 'classic' && <span className="map-walker" aria-hidden="true">🧒</span>}
+                    <div className="t">{lessonTitle(l)}</div>
+                    <div className="e">{l.status === 'locked' ? (l.why || 'يُفتح لاحقاً') : `${l.pct}٪ · ${ST[l.status]}`}</div>
+                  </>
+                );
+                const st = { marginTop: i % 2 ? 46 : 0 };
+                return l.status === 'locked'
+                  ? <div key={l.id} className={'station locked'} style={st} title={l.why || 'لم يفتح معلمك هذا الدرس بعد'}>{body}</div>
+                  : <button key={l.id} type="button" className="station-link lp-station-btn" onClick={() => openLesson(l.id)}><div className={'station ' + l.status} style={st}>{body}</div></button>;
+              })}
+              {theme.key !== 'classic' && U.lessons.length > 0 && <div className="station map-goal" aria-label="نهاية الوحدة"><div className="pin">{theme.goal}</div><div className="t">نهاية الوحدة</div></div>}
+            </div>
+          </div>
         </div>
 
-        {exam && <>
-        <SecHead ico="/img/medal.png" ar="اختبار الوحدة الختامي" en="Unit Summative Exam" />
-        <div className="card next-card" style={{ borderTopColor: 'var(--gold)' }}>
-          <img src="/img/scroll.png" alt="" style={{ width: 74, height: 74, objectFit: 'contain', flexShrink: 0 }} />
-          <div className="body">
-            <h3>{exam.title || 'التقييم الختامي'}</h3>
-            <div className="en">{exam.title_en || 'Summative Assessment'}</div>
-            {exam.sections?.length > 0 && (
-              <div className="unit-meta-chips" style={{ marginTop: 8 }}>
-                {exam.sections.map(s => <span key={s.id} className="chip" style={s.skill?.color ? { color: s.skill.color, background: s.skill.color + '15' } : undefined}>{s.title} · {s.questions_count}</span>)}
+        {tabs.length > 0 && <>
+          <div className="lp-tabs">
+            {tabs.map(t => (
+              <button key={t.k} className={'lp-tab' + (tab === t.k ? ' on' : '')} onClick={() => { clickSound(); setUTab(t.k); }}>
+                <span className="i">{t.ico}</span>
+                <span className="tx"><b>{t.t}</b><small>{t.e}</small></span>
+                {t.n > 0 && <span className="c">{t.n}</span>}
+              </button>
+            ))}
+          </div>
+          <div className="lp-content" key={tab} style={{ marginTop: 20 }}>
+            {tab === 'videos' && (
+              <div className={'lp-panel lp-vgrid' + (vids.length === 1 ? ' one' : '')}>
+                {vids.map((v, vi) => <LessonVideo key={v.id ?? vi} v={{ url: v.url, name: /^[\w.\-]+$/.test(String(v.title || '').trim()) ? (v.intro ? 'شاهد قبل أن تبدأ' : null) : (v.intro ? `شاهد قبل أن تبدأ: ${v.title}` : v.title), description: v.desc, duration: v.duration }} poster={v.thumb || U.img} />)}
               </div>
             )}
-            <div className="d">{[
-              exam.state === 'ended' ? 'انتهى الاختبار — يمكنك مراجعة نتيجتك' : 'بتكليف من معلمك',
-              exam.questions_count && exam.questions_count + ' سؤالاً',
-              exam.estimated_minutes && (exam.estimated_minutes.from && exam.estimated_minutes.to ? `${exam.estimated_minutes.from}–${exam.estimated_minutes.to} دقيقة` : (exam.estimated_minutes.from || exam.estimated_minutes.to) + ' دقيقة'),
-              exam.due_at && 'آخر موعد: ' + new Date(exam.due_at).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'long' }),
-            ].filter(Boolean).join(' · ')}</div>
-          </div>
-          <div className="actions">
-            <Link to={'/quiz?unit=' + unitId} className="btn btn-primary btn-col">
-              <span>تعليمات الاختبار</span>
-              <span className="sub">Exam Instructions</span>
-            </Link>
-          </div>
-        </div>
-        </>}
-
-        {(unitObjectives.length > 0 || myOutcomes.length > 0) && <>
-        <SecHead ico="/img/bulb.png" ar="أهداف الوحدة ونواتج التعلم" en="Unit Objectives & Learning Outcomes" />
-        <div className="objectives-grid">
-          {unitObjectives.length > 0 && <div className="card">
-            <div className="badges-head">
-              <div>
-                <h3>الأهداف المحورية</h3>
-                <div className="en">ما ستحققه في هذه الوحدة</div>
-              </div>
-            </div>
-            <ul className="obj-list" style={{ marginTop: 10 }}>
-              {unitObjectives.map((o, i) => (
-                <li key={i}>
-                  <span className="mark">◆</span>
-                  <span>{o.ar}<span className="en">{o.en}</span></span>
-                </li>
-              ))}
-            </ul>
-          </div>}
-          {myOutcomes.length > 0 && <div className="card">
-            <div className="badges-head">
-              <div>
-                <h3>نواتج تعلمي</h3>
-                <div className="en">My Outcomes — «أنا أستطيع أن…»</div>
-              </div>
-            </div>
-            <div style={{ marginTop: 10 }}>
-              {myOutcomes.map(o => (
-                <div key={o.id} className={'outcome-row ' + (o.done ? 'done' : 'todo')}>
-                  <span className="chk">{o.done ? '✓' : '•'}</span>
-                  <div>
-                    <div className="t">{o.ar}</div>
-                    {o.en && <div className="en">{o.en}</div>}
+            {tab === 'goals' && (
+              <div className="lp-goals">
+                {unitObjectives.length > 0 && (
+                  <div className="lp-panel">
+                    <div className="lp-bag-head"><span className="lp-bag">🧭</span><div><b>الأهداف المحورية</b><small>ما ستحققه في هذه الوحدة</small></div></div>
+                    <ul className="lp-goal-list">{unitObjectives.map((o, i) => <li key={i}>{o.ar}{o.en && <small>{o.en}</small>}</li>)}</ul>
                   </div>
-                </div>
-              ))}
-            </div>
-          </div>}
-        </div>
-        </>}
-
-        {unitResources.length > 0 && <>
-        <SecHead ico="/img/scroll.png" ar="مصادر الوحدة للطباعة" en="Printable Unit Resources" />
-        <div className="print-grid">
-          {unitResources.map(r => (
-            <div className="print-row" key={r.id}>
-              <img src="/img/scroll.png" alt="" />
-              <div>
-                <div className="t">{r.ar}</div>
-                <div className="e">{r.en}</div>
-                <div className="d">{r.d}</div>
+                )}
+                {myOutcomes.length > 0 && (
+                  <div className="lp-panel">
+                    <div className="lp-bag-head"><span className="lp-bag">🏅</span><div><b>نواتج تعلمي</b><small>حققت {achieved} من {myOutcomes.length} — «أنا أستطيع أن…»</small></div></div>
+                    <div className="lp-oc-list">
+                      {myOutcomes.map(o => (
+                        <div key={o.id} className={'lp-oc' + (o.done ? ' done' : '')}><span>{o.done ? '✓' : '○'}</span><div>{o.ar}{o.en && <small>{o.en}</small>}</div></div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
-              {r.url
-                ? <button className="btn-sm" onClick={() => { clickSound(); openFile({ url: r.url, name: r.ar }); }}>👁 فتح / طباعة</button>
-                : <button className="btn-sm" onClick={() => { clickSound(); window.print(); }}>🖨 طباعة / تحميل</button>}
-            </div>
-          ))}
-        </div>
+            )}
+            {tab === 'progress' && (
+              <div className="lp-panel">
+                <div className="lp-prog">
+                  {lessonBars.map(l => (
+                    <div key={l.id} className={'lp-prog-row ' + l.status}>
+                      <span className="nm">{l.ar}</span>
+                      <div className="tr"><i style={{ width: Math.max(l.pct, l.pct ? 3 : 0) + '%' }} /></div>
+                      <b>{l.pct}٪</b>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+            {tab === 'exam' && (
+              <div className="lp-panel lp-exam">
+                <span className="lp-exam-ico">📜</span>
+                <div className="b">
+                  <b>{exam.title || 'التقييم الختامي'}</b>
+                  <small>{exam.title_en || 'Summative Assessment'}</small>
+                  {exam.sections?.length > 0 && <div className="lp-hero-chips">{exam.sections.map(s => <span key={s.id} style={{ background: 'var(--lav-soft)' }}>{s.title} · {s.questions_count}</span>)}</div>}
+                  <p>{[
+                    exam.state === 'ended' ? 'انتهى الاختبار — يمكنك مراجعة نتيجتك' : 'بتكليف من معلمك',
+                    exam.questions_count && exam.questions_count + ' سؤالاً',
+                    exam.estimated_minutes && (exam.estimated_minutes.from && exam.estimated_minutes.to ? `${exam.estimated_minutes.from}–${exam.estimated_minutes.to} دقيقة` : (exam.estimated_minutes.from || exam.estimated_minutes.to) + ' دقيقة'),
+                    exam.due_at && 'آخر موعد: ' + new Date(exam.due_at).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'long' }),
+                  ].filter(Boolean).join(' · ')}</p>
+                </div>
+                <Link to={'/quiz?unit=' + unitId} className="lp-qbtn primary">تعليمات الاختبار ←</Link>
+              </div>
+            )}
+            {tab === 'res' && (
+              <div className="lp-panel lp-res">
+                {unitResources.map(r => (
+                  <div className="lp-res-row" key={r.id}>
+                    <span className="i">📄</span>
+                    <div className="b"><b>{r.ar}</b>{r.en && <small>{r.en}</small>}{r.d && <p>{r.d}</p>}</div>
+                    <button className="lp-qbtn" onClick={() => { clickSound(); r.url ? openFile({ url: r.url, name: r.ar }) : window.print(); }}>{r.url ? '👁 فتح / طباعة' : '🖨 طباعة'}</button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </>}
       </div>
       <FooterStrip
@@ -342,8 +291,6 @@ export default function Unit() {
           : `«${nextUnit.title}» تُفتح بتكليف من معلمك`}
         en={nextUnit?.is_locked ? 'Keep going to unlock the next unit!' : "Great work — keep going!"}
       />
-      {video && <VideoModal poster={video.thumb || U.img} src={video.url} title={video.title} U={U} onClose={() => setVideo(null)} />}
     </div>
   );
 }
-
