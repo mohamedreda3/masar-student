@@ -4457,3 +4457,29 @@ h1, h2, .q-title, .station .t, .fcard-face .w, .tk-word b, .tk-pr b, .tk-phrase 
 .sk-focus-chart .lbl { font-size:12.5px; font-weight:800; color:var(--mute,#64748b); margin-bottom:8px; }
 .sk-empty { height:150px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; text-align:center; border:2px dashed var(--line,#e5e7eb); border-radius:16px; color:var(--mute,#64748b); }
 .sk-empty span { font-size:28px; } .sk-empty b { font-size:14.5px; color:var(--ink,#334155); } .sk-empty small { font-size:12px; }
+
+/* مهاراتي — قائمة الدروس والتدريبات كبطاقات */
+.sk-seg { --sc:var(--brand); display:flex; flex-wrap:wrap; gap:4px; background:var(--bg-soft,#f3f4f8); padding:5px; border-radius:14px; width:fit-content; max-width:100%; }
+.sk-seg button { border:0; background:transparent; padding:9px 16px; border-radius:10px; font:inherit; font-weight:800; font-size:14px; color:var(--mute,#64748b); cursor:pointer; }
+.sk-seg button b { display:inline-block; min-width:22px; padding:1px 7px; margin-inline-start:4px; border-radius:99px; background:#fff; font-size:11.5px; color:var(--ink,#0f172a); }
+.sk-seg button.on { background:var(--sc); color:#fff; box-shadow:0 4px 12px color-mix(in srgb, var(--sc) 35%, transparent); }
+.sk-seg button.on b { background:rgba(255,255,255,.25); color:#fff; }
+.sk-grid { --sc:var(--brand); display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:16px; margin-top:16px; }
+.sk-item { display:flex; flex-direction:column; background:#fff; border:1px solid var(--line,#e5e7eb); border-radius:18px; overflow:hidden; cursor:pointer; transition:transform .15s, box-shadow .15s; }
+.sk-item:hover { transform:translateY(-4px); box-shadow:0 14px 28px rgba(15,23,42,.09); }
+.sk-item .cover { position:relative; height:130px; background:color-mix(in srgb, var(--sc) 10%, #fff); display:grid; place-items:center; }
+.sk-item .cover img { width:100%; height:100%; object-fit:cover; }
+.sk-item .cover .kind { position:absolute; top:10px; inset-inline-start:10px; background:#fff; color:var(--sc); font-size:11.5px; font-weight:900; padding:3px 10px; border-radius:99px; box-shadow:0 2px 6px rgba(0,0,0,.1); }
+.sk-item .cover .st { position:absolute; top:8px; inset-inline-end:10px; font-size:18px; filter:drop-shadow(0 1px 2px rgba(0,0,0,.2)); }
+.sk-item .bd { flex:1; padding:12px 14px 4px; display:flex; flex-direction:column; gap:3px; }
+.sk-item .bd h4 { margin:0; font-size:15.5px; font-weight:800; line-height:1.55; }
+.sk-item .bd .en { font-size:11.5px; color:var(--mute,#64748b); }
+.sk-item .meta { display:flex; gap:10px; font-size:11.5px; color:var(--mute,#94a3b8); margin-top:4px; }
+.sk-item .ft { display:flex; align-items:center; gap:8px; padding:10px 14px 14px; }
+.sk-item .bar { flex:1; height:6px; border-radius:99px; background:var(--line,#eef0f4); overflow:hidden; }
+.sk-item .bar i { display:block; height:100%; background:var(--sc); border-radius:inherit; }
+.sk-item.st-completed .bar i { background:var(--green,#16a34a); }
+.sk-item .pc { font-size:12px; font-weight:900; color:var(--ink,#334155); }
+.sk-item .go { border:0; border-radius:10px; padding:7px 13px; font:inherit; font-size:13px; font-weight:800; cursor:pointer; background:var(--sc); color:#fff; white-space:nowrap; }
+.sk-item.st-completed .go { background:#fff; color:var(--sc); box-shadow:inset 0 0 0 1.5px var(--sc); }
+.sk-item.st-locked { opacity:.7; } .sk-item.st-locked .go { background:var(--line,#e5e7eb); color:var(--mute,#64748b); }

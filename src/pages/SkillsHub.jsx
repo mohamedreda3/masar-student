@@ -123,40 +123,39 @@ export default function SkillsHub() {
 
         {sel && <>
           <SecHead ico={S.ico} ar={`أنشطتي ومهامي في مهارة ${sel.name}`} en={`My Activities & Tasks in ${S.en}`} link="عرض الكل" onLink={() => setTab('all')} />
-          <div className="filters" style={{ marginTop: 0 }}>
+          <div className="sk-seg" style={{ '--sc': S.color }}>
             {(D?.tabs || []).map(t => (
-              <button key={t.key} className={'filter' + (tab === t.key ? ' active' : '')} onClick={() => { clickSound(); setTab(t.key); }}>
-                <span>{t.label} ({t.count})<span className="en">{t.label_en}</span></span>
+              <button key={t.key} className={tab === t.key ? 'on' : ''} onClick={() => { clickSound(); setTab(t.key); }}>
+                {t.label} <b>{t.count}</b>
               </button>
             ))}
           </div>
 
-          <div style={{ marginTop: 18 }}>
-            {D && !D.items?.length && <Empty t="لا توجد عناصر هنا" e="Nothing here yet" />}
-            {(D?.items || []).map(r => (
-              <div className="act-row" key={r.kind + '-' + r.id} style={{ '--edge': S.color, opacity: r.status === 'locked' ? 0.72 : 1 }}>
-                <span style={{ fontSize: 20, marginInlineStart: 12 }}>{ST_ICON[r.status] || '⭕'}</span>
-                <div style={{ width: 78, borderRadius: 12, overflow: 'hidden', flexShrink: 0 }}>
-                  <img loading="lazy" decoding="async" src={realImg(r.image) || S.ico} alt="" style={{ width: '100%', height: 'auto', display: 'block' }} />
-                </div>
-                <div className="body" style={{ flex: 1 }}>
-                  <h4>{r.title}</h4>
-                  <div className="en">{r.title_en}</div>
-                  <div className="chips" style={{ marginTop: 8 }}>
-                    <span className="chip" style={{ background: 'var(--lav-soft)', color: 'var(--brand-ink)' }}>{r.kind_label}</span>
-                    {r.duration_minutes ? <span className="chip" style={{ background: 'var(--line2)', color: 'var(--ink2)' }}>⏱ {r.duration_minutes} دقيقة</span> : null}
-                    <span className="chip" style={{ background: r.progress_percentage > 0 ? 'var(--green-soft)' : 'var(--line2)', color: r.progress_percentage > 0 ? 'var(--green)' : 'var(--mute)' }}>
-                      {r.status_label} · {Math.round(r.progress_percentage || 0)}%
-                    </span>
+          {D && !D.items?.length && <Empty t="لا توجد عناصر هنا" e="Nothing here yet" />}
+          <div className="sk-grid" style={{ '--sc': S.color }}>
+            {(D?.items || []).map(r => {
+              const p = Math.round(r.progress_percentage || 0);
+              const locked = r.status === 'locked';
+              return (
+                <div key={r.kind + '-' + r.id} className={'sk-item st-' + r.status} onClick={() => open(r)}>
+                  <div className="cover">
+                    <img loading="lazy" decoding="async" src={realImg(r.image) || S.ico} alt="" />
+                    <span className="kind">{r.kind_label}</span>
+                    <span className="st">{ST_ICON[r.status] || '⭕'}</span>
+                  </div>
+                  <div className="bd">
+                    <h4>{r.title}</h4>
+                    {r.title_en && r.title_en !== r.title && <small className="en">{r.title_en}</small>}
+                    <div className="meta">{r.duration_minutes ? <span>⏱ {r.duration_minutes} دقيقة</span> : null}<span>{r.status_label}</span></div>
+                  </div>
+                  <div className="ft">
+                    <div className="bar"><i style={{ width: p + '%' }} /></div>
+                    <span className="pc">{p}%</span>
+                    <button className="go" onClick={(e) => { e.stopPropagation(); open(r); }}>{locked ? '🔒' : (r.action?.label || 'ابدأ') + ' ←'}</button>
                   </div>
                 </div>
-                <div style={{ minWidth: 96, textAlign: 'center' }}>
-                  {r.status === 'locked'
-                    ? <button className="btn-sm" onClick={() => open(r)} style={{ borderColor: 'var(--line)', color: 'var(--mute2)', cursor: 'not-allowed' }}>🔒 {r.action?.label || 'مقفل'}</button>
-                    : <button className="btn-sm" onClick={() => open(r)} style={{ borderColor: S.color, color: S.color }}>{r.action?.label || 'ابدأ'} ←</button>}
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           <div className="tip-strip" style={{ marginTop: 26 }}>
