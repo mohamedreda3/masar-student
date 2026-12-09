@@ -21,10 +21,10 @@ const KIND = {
 
 const MODES = {
   activities: {
-    tabs: [{ key: 'teacher', ar: 'أنشطة المعلم', en: "Teacher's" }, { key: 'library', ar: 'كل أنشطة الدروس', en: 'All lesson activities' }],
+    tabs: [{ key: 'library', ar: 'كل أنشطة الدروس', en: 'All lesson activities' }, { key: 'teacher', ar: 'أنشطة المعلم', en: "Teacher's" }],
     load: () => api.assignments({ kind: 'work', type: 'activity' }),
     match: (t) => t.type === 'activity',
-    title: 'أنشطتي', en: 'My Activities', tag: 'الأنشطة التي كلّفك بها معلمك.',
+    title: 'أنشطتي', en: 'My Activities', tag: 'كل أنشطة دروسك، والأنشطة التي يكلّفك بها معلمك.',
     sec: 'أنشطة المعلم', secEn: "Teacher's Activities",
     empty: 'لا توجد أنشطة من معلمك الآن', emptyEn: 'No activities from your teacher',
     other: { to: '/assignments', label: '📝 اختباراتي وواجباتي' },
