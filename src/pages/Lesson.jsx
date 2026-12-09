@@ -207,6 +207,18 @@ export function useStuck(ref) {
   });
 }
 
+/* خطوة علاجية مرتبطة بالسؤال (نص فقط بالعربية والإنكليزية — الرمز للمعلم) */
+function PracticeThis({ iv, bare }) {
+  if (!iv?.text && !iv?.text_en) return null;
+  return (
+    <div className={'lp-practice' + (bare ? ' bare' : '')}>
+      {!bare && <b>🎯 تدرّب على هذا <small>Practice this</small></b>}
+      {iv.text && <p>{iv.text}</p>}
+      {iv.text_en && <p dir="ltr" className="en">{iv.text_en}</p>}
+    </div>
+  );
+}
+
 /* تجميع النواتج حسب المهارة: شرائح للمهارات وقائمة المهارة المختارة فقط */
 const SKILL_FALLBACK = { 2: ['القراءة', '#10B981'], 3: ['الكتابة', '#DB2777'], 4: ['الاستماع', '#7C3AED'], 5: ['التحدث', '#0891B2'], 6: ['النحو', '#0D9488'] };
 export function groupBySkill(list) {
@@ -417,6 +429,15 @@ function PracticePanel({ P }) {
             <span>سؤال <b>{i + 1}</b> من {qs.length}</span>
           </div>
 
+          {res && (res.percentage ?? 0) < 75 && (() => {
+            const steps = [...new Map(qs.filter(x => verdict(x.id) === false && x.intervention?.text).map(x => [x.intervention.text, x.intervention])).values()];
+            return steps.length > 0 && (
+              <div className="lp-practice-list">
+                <b>🎯 تدرّب على هذا <small>Practice this</small></b>
+                {steps.map((iv, k) => <PracticeThis key={k} iv={iv} bare />)}
+              </div>
+            );
+          })()}
           {res && (
             <div className={'lp-score' + ((res.percentage ?? 0) >= 60 ? ' good' : '')}>
               <span>{(res.percentage ?? 0) >= 60 ? '🎉 أحسنت!' : '💪 استمر في التدريب!'} نتيجتك {res.correct_count ?? res.answers?.filter(a => a.is_correct).length} من {res.questions_count ?? qs.length}</span>
@@ -443,11 +464,13 @@ function PracticePanel({ P }) {
                 {v !== undefined && <span className={'lp-verdict' + (v ? ' ok' : '')}>{v ? '✓ إجابة صحيحة' : '✗ إجابة غير صحيحة'}</span>}
               </div>
               <div className="lp-qbody"><QuestionBody q={q} value={ans[q.id]} onChange={(val) => !res && v === undefined && answer(q, val)} readOnly={!!res || v !== undefined} /></div>
+              {res && v === false && <PracticeThis iv={q.intervention} />}
               {!res && (
                 <div className={'lp-check' + (v === true ? ' ok' : v === false ? ' no' : v === null ? ' wait' : '')}>
                   {v === undefined && <button className="lp-check-btn" disabled={checking || !isAnswered(q, ans[q.id])} onClick={() => check(q)}>{checking ? '…' : 'تحقّق من إجابتي ✓'}</button>}
                   {v === true && <><b>🎉 إجابة صحيحة! أحسنت</b>{!last && <button className="lp-check-btn" onClick={() => go(i + 1)}>السؤال التالي ←</button>}</>}
                   {v === false && <><b>✗ إجابة غير صحيحة — حاول مرة أخرى</b><button className="lp-check-btn ghost" onClick={() => tryAgain(q)}>↻ أعد المحاولة</button></>}
+                  {v === false && <PracticeThis iv={q.intervention} />}
                   {v === null && <b>📝 حُفظت إجابتك — يقيّمها معلمك</b>}
                 </div>
               )}

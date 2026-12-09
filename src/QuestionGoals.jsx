@@ -169,13 +169,11 @@ function Outcomes({ list }) {
   return (
     <>
       {shown.map(o => {
-        const d = DIFF[o.difficulty_level];
         const c = o.skill?.color;
         return (
           <div className="qg-card qg-out" key={o.id}>
             {o.skill && <span className="qg-skill sm" style={{ background: tint(c), color: c }}>{o.skill.icon ? <img src={o.skill.icon} alt="" /> : SKILL_ICO(o.skill.name)}{o.skill.name}</span>}
-            <div className="qg-out-t">{o.title}</div>
-            {d && <div className="qg-stars" title={d.ar}>{'⭐'.repeat(d.n)}<small>{d.ar}</small></div>}
+            <div className="qg-out-t">{o.title}{o.title_en && <small className="qg-en" dir="ltr" style={{ textAlign: 'right', marginTop: 4 }}>{o.title_en}</small>}</div>
           </div>
         );
       })}
