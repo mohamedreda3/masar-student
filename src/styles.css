@@ -4553,3 +4553,6 @@ h1, h2, .q-title, .station .t, .fcard-face .w, .tk-word b, .tk-pr b, .tk-phrase 
 .ar-head-cards .ar-score b { font-size:24px; }
 .ar-head-cards .ar-score span { margin-top:0; }
 .ar-head-cards .ar-score em { margin-top:0; padding:3px 10px; border-radius:99px; background:#fffbeb; }
+/* نشاط بخطوة واحدة: بطاقة اللعبة بلا شريط «لعبة 1» */
+.ar-card.solo { padding-top:8px; }
+.ar-solo-hint { display:flex; justify-content:flex-end; padding:12px 18px 0; }

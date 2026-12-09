@@ -222,12 +222,13 @@ export default function ActivityRun({ lessonId, activityId, assignment, library 
 
         {i === 0 && intro && <GoalsIntro questions={A.questions || []} onStart={() => setIntro(false)} />}
 
-        <div className="lp-qcard ar-card" key={it.id}>
-          <div className="lp-qcard-head">
+        <div className={'lp-qcard ar-card' + (items.length === 1 ? ' solo' : '')} key={it.id}>
+          {/* خطوة واحدة فقط: لا نكرر «لعبة 1» — رأس النشاط فوق يكفي */}
+          {items.length === 1 ? (it.hint && <div className="ar-solo-hint"><button className="ar-hint" onClick={() => showToast(it.hint, '💡')}>💡 تلميح</button></div>) : <div className="lp-qcard-head">
             <span className="lp-qlabel">{it.kind === 'question' ? 'سؤال' : it.kind === 'card' ? 'بطاقة' : it.kind === 'pron' ? 'نطق' : it.kind === 'game' ? 'لعبة' : 'خطوة'}</span>
             <span className="n">{i + 1}</span>
             {it.hint && <button className="ar-hint" onClick={() => showToast(it.hint, '💡')}>💡 تلميح</button>}
-          </div>
+          </div>}
           <div className="lp-qbody">
 
           {it.kind === 'question' && (
@@ -253,7 +254,7 @@ export default function ActivityRun({ lessonId, activityId, assignment, library 
             </div>
           )}
 
-          {it.kind === 'game' && <GamePlayer key={it.id} game={it} onDone={(r) => setGameRes(g => ({ ...g, [it.id]: r }))} />}
+          {it.kind === 'game' && <GamePlayer key={it.id} game={it} hideTitle={items.length === 1} onDone={(r) => setGameRes(g => ({ ...g, [it.id]: r }))} />}
 
           {it.kind === 'card' && (
             <>
