@@ -10,6 +10,8 @@ import QuestionPassage from '../QuestionPassage.jsx';
 import ActivityLibrary from './ActivityLibrary.jsx';
 import { StoryCard } from './Library.jsx';
 import { embedUrl } from './Unit.jsx';
+import { MAP_THEMES, THEME_KEY } from './Path.jsx';
+import QuestionBody, { isAnswered } from '../QuestionBody.jsx';
 
 /* صفحة الدرس (المحتوى الدراسي) — GET /path/lessons/:id/page
    journey = شريط الخطوات · gallery/passage = النص · task = صح/خطأ · self_check · mascot · helpers */
@@ -32,33 +34,86 @@ function FocusBar({ P }) {
   );
 }
 
-/* طريق الخطوات — أنشطة الدرس كمحطات على خط واحد */
+/* محطات الدرس — خريطة مغامرة بنفس ثيمات صفحة المسار (الصحراء / الكنز / المدينة) */
+const TYPE_ICON = { flashcard: '🃏', game: '🎮', pronunciation: '🎤', exercise: '✏️', quiz: '📝', story: '📖', video: '🎬' };
+const TYPE_TINT = { flashcard: '#fde68a', game: '#ddd6fe', pronunciation: '#fbcfe8', exercise: '#bfdbfe', quiz: '#bbf7d0' };
 function JourneyRoad({ P }) {
+  const [themeKey, setThemeKey] = useState(() => { try { return localStorage.getItem(THEME_KEY) || 'desert'; } catch { return 'desert'; } });
+  const theme = MAP_THEMES.find(t => t.key === themeKey) || MAP_THEMES[0];
+  const pickTheme = (k) => { clickSound(); setThemeKey(k); try { localStorage.setItem(THEME_KEY, k); } catch { /* private mode */ } };
   const steps = (P.journey || []).map(a => {
     const s = ST(a.status);
-    return { n: a.index, ar: a.title, en: a.type_label, status: s === 'done' ? 'done' : s === 'current' ? 'current' : 'todo', locked: a.is_locked, to: activityLink(P.lesson.id, a.activity_id) };
+    return { n: a.index, ar: a.title, en: a.type_label, type: a.type || a.activity_type, status: s === 'done' ? 'done' : s === 'current' ? 'current' : 'todo', locked: a.is_locked, to: activityLink(P.lesson.id, a.activity_id) };
   });
   if (!steps.length) return null;
+  const done = steps.filter(s => s.status === 'done').length;
+  const here = steps.findIndex(s => s.status !== 'done' && !s.locked);   // الطالب يقف عند أول محطة لم تكتمل
+  const W = Math.max(steps.length * 132 + 150, 760);
   return (
-    <div className="lp-road">
-      <div className="lp-road-head">
-        <span className="lp-kicker">🧭 محطات الدرس</span>
-        <span className="lp-road-en">Lesson Journey · {steps.filter(s => s.status === 'done').length}/{steps.length}</span>
+    <div className={'card map-card lp-map-card map-theme-' + theme.key}>
+      <div className="map-themes" role="radiogroup" aria-label="شكل الخريطة">
+        {MAP_THEMES.map(t => (
+          <button key={t.key} type="button" role="radio" aria-checked={t.key === theme.key} className={'map-theme-btn' + (t.key === theme.key ? ' on' : '')} onClick={() => pickTheme(t.key)}>
+            <span>{t.ico}</span> {t.ar}
+          </button>
+        ))}
       </div>
-      <div className="lp-road-track">
-        {steps.map(s => {
-          const inner = (
-            <>
-              <span className="dot">{s.status === 'done' ? '✓' : s.locked ? '🔒' : s.n}</span>
-              <span className="t">{s.ar}</span>
-              <span className="e">{s.en}</span>
-            </>
-          );
-          return s.locked
-            ? <div key={s.n} className={'lp-stop ' + s.status + ' locked'} title="يُفتح بعد الخطوة السابقة">{inner}</div>
-            : <Link key={s.n} to={s.to} className={'lp-stop ' + s.status} onClick={() => clickSound()}>{inner}</Link>;
-        })}
+      {theme.deco.map((d, i) => <span key={i} className={'map-deco d' + i} aria-hidden="true">{d}</span>)}
+      <div className="sec-title" style={{ justifyContent: 'flex-start' }}><span>محطات الدرس</span></div>
+      <div className="sec-en">Lesson Journey</div>
+      <div className="map-note">
+        أنجزت {done} محطة من {steps.length}
+        <div className="bar thin"><i style={{ width: Math.round((done / steps.length) * 100) + '%' }} /></div>
       </div>
+      <div className="lp-map-scroll">
+        <div className="map-track" style={{ minWidth: W }}>
+          <svg className="map-svg" viewBox="0 0 1200 150" preserveAspectRatio="none" aria-hidden="true">
+            <path className="map-wave-base" d="M1155 45 C 1080 45, 1010 95, 935 95 S 790 45, 715 45 S 570 95, 495 95 S 350 45, 275 45 S 130 95, 55 95" />
+          </svg>
+          {steps.map((s, i) => {
+            const body = (
+              <>
+                <div className="pin lp-pin" style={{ background: TYPE_TINT[s.type] || '#e0f2fe' }}>{TYPE_ICON[s.type] || '⭐'}</div>
+                <span className="mark">{s.status === 'done' ? '✓' : s.locked ? '🔒' : s.n}</span>
+                {i === here && theme.key !== 'classic' && <span className="map-walker" aria-hidden="true">🧒</span>}
+                <div className="t">{s.ar}</div>
+                <div className="e">{s.en}</div>
+              </>
+            );
+            const st = { marginTop: i % 2 ? 46 : 0 };
+            const cls = 'station ' + (s.status === 'done' ? 'done' : i === here ? 'current' : s.locked ? 'locked' : 'open');
+            return s.locked
+              ? <div key={s.n} className={cls} style={st} title="يُفتح بعد الخطوة السابقة">{body}</div>
+              : <Link key={s.n} to={s.to} className="station-link" onClick={() => clickSound()}><div className={cls} style={st}>{body}</div></Link>;
+          })}
+          {theme.key !== 'classic' && <div className="station map-goal" aria-label="نهاية الدرس"><div className="pin">{theme.goal}</div><div className="t">نهاية الدرس</div></div>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* تبويب «أدواتي»: حقيبة بتبويبات صغيرة — أداة واحدة بعرض الصفحة */
+function ToolsPanel({ P }) {
+  const H = P.helpers || {};
+  const kinds = [
+    H.vocabulary?.length > 0 && { k: 'vocab', ico: '🃏', t: 'المفردات', n: H.vocabulary.length },
+    H.phrases?.length > 0 && { k: 'phrases', ico: '💬', t: 'العبارات', n: H.phrases.length },
+    H.pronunciation?.length > 0 && { k: 'pron', ico: '🎤', t: 'النطق', n: H.pronunciation.length },
+    H.grammar && { k: 'grammar', ico: '📐', t: 'القاعدة' },
+  ].filter(Boolean);
+  const [k, setK] = useState(kinds[0]?.k);
+  return (
+    <div className="lp-panel lp-tools">
+      <div className="lp-bag-head"><span className="lp-bag">🎒</span><div><b>حقيبة أدواتك</b><small>كل ما تحتاجه لهذا الدرس في مكان واحد</small></div></div>
+      <div className="lp-subtabs">
+        {kinds.map(x => (
+          <button key={x.k} className={'lp-subtab' + (k === x.k ? ' on' : '')} onClick={() => { clickSound(); setK(x.k); }}>
+            <span>{x.ico}</span>{x.t}{x.n ? <em>{x.n}</em> : null}
+          </button>
+        ))}
+      </div>
+      <div className="lp-tool-one" key={k}><Tools P={{ ...P, mascot: null }} only={k} /></div>
     </div>
   );
 }
@@ -180,34 +235,48 @@ function ReadPanel({ P }) {
   );
 }
 
-/* تبويب «تدرّب»: صح/خطأ + تحقق من نفسك */
+/* تبويب «تدرّب»: سؤال واحد في المرة (كل الأنواع) + خريطة الأسئلة + تحقق من نفسك */
 function PracticePanel({ P }) {
   const { reload: reloadHome } = useHome();
   const task = P.task;
   const qs = task?.questions || [];
   const skillNames = new Map((P.skills || []).map(s => [s.skill_id, s.name]));
-  const [tf, setTf] = useState({});
+  const [ans, setAns] = useState({});
+  const [i, setI] = useState(0);
+  const [map, setMap] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [res, setRes] = useState(task?.result || null);
-  const [checked, setChecked] = useState(() => (P.self_check?.items || []).filter(i => i.checked).map(i => i.index));
+  const [checked, setChecked] = useState(() => (P.self_check?.items || []).filter(x => x.checked).map(x => x.index));
   const saveTimer = useRef();
-  const isRight = (id) => res?.answers?.find(a => a.question_id === id)?.is_correct;
+  const topRef = useRef();
+  const verdict = (id) => res?.answers?.find(a => a.question_id === id)?.is_correct;
+  const answeredCount = qs.filter(q => isAnswered(q, ans[q.id])).length;
 
-  const answerTf = (q, val) => {
-    if (res || tf[q.id] !== undefined) return;
+  const go = (n) => {
     clickSound();
-    const next = { ...tf, [q.id]: val };
-    setTf(next);
-    if (Object.keys(next).length === qs.length) {
-      api.submitLessonTask(P.lesson.id, qs.map(x => ({ question_id: x.id, answer: next[x.id] }))).then(r => {
-        setRes(r);
-        r.percentage >= 60 ? dingSound() : buzzSound();
-        if (r.reward?.level_up) showToast(`مبروك! وصلت إلى المستوى ${r.reward.level}`, '🎉');
-        else if (r.reward?.points_earned) showToast(`+${r.reward.points_earned} نقطة! أُضيفت لرصيدك`, '⭐');
-        else showToast(`أجبت ${r.correct_count} من ${r.questions_count} إجابات صحيحة`, '✅');
-        reloadHome();
-      }, ex => showToast(ex.message, '⚠️'));
-    }
+    setI(Math.max(0, Math.min(qs.length - 1, n)));
+    const top = topRef.current?.getBoundingClientRect().top;
+    if (top !== undefined && top < 80) window.scrollBy({ top: top - 90, behavior: 'smooth' });
   };
+  const submit = () => {
+    if (busy) return;
+    const left = qs.length - answeredCount;
+    if (left > 0 && !window.__lpConfirmed) {
+      window.__lpConfirmed = true;
+      return showToast(`باقي ${left} سؤال بدون إجابة — اضغط «سلّم» مرة ثانية للتسليم`, '📝');
+    }
+    window.__lpConfirmed = false;
+    setBusy(true);
+    api.submitLessonTask(P.lesson.id, qs.map(x => ({ question_id: x.id, answer: ans[x.id] ?? null }))).then(r => {
+      setRes(r); setI(0);
+      r.percentage >= 60 ? dingSound() : buzzSound();
+      if (r.reward?.level_up) showToast(`مبروك! وصلت إلى المستوى ${r.reward.level}`, '🎉');
+      else if (r.reward?.points_earned) showToast(`+${r.reward.points_earned} نقطة! أُضيفت لرصيدك`, '⭐');
+      else showToast(`أجبت ${r.correct_count} من ${r.questions_count} إجابات صحيحة`, '✅');
+      reloadHome();
+    }, ex => showToast(ex.message, '⚠️')).finally(() => setBusy(false));
+  };
+  const retry = () => { clickSound(); setRes(null); setAns({}); setI(0); };
   const toggleCheck = (idx) => {
     clickSound();
     const next = checked.includes(idx) ? checked.filter(x => x !== idx) : [...checked, idx];
@@ -218,49 +287,70 @@ function PracticePanel({ P }) {
   useEffect(() => () => clearTimeout(saveTimer.current), []);
 
   if (!qs.length && !P.self_check?.items?.length) return <Empty t="لا توجد أسئلة تدريب لهذا الدرس" e="No practice for this lesson" />;
-  const answered = Object.keys(tf).length;
+  const q = qs[i];
+  const skill = q ? (skillNames.get(q.skill_id ?? null) ?? null) : null;
+  const pct = qs.length ? Math.round(((res ? qs.length : answeredCount) / qs.length) * 100) : 0;
+  const v = q ? verdict(q.id) : undefined;
+  const last = i === qs.length - 1;
+
   return (
-    <div className="lp-panel">
+    <div className="lp-panel" ref={topRef}>
       {qs.length > 0 && (
         <>
-          <div className="lp-practice-head">
-            <div><b>{task.title}</b>{task.instruction && <small>{task.instruction}</small>}</div>
-            <div className="lp-meter"><i style={{ width: `${Math.round(((res ? qs.length : answered) / qs.length) * 100)}%` }} /><span>{res ? qs.length : answered}/{qs.length}</span></div>
+          <div className="lp-quiz-top">
+            <div className="lp-quiz-title"><b>{task.title}</b>{task.instruction && <small>{task.instruction}</small>}</div>
+            <button className="lp-map-btn" onClick={() => { clickSound(); setMap(!map); }}>🗺️ خريطة الأسئلة {map ? '▲' : '▼'}</button>
           </div>
+          <div className="lp-quiz-bar"><i style={{ width: pct + '%' }} /></div>
+          <div className="lp-quiz-meta">
+            <span>{res ? 'مراجعة الإجابات' : `أجبت ${answeredCount} من ${qs.length}`}</span>
+            <span>سؤال <b>{i + 1}</b> من {qs.length}</span>
+          </div>
+
           {res && (
             <div className={'lp-score' + ((res.percentage ?? 0) >= 60 ? ' good' : '')}>
-              {(res.percentage ?? 0) >= 60 ? '🎉 أحسنت!' : '💪 حاول مرة أخرى في الأنشطة'} نتيجتك {res.correct_count ?? res.answers?.filter(a => a.is_correct).length} من {res.questions_count ?? qs.length}
+              <span>{(res.percentage ?? 0) >= 60 ? '🎉 أحسنت!' : '💪 استمر في التدريب!'} نتيجتك {res.correct_count ?? res.answers?.filter(a => a.is_correct).length} من {res.questions_count ?? qs.length}</span>
+              <button className="lp-retry" onClick={retry}>↻ حاول مرة أخرى</button>
             </div>
           )}
-          <div className="lp-qs">
-            {qs.map((q, i) => {
-              const mine = tf[q.id];
-              const ok = isRight(q.id);
-              const graded = ok !== undefined;
-              const cls = (v) => 'lp-tf' + (mine === v && graded ? (ok ? ' correct' : ' wrong') : mine === v ? ' selected' : '');
-              const prevSkill = i > 0 ? (qs[i - 1].skill_id ?? null) : undefined;
-              const mySkill = q.skill_id ?? null;
-              const skillHead = prevSkill !== mySkill ? (skillNames.get(mySkill) ?? (mySkill == null ? 'أسئلة عامة' : null)) : null;
-              return [
-                skillHead && <div key={`skill-${mySkill ?? 'none'}-${i}`} className="skill-head">{skillHead}</div>,
-                q.passage && q.passage_position?.is_first && <QuestionPassage key={`passage-${q.passage.id}`} q={q} />,
-                <div key={q.id} className={'lp-q' + (graded ? (ok ? ' correct' : ' wrong') : '')}>
-                  <div className="lp-q-top">
-                    <span className="n">{i + 1}</span>
-                    <span className="q"><span className="tr-hover" data-tr={q.text_en}>{q.text}</span></span>
-                    {q.audio && <button className="sound-btn" onClick={() => playClip(q.audio)} aria-label="استمع للسؤال">🔊</button>}
-                  </div>
-                  <div className="lp-q-ans">
-                    <button className={cls('true')} disabled={!!res || mine !== undefined} onClick={() => answerTf(q, 'true')}>✓ صح</button>
-                    <button className={cls('false')} disabled={!!res || mine !== undefined} onClick={() => answerTf(q, 'false')}>✗ خطأ</button>
-                  </div>
-                  <QuestionGoals question={q} />
-                </div>,
-              ];
-            })}
+
+          {map && (
+            <div className="lp-map">
+              {qs.map((x, k) => {
+                const vv = verdict(x.id);
+                const cls = vv === true ? ' ok' : vv === false ? ' no' : isAnswered(x, ans[x.id]) ? ' done' : '';
+                return <button key={x.id} className={'lp-dotq' + cls + (k === i ? ' on' : '')} onClick={() => go(k)}>{k + 1}</button>;
+              })}
+            </div>
+          )}
+
+          {q && (
+            <div className={'lp-qcard' + (v === true ? ' correct' : v === false ? ' wrong' : '')} key={q.id}>
+              <div className="lp-qcard-head">
+                <span className="n">{i + 1}</span>
+                {skill && <span className="lp-skill">{skill}</span>}
+                {v !== undefined && <span className={'lp-verdict' + (v ? ' ok' : '')}>{v ? '✓ إجابة صحيحة' : '✗ إجابة غير صحيحة'}</span>}
+              </div>
+              {q.passage && <QuestionPassage q={q} />}
+              <QuestionBody q={q} value={ans[q.id]} onChange={(val) => !res && setAns(a => ({ ...a, [q.id]: val }))} readOnly={!!res} />
+            </div>
+          )}
+
+          <div className="lp-quiz-nav">
+            <button className="lp-qbtn" disabled={i === 0} onClick={() => go(i - 1)}>→ السابق</button>
+            <div className="lp-mini">
+              {qs.slice(Math.max(0, i - 3), Math.max(0, i - 3) + 7).map((x, k) => {
+                const idx = Math.max(0, i - 3) + k;
+                return <i key={x.id} className={(idx === i ? 'on ' : '') + (isAnswered(x, ans[x.id]) || verdict(x.id) !== undefined ? 'done' : '')} />;
+              })}
+            </div>
+            {!last && <button className="lp-qbtn primary" onClick={() => go(i + 1)}>التالي ←</button>}
+            {last && !res && <button className="lp-qbtn submit" disabled={busy} onClick={submit}>{busy ? '…' : 'سلّم إجاباتك ✓'}</button>}
+            {last && res && <button className="lp-qbtn primary" onClick={() => go(0)}>من البداية ↺</button>}
           </div>
         </>
       )}
+
       {P.self_check?.items?.length > 0 && (
         <div className="lp-selfcheck">
           <b>{P.self_check.title}</b><small>Check yourself</small>
@@ -278,7 +368,8 @@ function PracticePanel({ P }) {
   );
 }
 
-function Tools({ P }) {
+function Tools({ P, only }) {
+  const show = (k) => !only || only === k;
   const H = P.helpers || {};
   const phrases = H.phrases || [];
   const vocab = H.vocabulary || [];
@@ -295,7 +386,7 @@ function Tools({ P }) {
         </div>
       )}
 
-      {phrases.length > 0 && (
+      {show('phrases') && phrases.length > 0 && (
         <div className="side-card tool-card tc-blue" id="tool-phrases">
           <div className="head">
             <img src="/img/speech.png" alt="" />
@@ -316,7 +407,7 @@ function Tools({ P }) {
         </div>
       )}
 
-      {vocab.length > 0 && (
+      {show('vocab') && vocab.length > 0 && (
         <div className="side-card tool-card tc-green" id="tool-vocab">
           <div className="head">
             <img src="/img/flashcards.png" alt="" />
@@ -342,7 +433,7 @@ function Tools({ P }) {
         </div>
       )}
 
-      {pw && (
+      {show('pron') && pw && (
         <div className="side-card tool-card tc-purple" id="tool-pron">
           <div className="head">
             <img src="/img/mic.png" alt="" />
@@ -368,7 +459,7 @@ function Tools({ P }) {
         </div>
       )}
 
-      {g && (
+      {show('grammar') && g && (
         <div className="side-card tool-card tc-gold" id="tool-grammar">
           <div className="head">
             <img src="/img/book.png" alt="" />
@@ -450,7 +541,7 @@ function LessonBody({ P }) {
           {tab === 'watch' && <div className="lp-panel lp-videos">{P.videos.map(v => <LessonVideo key={v.id} v={v} poster={poster} />)}</div>}
           {tab === 'read' && <ReadPanel P={P} />}
           {tab === 'practice' && <PracticePanel P={P} />}
-          {tab === 'tools' && <div className="lp-panel lp-tools"><Tools P={{ ...P, mascot: null }} /></div>}
+          {tab === 'tools' && <ToolsPanel P={P} />}
           {tab === 'stories' && (
             <div className="lp-panel">
               <div className="stations-grid lp-stories">{P.stories.map(s => <StoryCard key={s.id} s={s} />)}</div>

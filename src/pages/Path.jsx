@@ -153,13 +153,13 @@ function MyGroup() {
 }
 
 /* ثيمات خريطة الرحلة (تصاميم العميل 05–08): الطالب يختار شكل رحلته، ويُحفظ اختياره على الجهاز */
-const MAP_THEMES = [
+export const MAP_THEMES = [
   { key: 'classic', ar: 'المسار', ico: '🧭', deco: [], goal: '🏆' },
   { key: 'desert', ar: 'رحلة الصحراء', ico: '🐪', deco: ['🌴', '🐪', '⛺', '🌵', '☀️', '🏜️'], goal: '🏰' },
   { key: 'treasure', ar: 'خريطة الكنز', ico: '🗺️', deco: ['🏝️', '⛵', '🦜', '🌊', '⚓', '🐚'], goal: '💰' },
   { key: 'city', ar: 'مغامرة المدينة', ico: '🏙️', deco: ['🏢', '🚌', '🌳', '🏪', '🚦', '🕌'], goal: '🎡' },
 ];
-const THEME_KEY = 'masar.mapTheme';
+export const THEME_KEY = 'masar.mapTheme';
 
 function JourneyMap({ filter = 'all', P, stations }) {
   const S = P.summary || {};
