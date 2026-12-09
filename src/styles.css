@@ -4299,3 +4299,19 @@ h1, h2, .q-title, .station .t, .fcard-face .w, .tk-word b, .tk-pr b, .tk-phrase 
 .tk-word > .pic > .pic { position:absolute !important; inset:0; background:transparent; border-radius:0; }
 .tk-word > .pic img { position:absolute; inset:0; width:100% !important; height:100% !important; object-fit:contain; }
 
+
+/* تقاريري — نواتج التعلم: شرائح مهارات + شبكة بطاقات بدل القائمة الطويلة */
+.rp-oc-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:12px; margin-top:12px; }
+.rp-oc { display:flex; flex-direction:column; gap:8px; padding:14px; border-radius:14px; background:#fff; border:1px solid var(--line, #e5e7eb); border-top:3px solid var(--sk); transition:transform .15s, box-shadow .15s; }
+.rp-oc:hover { transform:translateY(-2px); box-shadow:0 8px 20px rgba(15,23,42,.07); }
+.rp-oc-top { display:flex; align-items:center; justify-content:space-between; }
+.rp-oc .mk { width:26px; height:26px; border-radius:50%; display:grid; place-items:center; font-weight:800; font-size:13px; background:color-mix(in srgb, var(--sk) 12%, #fff); color:var(--sk); }
+.rp-oc.done .mk { background:var(--green, #16a34a); color:#fff; }
+.rp-oc.help .mk { background:var(--danger, #dc2626); color:#fff; }
+.rp-oc p { margin:0; font-size:14px; line-height:1.7; font-weight:600; color:var(--ink, #0f172a); display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; min-height:3.4em; }
+.rp-oc-bar { height:6px; border-radius:99px; background:var(--line, #eef0f4); overflow:hidden; }
+.rp-oc-bar i { display:block; height:100%; border-radius:inherit; background:var(--sk); }
+.rp-oc.done .rp-oc-bar i { background:var(--green, #16a34a); }
+.rp-oc small { font-size:11.5px; color:var(--mute, #64748b); }
+.rp-oc small.note { color:var(--gold, #b45309); }
+.rp-oc small.plan { color:var(--brand); font-weight:700; }

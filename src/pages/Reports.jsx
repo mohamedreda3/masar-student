@@ -5,6 +5,7 @@ import { SKILLS } from '../data.js';
 import api from '../api/client.js';
 import { useApi, SKILL_KEY } from '../api/useApi.js';
 import { realImg } from '../QuestionBody.jsx';
+import { groupBySkill, SkillTabs } from './Lesson.jsx';
 import { clickSound, playClip } from '../sounds.js';
 
 /* تقاريري — GET /reports?tab=overview|skills|achievements|portfolio&skill_id=&accuracy_skill_id=&period=&limit=
@@ -369,6 +370,7 @@ function ScaleLegend({ scale }) {
 /* نواتج التعلم: حققتها · أعمل عليها · أحتاج مساعدة (+ خطة الدعم من معلمي) */
 function OutcomesBox({ lo, fallback }) {
   const [tab, setTab] = useState('working');
+  const [sk, setSk] = useState(null);
   if (!lo?.summary) {
     // older server: the plain list
     return (
@@ -403,20 +405,30 @@ function OutcomesBox({ lo, fallback }) {
         ))}
       </div>
       {!cur.list.length && <Empty t={cur.key === 'help' ? 'لا شيء هنا — أحسنت!' : 'لا توجد نواتج هنا الآن'} e="Nothing here" />}
-      {cur.list.map(o => (
-        <div key={o.id} className={'outcome-row ' + (o.is_achieved ? 'done' : 'todo')}>
-          <span className="chk">{o.is_achieved ? '✓' : o.needs_support ? '!' : '•'}</span>
-          <div style={{ flex: 1 }}>
-            <div className="t">{o.title}</div>
-            <div className="en">{o.mastery_percentage != null ? `إتقان ${o.mastery_percentage}٪` : 'لم يُقيَّم بعد'}{o.coverage_percentage != null ? ` · أنجزت ${o.coverage_percentage}٪ من أنشطته` : ''}</div>
-            {o.note?.text && <div className="en" style={{ color: 'var(--gold)' }}>{o.note.text}</div>}
-            {(o.interventions || []).filter(p => p.status === 'active').map(p => (
-              <div key={p.id} className="en" style={{ color: 'var(--brand)', fontWeight: 700 }}>🤝 خطة دعم من {p.teacher?.name ? `أ. ${p.teacher.name}` : 'معلمك'}: {p.type_label} · {p.steps_done}/{p.steps_total}</div>
+      {cur.list.length > 0 && (() => {
+        const groups = groupBySkill(cur.list);
+        const g = groups.find(x => x.id === sk) || groups[0];
+        return <>
+          <SkillTabs groups={groups} cur={g.id} setCur={setSk} />
+          <div className="rp-oc-grid" style={{ '--sk': g.color, '--st': cur.color }}>
+            {g.items.map(o => (
+              <div key={o.id} className={'rp-oc' + (o.is_achieved ? ' done' : o.needs_support ? ' help' : '')}>
+                <div className="rp-oc-top">
+                  <span className="mk">{o.is_achieved ? '✓' : o.needs_support ? '!' : '•'}</span>
+                  <LevelTag level={o.level} />
+                </div>
+                <p title={o.title}>{o.title}</p>
+                <div className="rp-oc-bar"><i style={{ width: (o.mastery_percentage ?? 0) + '%' }} /></div>
+                <small>{o.mastery_percentage != null ? `إتقان ${o.mastery_percentage}٪` : 'لم يُقيَّم بعد'}{o.coverage_percentage != null ? ` · أنجزت ${o.coverage_percentage}٪ من أنشطته` : ''}</small>
+                {o.note?.text && <small className="note">{o.note.text}</small>}
+                {(o.interventions || []).filter(p => p.status === 'active').map(p => (
+                  <small key={p.id} className="plan">🤝 خطة دعم من {p.teacher?.name ? `أ. ${p.teacher.name}` : 'معلمك'}: {p.type_label} · {p.steps_done}/{p.steps_total}</small>
+                ))}
+              </div>
             ))}
           </div>
-          <LevelTag level={o.level} />
-        </div>
-      ))}
+        </>;
+      })()}
     </div>
   );
 }
