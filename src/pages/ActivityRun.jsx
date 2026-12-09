@@ -194,17 +194,20 @@ export default function ActivityRun({ lessonId, activityId, assignment, library 
             <span className="ar-type">{A.type_label}</span>
             <h1>{A.title}</h1>
             {A.title_en && <div className="ar-en">{A.title_en}</div>}
-            {A.voice && (
-              <div className="ar-voice">
-                <SoundButton src={A.voice} size="md" label="تعليمات النشاط" />
-                <span>اسمع التعليمات <small>Listen to the instructions</small></span>
+            {/* البطاقتان جنب بعض: التعليمات الصوتية + الخطوة والنقاط */}
+            <div className="ar-head-cards">
+              {A.voice && (
+                <div className="ar-voice">
+                  <SoundButton src={A.voice} size="md" label="تعليمات النشاط" />
+                  <span>اسمع التعليمات <small>Listen to the instructions</small></span>
+                </div>
+              )}
+              <div className="ar-score">
+                <b>{i + 1}<small>/{items.length}</small></b>
+                <span>{it.kind === 'question' ? 'السؤال' : 'الخطوة'}</span>
+                <em>⭐ {it.kind === 'question' ? `${it.points} من ${totalPts}` : `${A.points} نقطة`}</em>
               </div>
-            )}
-          </div>
-          <div className="ar-score">
-            <b>{i + 1}<small>/{items.length}</small></b>
-            <span>{it.kind === 'question' ? 'السؤال' : 'الخطوة'}</span>
-            <em>⭐ {it.kind === 'question' ? `${it.points} من ${totalPts}` : `${A.points} نقطة`}</em>
+            </div>
           </div>
           <div className="ar-bar"><i style={{ width: ((i + (canNext ? 1 : 0)) / items.length) * 100 + '%' }} /></div>
         </div>
