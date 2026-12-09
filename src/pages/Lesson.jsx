@@ -443,7 +443,7 @@ function PracticePanel({ P }) {
 
       {P.self_check?.items?.length > 0 && (
         <div className="lp-selfcheck">
-          <b>{P.self_check.title}</b><small>Check yourself</small>
+          <b>{P.self_check.title}</b>{!/[A-Za-z]/.test(P.self_check.title || "") && <small>Check yourself</small>}
           <div className="lp-checks">
             {P.self_check.items.map(c => (
               <label key={c.index} className={checked.includes(c.index) ? 'on' : ''}>
@@ -598,7 +598,7 @@ function LessonBody({ P }) {
         <aside className="lp-aside">
           {P.mascot?.text && <div className="lp-mascot"><img src="/img/owl.png" alt="" /><div>{P.mascot.text}</div></div>}
           <Outcomes list={P.learning_outcomes} />
-          {P.hint && <button className="lp-hint" onClick={() => showToast(P.hint, '💡')}>💡 محتاج تلميح؟</button>}
+          {P.hint && <button className="lp-hint" onClick={() => showToast(P.hint, '💡')}>💡 هل تحتاج إلى تلميح؟</button>}
         </aside>
       </div>
     </>
