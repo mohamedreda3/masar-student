@@ -4298,3 +4298,16 @@ h1, h2, .q-title, .station .t, .fcard-face .w, .tk-word b, .tk-pr b, .tk-phrase 
 .tk-word > .pic { position:relative; height:120px; display:block; }
 .tk-word > .pic > .pic { position:absolute !important; inset:0; background:transparent; border-radius:0; }
 .tk-word > .pic img { position:absolute; inset:0; width:100% !important; height:100% !important; object-fit:contain; }
+
+/* تلميح إنكليزي عند المرور على عناصر القائمة العلوية (للطلاب غير العرب) */
+@media (hover: hover) {
+  .nav-item[data-en] { position: relative; }
+  .nav-item[data-en]::after {
+    content: attr(data-en); position: absolute; top: calc(100% + 8px); left: 50%;
+    transform: translate(-50%, -4px); background: #1f2937; color: #fff; direction: ltr;
+    font: 600 12px/1 system-ui, sans-serif; padding: 7px 10px; border-radius: 8px; white-space: nowrap;
+    opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s; z-index: 60;
+    box-shadow: 0 6px 16px rgba(0,0,0,.18);
+  }
+  .nav-item[data-en]:hover::after { opacity: 1; transform: translate(-50%, 0); }
+}
