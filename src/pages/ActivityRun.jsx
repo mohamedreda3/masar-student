@@ -230,21 +230,20 @@ export default function ActivityRun({ lessonId, activityId, assignment, library 
           )}
 
           {it.kind === 'pron' && (
-            <>
-              <Picture src={it.reference_image} alt={it.text || 'صورة الكلمة'} className="q-img" />
-              <div className="q-title">{it.text}</div>
-              {(it.text_en || it.phonetic) && <div className="q-en">{it.text_en}{it.text_en && it.phonetic ? ' · ' : ''}{it.phonetic && <span dir="ltr">/{it.phonetic}/</span>}</div>}
-              {it.reference_audio && (
-                <div className="q-listen">
-                  <SoundButton src={it.reference_audio} size="lg" label={it.text} />
-                  <span className="speed-lab">اسمع النطق الصحيح ثم سجّل صوتك</span>
+            <div className={'ar-pron' + (it.reference_image ? '' : ' noimg')}>
+              {it.reference_image && <div className="ar-pron-img"><Picture src={it.reference_image} alt={it.text || 'صورة الكلمة'} /></div>}
+              <div className="ar-pron-body">
+                <div className="q-title">{it.text}</div>
+                {(it.text_en || it.phonetic) && <div className="q-en">{it.text_en}{it.text_en && it.phonetic ? ' · ' : ''}{it.phonetic && <span dir="ltr">/{it.phonetic}/</span>}</div>}
+                {it.reference_audio && (
+                  <div className="ar-pron-step"><span className="n">1</span><SoundButton src={it.reference_audio} size="lg" label={it.text} /><span>اسمع النطق الصحيح</span></div>
+                )}
+                <div className="ar-pron-step"><span className="n">{it.reference_audio ? 2 : 1}</span>
+                  <Recorder has={!!audios[it.id]} onDone={(b) => { dingSound(); setAudios(a => ({ ...a, [it.id]: b })); }} />
+                  {audios[it.id] && <button className="btn btn-ghost" onClick={() => new Audio(URL.createObjectURL(audios[it.id])).play()}>🔊 استمع لتسجيلك</button>}
                 </div>
-              )}
-              <div style={{ display: 'flex', gap: 10, justifyContent: 'center', marginTop: 16, flexWrap: 'wrap' }}>
-                <Recorder has={!!audios[it.id]} onDone={(b) => { dingSound(); setAudios(a => ({ ...a, [it.id]: b })); }} />
-                {audios[it.id] && <button className="btn btn-ghost" onClick={() => new Audio(URL.createObjectURL(audios[it.id])).play()}>🔊 استمع لتسجيلك</button>}
               </div>
-            </>
+            </div>
           )}
 
           {it.kind === 'game' && <GamePlayer key={it.id} game={it} onDone={(r) => setGameRes(g => ({ ...g, [it.id]: r }))} />}

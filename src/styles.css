@@ -4239,3 +4239,29 @@ h1, h2, .q-title, .station .t, .fcard-face .w, .tk-word b, .tk-pr b, .tk-phrase 
 .mb-imgbox:not(.ok):not(.fail) { background:linear-gradient(100deg, #eef2ff 30%, #f8fafc 50%, #eef2ff 70%); background-size:240% 100%; animation:pic-shimmer 1.1s linear infinite; }
 .mb-imgbox:not(.ok) img { opacity:0; } .mb-imgbox.ok img { opacity:1; transition:opacity .2s; }
 .mb-imgbox.fail::after { content:'🖼️'; position:absolute; inset:0; display:grid; place-items:center; font-size:28px; opacity:.5; }
+
+/* Latin letters in headings keep Almarai; only Arabic uses Noto Naskh */
+@font-face{font-family:'AlmaraiLatin';font-weight:400;font-display:swap;src:url('/fonts/almarai-400-latin3.woff2') format('woff2');unicode-range:U+0000-00FF,U+2000-206F;}
+@font-face{font-family:'AlmaraiLatin';font-weight:700;font-display:swap;src:url('/fonts/almarai-700-latin5.woff2') format('woff2');unicode-range:U+0000-00FF,U+2000-206F;}
+@font-face{font-family:'AlmaraiLatin';font-weight:800 900;font-display:swap;src:url('/fonts/almarai-800-latin7.woff2') format('woff2');unicode-range:U+0000-00FF,U+2000-206F;}
+:root { --font-tashkeel: 'AlmaraiLatin', 'Noto Naskh Arabic', 'Almarai', serif; }
+
+/* activity page: use the screen width */
+.ar-wrap { max-width: min(1320px, 94vw); }
+
+/* pronunciation step: image beside the word + steps */
+.ar-pron { display:grid; grid-template-columns:minmax(0, 380px) 1fr; gap:28px; align-items:center; padding:6px 4px; }
+.ar-pron.noimg { grid-template-columns:1fr; text-align:center; }
+.ar-pron-img .pic { border-radius:20px; background:#f8fafc; }
+.ar-pron-img img { max-height:340px; object-fit:contain; }
+.ar-pron-body { display:flex; flex-direction:column; gap:12px; }
+.ar-pron-body .q-title { font-size:clamp(34px, 4vw, 48px); margin:0; text-align:start; }
+.ar-pron.noimg .ar-pron-body .q-title { text-align:center; }
+.ar-pron-body .q-en { margin:0; color:var(--mute, #64748b); }
+.ar-pron-step { display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:12px 14px; border-radius:16px; background:#f8fafc; border:1px solid #e2e8f0; font-weight:700; }
+.ar-pron-step .n { width:28px; height:28px; border-radius:50%; background:#4f46e5; color:#fff; display:grid; place-items:center; font-size:13px; font-weight:800; flex-shrink:0; }
+@media (max-width:760px) { .ar-pron { grid-template-columns:1fr; gap:14px; } .ar-pron-img img { max-height:220px; } .ar-pron-body .q-title { text-align:center; } }
+/* flashcard image: always fits whole inside the stage */
+.ar-card .fcard-stage { padding:0; }
+.ar-card .fcard-stage .pic { position:absolute !important; inset:18px 18px 34px; height:auto; display:block; background:transparent; border-radius:14px; }
+.ar-card .fcard-face .fcard-stage .pic img { position:absolute; inset:0; width:100%; height:100%; max-width:none; max-height:none; object-fit:contain; filter:drop-shadow(0 10px 16px rgba(30,41,59,.16)); }
