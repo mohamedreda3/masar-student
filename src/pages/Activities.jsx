@@ -21,7 +21,7 @@ const KIND = {
 
 const MODES = {
   activities: {
-    tabs: [{ key: 'teacher', ar: 'أنشطة المعلم', en: "Teacher's" }],
+    tabs: [{ key: 'teacher', ar: 'أنشطة المعلم', en: "Teacher's" }, { key: 'library', ar: 'كل أنشطة الدروس', en: 'All lesson activities' }],
     load: () => api.assignments({ kind: 'work', type: 'activity' }),
     match: (t) => t.type === 'activity',
     title: 'أنشطتي', en: 'My Activities', tag: 'الأنشطة التي كلّفك بها معلمك.',
@@ -126,7 +126,13 @@ export default function Activities({ mode = 'activities' }) {
             <div className="col">
               <SecHead ico="/img/clipboard.png" ar={M.sec} en={M.secEn} />
               {error && <Empty t={error.message} e="Could not load assignments" />}
-              {!loading && !error && !shown.length && <Empty t={M.empty} e={M.emptyEn} d="سيظهر هنا كل ما يكلّفك به معلمك." />}
+              {!loading && !error && !shown.length && <>
+                <Empty t={M.empty} e={M.emptyEn} d="سيظهر هنا كل ما يكلّفك به معلمك." />
+                {mode === 'activities' && <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap', marginTop: 4 }}>
+                  <button className="btn btn-primary" onClick={() => setTab('library')}>📚 تصفّح كل أنشطة الدروس</button>
+                  <Link to="/path" className="btn btn-ghost">🗺️ تابع دروسك في مساري</Link>
+                </div>}
+              </>}
               {shown.map(a => (
                 <div className="act-row" key={a.key} style={{ '--edge': a.kind.color }}>
                   <div className="ico" style={{ background: a.kind.color + '18' }}><img src={a.kind.ico} alt="" /></div>
@@ -155,7 +161,7 @@ export default function Activities({ mode = 'activities' }) {
                   <div className="t1">أدِّ أفضل ما لديك</div>
                   <div className="en">Do your best</div>
                   <div className="t2">سلّمت {doneCount} من {all.length}</div>
-                  <div className="t3">{all.length - doneCount > 0 ? `باقي ${all.length - doneCount} — واصل!` : 'أنجزت كل شيء 🎉'}</div>
+                  <div className="t3">{all.length - doneCount > 0 ? `باقي ${all.length - doneCount} — واصل!` : (all.length ? 'أنجزت كل شيء 🎉' : 'لا توجد مهام من معلمك بعد')}</div>
                 </div>
               </div>
               {dist.length > 0 && (
