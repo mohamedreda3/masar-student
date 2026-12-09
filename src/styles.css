@@ -4483,3 +4483,31 @@ h1, h2, .q-title, .station .t, .fcard-face .w, .tk-word b, .tk-pr b, .tk-phrase 
 .sk-item .go { border:0; border-radius:10px; padding:7px 13px; font:inherit; font-size:13px; font-weight:800; cursor:pointer; background:var(--sc); color:#fff; white-space:nowrap; }
 .sk-item.st-completed .go { background:#fff; color:var(--sc); box-shadow:inset 0 0 0 1.5px var(--sc); }
 .sk-item.st-locked { opacity:.7; } .sk-item.st-locked .go { background:var(--line,#e5e7eb); color:var(--mute,#64748b); }
+
+/* ===== البحث عن الكلمات v2: لوح فاتح + كبسولات ملوّنة + قائمة جانبية ===== */
+.ws2 { display:flex; gap:22px; align-items:flex-start; justify-content:center; flex-wrap:wrap; margin-top:16px; }
+.ws2-board { padding:14px; border-radius:24px; background:linear-gradient(160deg,#fff7ed,#fef3c7); box-shadow:0 10px 30px rgba(180,83,9,.12), inset 0 0 0 2px #fde68a; }
+.ws2-grid { position:relative; display:grid; grid-template-columns:repeat(var(--n), 1fr); width:min(560px, 86vw); aspect-ratio:1; background:#fffdf7; border-radius:16px; box-shadow:inset 0 0 0 1px #fde68a; touch-action:none; user-select:none; }
+.ws2-svg { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:visible; }
+.ws2-cap.done { opacity:.42; animation:wsCap .35s ease-out both; }
+.ws2-cap.live { opacity:.3; }
+@keyframes wsCap { from { opacity:0; } to { opacity:.42; } }
+.ws2-c { position:relative; display:grid; place-items:center; font-family:var(--font-tashkeel, inherit); font-weight:800; font-size:clamp(17px, 3.2vw, 27px); color:#3f3a2f; cursor:pointer; border-radius:50%; transition:transform .12s, color .12s; z-index:1; }
+.ws2-c:hover { color:#4f46e5; transform:scale(1.12); }
+.ws2-c.sel { color:#3730a3; transform:scale(1.15); }
+.ws2-c.found { color:#1f2937; }
+.ws2-c.hint::after { content:''; position:absolute; inset:12%; border-radius:50%; box-shadow:0 0 0 3px #f59e0b; animation:wsPulse 1.2s ease-in-out infinite; }
+@keyframes wsPulse { 50% { box-shadow:0 0 0 6px rgba(245,158,11,.35); } }
+.ws2-side { width:260px; max-width:100%; display:flex; flex-direction:column; gap:10px; background:#fff; border:1px solid var(--line,#e5e7eb); border-radius:20px; padding:16px; }
+.ws2-side-h { display:flex; align-items:baseline; justify-content:space-between; }
+.ws2-side-h b { font-size:15px; font-weight:900; } .ws2-side-h small { font-size:12px; font-weight:800; color:var(--mute,#64748b); }
+.ws2-words { display:flex; flex-direction:column; gap:7px; }
+.ws2-word { --wc:#6366f1; display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:12px; background:var(--bg-soft,#f8fafc); font-family:var(--font-tashkeel, inherit); font-weight:800; font-size:17px; transition:background .2s; }
+.ws2-word .dot { width:20px; height:20px; border-radius:50%; flex-shrink:0; box-shadow:inset 0 0 0 2px var(--wc); display:grid; place-items:center; font-size:12px; color:#fff; font-family:system-ui; }
+.ws2-word .t { flex:1; }
+.ws2-word.done { background:color-mix(in srgb, var(--wc) 14%, #fff); }
+.ws2-word.done .dot { background:var(--wc); box-shadow:none; }
+.ws2-word.done .t { text-decoration:line-through; text-decoration-color:var(--wc); text-decoration-thickness:3px; color:#475569; }
+.ws2-hint { border:0; border-radius:12px; padding:10px; font:inherit; font-weight:800; font-size:14px; cursor:pointer; background:#fffbeb; color:#b45309; box-shadow:inset 0 0 0 2px #fcd34d; }
+.ws2-tip { font-size:11.5px; color:var(--mute,#94a3b8); line-height:1.7; }
+@media (max-width:760px) { .ws2-side { width:100%; } .ws2-words { flex-direction:row; flex-wrap:wrap; } }

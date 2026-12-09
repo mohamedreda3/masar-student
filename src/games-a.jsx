@@ -232,26 +232,49 @@ export function WordSearch({ config, onDone }) {
   const selCells = sel ? line(sel.a, sel.b) : [];
   const foundCells = placed.filter(p => found.includes(p.w)).flatMap(p => p.cells);
   const hint = () => { const p = placed.find(x => !found.includes(x.w) && !hints.includes(x.cells[0])); if (!p) return; clickSound(); setHints(h => [...h, p.cells[0]]); setMistakes(m => m + 1); };
+  // رسم «كبسولة» فوق خلايا الكلمة (الشبكة RTL: العمود 0 على اليمين)
+  const WS_COLORS = ['#f59e0b', '#10b981', '#3b82f6', '#ec4899', '#8b5cf6', '#14b8a6', '#ef4444', '#84cc16', '#f97316', '#06b6d4'];
+  const pt = (i) => ({ x: 100 - ((i % n) + 0.5) / n * 100, y: (Math.floor(i / n) + 0.5) / n * 100 });
+  const capsule = (cells, color, key, cls = '') => {
+    if (!cells.length) return null;
+    const p1 = pt(cells[0]), p2 = pt(cells[cells.length - 1]);
+    return <line key={key} className={'ws2-cap ' + cls} x1={p1.x} y1={p1.y} x2={p2.x} y2={p2.y} stroke={color} strokeWidth={100 / n * 0.78} strokeLinecap="round" />;
+  };
+  const colorOf = (w) => WS_COLORS[placed.findIndex(p => p.w === w) % WS_COLORS.length];
   return (
     <>
       <Hud label="الكلمات" done={found.length} total={placed.length} clock={clock} />
-      <div className="ws-wrap">
-        <div className="ws-grid" style={{ '--n': n }} onPointerDown={down}>
-          {g.flat().map((ch, i) => (
-            <span key={i} data-cell={i} className={'ws-c' + (selCells.includes(i) ? ' sel' : '') + (foundCells.includes(i) ? ' found' : '') + (hints.includes(i) ? ' hint' : '')}>{ch}</span>
-          ))}
+      <div className="ws2">
+        <div className="ws2-board">
+          <div className="ws2-grid" style={{ '--n': n }} onPointerDown={down}>
+            <svg className="ws2-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+              {placed.filter(p => found.includes(p.w)).map(p => capsule(p.cells, colorOf(p.w), p.w, 'done'))}
+              {selCells.length > 0 && capsule(selCells, '#6366f1', 'sel', 'live')}
+            </svg>
+            {g.flat().map((ch, i) => (
+              <span key={i} data-cell={i} className={'ws2-c' + (selCells.includes(i) ? ' sel' : '') + (foundCells.includes(i) ? ' found' : '') + (hints.includes(i) ? ' hint' : '')}>{ch}</span>
+            ))}
+          </div>
         </div>
         {config.show_list !== false && (
-          <div className="ws-list">
-            {placed.map(p => (
-              <span key={p.w} className={found.includes(p.w) ? 'done' : ''}>
-                <Picture src={wMedia(p.w)?.image} alt={p.w} className="ws-pic" />
-                {found.includes(p.w) ? '✓ ' : ''}{p.w}
-                <SoundButton src={wMedia(p.w)?.audio} size="sm" label={p.w} />
-              </span>
-            ))}
-            {!res && <button type="button" className="hint-btn" onClick={hint}>💡 تلميح</button>}
-          </div>
+          <aside className="ws2-side">
+            <div className="ws2-side-h"><b>ابحث عن هذه الكلمات</b><small>{found.length} من {placed.length}</small></div>
+            <div className="ws2-words">
+              {placed.map(p => {
+                const done = found.includes(p.w);
+                return (
+                  <div key={p.w} className={'ws2-word' + (done ? ' done' : '')} style={{ '--wc': colorOf(p.w) }}>
+                    <Picture src={wMedia(p.w)?.image} alt={p.w} className="ws-pic" />
+                    <span className="dot">{done ? '✓' : ''}</span>
+                    <span className="t">{p.w}</span>
+                    <SoundButton src={wMedia(p.w)?.audio} size="sm" label={p.w} />
+                  </div>
+                );
+              })}
+            </div>
+            {!res && <button type="button" className="ws2-hint" onClick={hint}>💡 أرني أول حرف</button>}
+            <div className="ws2-tip">اسحب إصبعك أو الفأرة على الحروف من أول الكلمة إلى آخرها — أفقياً أو عمودياً أو قطرياً.</div>
+          </aside>
         )}
       </div>
       {res && <DoneBox r={res} />}
