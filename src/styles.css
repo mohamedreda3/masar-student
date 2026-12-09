@@ -4265,3 +4265,5 @@ h1, h2, .q-title, .station .t, .fcard-face .w, .tk-word b, .tk-pr b, .tk-phrase 
 .ar-card .fcard-stage { padding:0; }
 .ar-card .fcard-stage .pic { position:absolute !important; inset:18px 18px 34px; height:auto; display:block; background:transparent; border-radius:14px; }
 .ar-card .fcard-face .fcard-stage .pic img { position:absolute; inset:0; width:100%; height:100%; max-width:none; max-height:none; object-fit:contain; filter:drop-shadow(0 10px 16px rgba(30,41,59,.16)); }
+/* bottom nav: a complete floating bar (no clipped edges) */
+.lp-quiz-nav { margin-inline: 0; border: 1px solid var(--line, #e5e7eb); border-radius: 18px; box-shadow: 0 -4px 18px -8px rgba(15,23,42,.18); bottom: 10px; }
