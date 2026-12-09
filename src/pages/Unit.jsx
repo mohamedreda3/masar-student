@@ -221,8 +221,23 @@ export default function Unit() {
           </div>
           <div className="lp-content" key={tab} style={{ marginTop: 20 }}>
             {tab === 'videos' && (
-              <div className={'lp-panel lp-vgrid' + (vids.length === 1 ? ' one' : '')}>
-                {vids.map((v, vi) => <LessonVideo key={v.id ?? vi} v={{ url: v.url, name: /^[\w.\-]+$/.test(String(v.title || '').trim()) ? (v.intro ? 'شاهد قبل أن تبدأ' : null) : (v.intro ? `شاهد قبل أن تبدأ: ${v.title}` : v.title), description: v.desc, duration: v.duration }} poster={v.thumb || U.img} />)}
+              <div className="lp-panel lp-watch">
+                <div className={'lp-watch-main lp-vgrid' + (vids.length === 1 ? ' one' : '')}>
+                  {vids.map((v, vi) => <LessonVideo key={v.id ?? vi} v={{ url: v.url, name: /^[\w.\-]+$/.test(String(v.title || '').trim()) ? (v.intro ? 'شاهد قبل أن تبدأ' : null) : (v.intro ? `شاهد قبل أن تبدأ: ${v.title}` : v.title), description: v.desc, duration: v.duration }} poster={v.thumb || U.img} />)}
+                </div>
+                <aside className="lp-watch-side">
+                  <div className="hd"><span>🧭</span><div><b>بعد المشاهدة</b><small>ابدأ رحلة الوحدة</small></div></div>
+                  <ol>
+                    {resume && <li><button onClick={() => openLesson(openLessonRow.id)}><span className="n">1</span><span className="ic">🚀</span><span className="tx"><b>{reviewMode ? 'راجع الدروس' : 'ابدأ الدرس'}</b><small>{openLessonRow.ar || openLessonRow.name || ''}</small></span><span className="go">←</span></button></li>}
+                    {tabs.filter(t => t.k !== 'videos').map((t, i) => (
+                      <li key={t.k}><button onClick={() => { clickSound(); setUTab(t.k); }}>
+                        <span className="n">{i + (resume ? 2 : 1)}</span><span className="ic">{t.ico}</span>
+                        <span className="tx"><b>{t.t}</b><small>{t.e}</small></span>
+                        {t.n ? <em>{t.n}</em> : null}<span className="go">←</span>
+                      </button></li>
+                    ))}
+                  </ol>
+                </aside>
               </div>
             )}
             {tab === 'goals' && (

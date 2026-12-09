@@ -4080,21 +4080,41 @@ a.lp-stop:hover .dot { transform: scale(1.1); }
 .lp-obj p { margin:0; font-size:15px; font-weight:700; line-height:1.7; color:var(--ink, #0f172a); }
 .lp-obj small { display:block; color:var(--mute, #64748b); font-size:12px; margin-top:2px; }
 
-/* ===== Lesson video: cinema card ===== */
-.lp-video { background:linear-gradient(160deg, #1e1b4b, #0f172a); border-radius:22px; padding:14px; box-shadow:0 14px 34px -14px rgba(30,27,75,.55); max-width:860px; margin-inline:auto; width:100%; }
-.lp-video-bar { display:flex; align-items:center; gap:12px; padding:4px 6px 12px; color:#fff; }
-.lp-video-bar .ic { width:40px; height:40px; border-radius:12px; display:grid; place-items:center; background:rgba(255,255,255,.12); font-size:20px; flex-shrink:0; }
-.lp-video-bar .tx { flex:1; min-width:0; }
-.lp-video-bar b { display:block; font-size:16.5px; }
-.lp-video-bar small { display:block; color:#c7d2fe; font-size:13px; line-height:1.6; }
-.lp-video-bar .lp-dur { position:static; background:rgba(255,255,255,.14); color:#fff; padding:4px 10px; border-radius:999px; font-size:12.5px; font-weight:700; }
-.lp-video .lp-video-frame { border-radius:16px; }
+/* ===== Lesson watch tab: video + "after watching" ===== */
+.lp-watch { display:grid; grid-template-columns:minmax(0, 1fr) 300px; gap:22px; align-items:start; }
+.lp-watch:not(:has(.lp-watch-side)) { grid-template-columns:1fr; }
+.lp-watch-main { display:flex; flex-direction:column; gap:20px; min-width:0; }
+.lp-video .lp-video-frame { border-radius:18px; box-shadow:0 12px 30px -12px rgba(15,23,42,.35); }
 .lp-video .lp-video-cover img { object-fit:cover; filter:none; }
-.lp-video-shade { position:absolute; inset:0; background:linear-gradient(to top, rgba(15,23,42,.55), rgba(15,23,42,0) 40%); pointer-events:none; }
-.lp-video-cta { position:absolute; bottom:16px; inset-inline:0; text-align:center; color:#fff; font-weight:800; font-size:15px; text-shadow:0 2px 6px rgba(0,0,0,.4); pointer-events:none; }
-.lp-video .lp-play { box-shadow:0 0 0 10px rgba(255,255,255,.25), 0 10px 30px rgba(0,0,0,.35); animation:lpPulse 2s infinite; }
-@keyframes lpPulse { 0%,100% { box-shadow:0 0 0 8px rgba(255,255,255,.25), 0 10px 30px rgba(0,0,0,.35); } 50% { box-shadow:0 0 0 18px rgba(255,255,255,.08), 0 10px 30px rgba(0,0,0,.35); } }
-.lp-vgrid .lp-video { max-width:none; }
+.lp-video-shade { position:absolute; inset:0; background:linear-gradient(to top, rgba(15,23,42,.45), rgba(15,23,42,0) 45%); pointer-events:none; }
+.lp-video .lp-dur { position:absolute; bottom:12px; inset-inline-start:12px; background:rgba(15,23,42,.65); color:#fff; padding:4px 10px; border-radius:999px; font-size:12.5px; font-weight:700; }
+.lp-video .lp-play { box-shadow:0 0 0 10px rgba(255,255,255,.25), 0 10px 30px rgba(0,0,0,.3); animation:lpPulse 2s infinite; }
+@keyframes lpPulse { 0%,100% { box-shadow:0 0 0 8px rgba(255,255,255,.28), 0 10px 30px rgba(0,0,0,.3); } 50% { box-shadow:0 0 0 18px rgba(255,255,255,.08), 0 10px 30px rgba(0,0,0,.3); } }
+.lp-watch-side { position:sticky; top:96px; border-radius:20px; background:linear-gradient(170deg, #f8fafc, #eef2ff); border:1px solid #e0e7ff; padding:16px; }
+.lp-watch-side .hd { display:flex; gap:10px; align-items:center; margin-bottom:12px; }
+.lp-watch-side .hd > span { width:38px; height:38px; border-radius:12px; background:#fff; display:grid; place-items:center; font-size:18px; box-shadow:0 2px 8px rgba(15,23,42,.06); }
+.lp-watch-side .hd b { display:block; font-size:16px; } .lp-watch-side .hd small { color:var(--mute, #64748b); font-size:12.5px; }
+.lp-watch-side ol { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px; position:relative; }
+.lp-watch-side li button { width:100%; display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:14px; background:#fff; border:1px solid #e2e8f0; font:inherit; cursor:pointer; text-align:start; transition:transform .15s, border-color .15s, box-shadow .15s; }
+.lp-watch-side li button:hover { transform:translateX(-3px); border-color:#a5b4fc; box-shadow:0 6px 14px -8px rgba(79,70,229,.4); }
+.lp-watch-side .n { width:22px; height:22px; border-radius:50%; background:#4f46e5; color:#fff; font-size:11.5px; font-weight:800; display:grid; place-items:center; flex-shrink:0; }
+.lp-watch-side .ic { font-size:18px; }
+.lp-watch-side .tx { flex:1; min-width:0; } .lp-watch-side .tx b { display:block; font-size:14.5px; } .lp-watch-side .tx small { color:var(--mute, #64748b); font-size:11.5px; }
+.lp-watch-side em { font-style:normal; font-size:11.5px; font-weight:800; background:#eef2ff; color:#4338ca; padding:2px 8px; border-radius:999px; }
+.lp-watch-side .go { color:#94a3b8; font-weight:800; }
+@media (max-width:1100px) { .lp-watch { grid-template-columns:1fr; } .lp-watch-side { position:static; } }
+
+/* ===== Matching board: compact, rows aligned, images fill their tile ===== */
+.mb-board { max-width:820px; margin-inline:auto; grid-template-columns:1fr minmax(40px, 110px) 1fr !important; }
+.mb-board .mb-item { display:flex !important; flex-direction:column; align-items:center; justify-content:center; gap:4px; }
+.mb-board.pics .mb-item { height:118px; min-height:118px !important; padding:6px !important; }
+.mb-board.pics .mb-item .mb-pic { height:100%; max-height:100% !important; width:100%; margin:0 !important; display:grid; place-items:center; background:transparent; }
+.mb-board.pics .mb-item .mb-pic img { height:100%; max-height:100%; width:auto; max-width:100%; object-fit:contain; border-radius:10px; }
+.mb-board.pics .mb-item:has(.mb-pic) > span[dir] { font-size:13px; line-height:1.3; }
+.mb-board.pics .mb-item:has(.mb-pic) > span[dir]:empty { display:none; }
+.mb-board.pics .mb-item:not(:has(.mb-pic)) { font-size:18px !important; }
+@media (max-width:600px) { .mb-board.pics .mb-item { height:92px; min-height:92px !important; } }
+
 
 /* images never cropped: the image fits inside its frame's max height */
 .pic img { max-height: inherit; object-fit: contain; }
@@ -4190,3 +4210,4 @@ a.lp-stop:hover .dot { transform: scale(1.1); }
 .fc-yes.on { background:#22c55e; color:#fff; border-color:#15803d; } .fc-yes.on .key { background:#fff; color:#16a34a; }
 .fc-no.on { background:#f97316; color:#fff; border-color:#c2410c; } .fc-no.on .key { background:#fff; color:#ea580c; }
 @media (max-width:600px) { .ar-card .fcard { height:400px; } .ar-card .fcard-body { padding:28px 14px 36px; } }
+.lp-watch-main.lp-vgrid { display:flex; flex-direction:column; gap:20px; background:none; padding:0; border:0; box-shadow:none; }

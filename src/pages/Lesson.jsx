@@ -166,23 +166,24 @@ export function LessonVideo({ v, poster }) {
   const name = v.name && !/^[\w.\-]+$/.test(v.name.trim()) ? v.name : null;
   return (
     <div className="lp-video">
-      <div className="lp-video-bar">
-        <span className="ic">🎬</span>
-        <div className="tx"><b>{name || 'فيديو الدرس'}</b>{v.description && <small>{v.description}</small>}</div>
-        {v.duration && <span className="lp-dur">⏱ {v.duration}</span>}
-      </div>
       <div className="lp-video-frame">
         {!on ? (
           <button className="lp-video-cover" onClick={() => { clickSound(); setOn(true); }} aria-label={'شغّل: ' + (name || 'الفيديو')}>
             {poster ? <img src={poster} alt="" /> : <span className="lp-video-ph" />}
             <span className="lp-video-shade" />
             <span className="lp-play">▶</span>
-            <span className="lp-video-cta">اضغط لمشاهدة الفيديو</span>
+            {v.duration && <span className="lp-dur">⏱ {v.duration}</span>}
           </button>
         ) : emb
           ? <iframe src={emb} title={name || 'video'} referrerPolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
           : <video src={v.url} controls autoPlay playsInline />}
       </div>
+      {(name || v.description) && (
+        <div className="lp-video-info">
+          {name && <div className="t">{name}</div>}
+          {v.description && <div className="d">{v.description}</div>}
+        </div>
+      )}
     </div>
   );
 }
@@ -253,17 +254,33 @@ const VIDEO_GROUPS = [
   { k: 'grammar', ico: '📐', t: 'فيديو النحو', e: 'Grammar' },
   { k: null, ico: '🎬', t: 'فيديوهات الدرس', e: 'Lesson videos' },
 ];
-function WatchPanel({ videos, poster }) {
+function WatchPanel({ videos, poster, next = [], onPick }) {
   const groups = VIDEO_GROUPS.map(g => ({ ...g, list: videos.filter(v => (v.category || null) === g.k) })).filter(g => g.list.length);
   const titled = groups.length > 1 || groups[0]?.k;
   return (
-    <div className="lp-panel lp-videos">
-      {groups.map(g => (
-        <section key={g.k || 'other'} className="lp-vsec">
-          {titled && <div className="lp-vsec-head"><span>{g.ico}</span><b>{g.t}</b><small>{g.e}</small></div>}
-          {g.list.map(v => <LessonVideo key={v.id} v={v} poster={poster} />)}
-        </section>
-      ))}
+    <div className="lp-panel lp-watch">
+      <div className="lp-watch-main">
+        {groups.map(g => (
+          <section key={g.k || 'other'} className="lp-vsec">
+            {titled && <div className="lp-vsec-head"><span>{g.ico}</span><b>{g.t}</b><small>{g.e}</small></div>}
+            {g.list.map(v => <LessonVideo key={v.id} v={v} poster={poster} />)}
+          </section>
+        ))}
+      </div>
+      {next.length > 0 && (
+        <aside className="lp-watch-side">
+          <div className="hd"><span>🧭</span><div><b>بعد المشاهدة</b><small>أكمل رحلة الدرس</small></div></div>
+          <ol>
+            {next.map((t, i) => (
+              <li key={t.k}><button onClick={() => onPick(t.k)}>
+                <span className="n">{i + 1}</span><span className="ic">{t.ico}</span>
+                <span className="tx"><b>{t.t}</b><small>{t.e}</small></span>
+                {t.n ? <em>{t.n}</em> : null}<span className="go">←</span>
+              </button></li>
+            ))}
+          </ol>
+        </aside>
+      )}
     </div>
   );
 }
@@ -554,7 +571,7 @@ function LessonBody({ P }) {
       </div>
       <div className="lp-layout">
         <div className="lp-content" key={tab}>
-          {tab === 'watch' && <WatchPanel videos={P.videos} poster={poster} />}
+          {tab === 'watch' && <WatchPanel videos={P.videos} poster={poster} next={tabs.filter(t => t.k !== 'watch')} onPick={pick} />}
           {tab === 'read' && <ReadPanel P={P} />}
           {tab === 'practice' && <PracticePanel P={P} />}
           {tab === 'tools' && <ToolsPanel P={P} />}

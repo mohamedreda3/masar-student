@@ -198,7 +198,7 @@ function MatchBoard({ q, value, onChange, readOnly }) {
   return (
     <div style={{ marginTop: 14 }}>
       {!readOnly && <div style={{ fontSize: 12.5, color: 'var(--mute)', marginBottom: 10 }}>👆 اسحب خطاً من الكلمة إلى ما يقابلها (أو اضغط الاثنين) · اضغط عنصراً موصولاً لفكّه ({pairs.length}/{rights.length})</div>}
-      <div ref={box} style={{ position: 'relative', display: 'grid', gridTemplateColumns: '1fr minmax(28px, 18%) 1fr', alignItems: 'start' }}>
+      <div ref={box} className={'mb-board' + ([...rights, ...lefts].some(x => x.image) ? ' pics' : '')} style={{ position: 'relative', display: 'grid', gridTemplateColumns: '1fr minmax(28px, 18%) 1fr', alignItems: 'start' }}>
         <div style={{ display: 'grid', gap: 10 }}>{rights.map(r => Item({ side: 'r', it: r }))}</div>
         <div />
         <div style={{ display: 'grid', gap: 10 }}>{lefts.map(l => Item({ side: 'l', it: l }))}</div>
