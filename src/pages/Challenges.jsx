@@ -43,11 +43,11 @@ function ChallengeDetails({ k, onClose }) {
           </div>
           <button className="btn-sm" onClick={() => { clickSound(); onClose(); }}>✕ إغلاق</button>
         </div>
-        <div className="lesson-foot" style={{ paddingTop: 14 }}>
+        {D.challenge.status !== 'unavailable' && <div className="lesson-foot" style={{ paddingTop: 14 }}>
           <span className="pct">{D.challenge.status === 'unavailable' ? '—' : `${D.challenge.current}/${D.challenge.target}`}</span>
           <div className="bar"><i style={{ width: D.challenge.progress_percentage + '%', background: L.color }} /></div>
           <span className="pct">🎁 {D.challenge.reward_points} نقطة{D.challenge.reward_given ? ' ✓' : ''}</span>
-        </div>
+        </div>}
         {D.challenge.accuracy_percentage != null && <div className="eng-note" style={{ marginTop: 6 }}>دقتك هذا الأسبوع: {D.challenge.accuracy_percentage}٪ (المطلوب {D.challenge.required_accuracy}٪)</div>}
         {D.how_it_counts && <div className="tip-strip" style={{ marginTop: 14 }}><img src="/img/bulb.png" alt="" /><div><div className="t">كيف يُحسب؟</div><div className="e">{D.how_it_counts}</div></div></div>}
 
@@ -58,13 +58,19 @@ function ChallengeDetails({ k, onClose }) {
               <div className="ico" style={{ background: 'var(--lav-soft)' }}><img src={s.game_id ? '/img/puzzle.png' : '/img/clipboard.png'} alt="" /></div>
               <div className="body">
                 <h4>{s.title}</h4>
-                <div className="d">{[s.type === 'game' ? 'لعبة' : s.type, s.duration_minutes && s.duration_minutes + ' دقيقة'].filter(Boolean).join(' · ')}</div>
+                <div className="d">{[({ game: 'لعبة', flashcard: 'بطاقات مفردات', exercise: 'تمرين', pronunciation: 'نطق' })[s.type] || s.type, s.duration_minutes && s.duration_minutes + ' دقيقة'].filter(Boolean).join(' · ')}</div>
               </div>
               <div className="act" style={{ minWidth: 84, textAlign: 'center' }}><button className="btn-sm pink" onClick={() => open(s)}>ابدأ</button></div>
             </div>
           ))}
         </>}
 
+        {!D.suggestions?.length && (
+          <div className="tip-strip" style={{ marginTop: 14 }}><img src="/img/clipboard.png" alt="" /><div>
+            <div className="t">{D.challenge.status === 'unavailable' ? 'هذا التحدي غير متاح لك الآن' : 'لا توجد أنشطة مقترحة الآن'}</div>
+            <div className="e">{D.challenge.status === 'unavailable' ? 'سيُفتح عندما يضيف معلمك محتوى مناسبًا لدروسك.' : 'أكملت كل الأنشطة المتاحة لهذا التحدي، تابع دروسك في «مساري».'}</div>
+          </div></div>
+        )}
         {D.history?.length > 0 && (
           <div className="unit-meta-chips" style={{ marginTop: 16 }}>
             {D.history.map(h => (
