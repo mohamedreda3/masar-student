@@ -400,12 +400,12 @@ function useMic() {
   const start = async () => {
     setErr(null);
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { noiseSuppression: false, echoCancellation: false, autoGainControl: true, channelCount: 1, sampleRate: 48000 } });
       const ctx = new (window.AudioContext || window.webkitAudioContext)();
       const an = ctx.createAnalyser(); an.fftSize = 256; ctx.createMediaStreamSource(stream).connect(an);
       const buf = new Uint8Array(an.frequencyBinCount);
       const loop = () => { an.getByteFrequencyData(buf); setLvl(Math.min(1, buf.reduce((a, b) => a + b, 0) / buf.length / 80)); R.current.raf = requestAnimationFrame(loop); };
-      const rec = window.MediaRecorder ? new MediaRecorder(stream) : null; rec?.start();
+      const rec = window.MediaRecorder ? new MediaRecorder(stream, { audioBitsPerSecond: 128000 }) : null; rec?.start();
       R.current = { stream, ctx, rec }; loop(); setOn(true); return true;
     } catch (e) { setErr(e?.name === 'NotAllowedError' ? 'اسمح باستخدام الميكروفون من إعدادات المتصفح ثم أعد المحاولة' : 'تعذّر تشغيل الميكروفون'); return false; }
   };

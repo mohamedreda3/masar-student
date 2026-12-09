@@ -100,8 +100,8 @@ function Recorder({ value, onChange, readOnly, maxSeconds = 120, minSeconds }) {
   const start = async () => {
     setErr(null); stopAudio();
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const rec = new MediaRecorder(stream);
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { noiseSuppression: false, echoCancellation: false, autoGainControl: true, channelCount: 1, sampleRate: 48000 } });
+      const rec = new MediaRecorder(stream, { audioBitsPerSecond: 128000 });
       const chunks = [];
       rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
       rec.onstop = () => {

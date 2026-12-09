@@ -4413,3 +4413,15 @@ h1, h2, .q-title, .station .t, .fcard-face .w, .tk-word b, .tk-pr b, .tk-phrase 
 .g-mem.v2 .flip .face.back { visibility:hidden; }
 .g-mem.v2 .flip .face.front { visibility:visible; }
 .g-mem.v2 .g-mem-card.gone { animation:none; opacity:1; transform:none; }
+
+/* تدرّب: تحقّق فوري من كل سؤال */
+.lp-check { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-top:14px; padding:12px 14px; border-radius:14px; background:var(--bg-soft,#f6f8fc); }
+.lp-check:not(.ok):not(.no):not(.wait) { justify-content:center; background:transparent; padding:0; }
+.lp-check b { font-size:15px; }
+.lp-check.ok { background:#ecfdf5; color:#047857; box-shadow:inset 0 0 0 2px #a7f3d0; }
+.lp-check.no { background:#fef2f2; color:#b91c1c; box-shadow:inset 0 0 0 2px #fecaca; }
+.lp-check.wait { background:#fffbeb; color:#92400e; }
+.lp-check-btn { border:0; border-radius:12px; padding:10px 22px; font:inherit; font-weight:800; font-size:14.5px; cursor:pointer; background:var(--brand); color:#fff; box-shadow:0 4px 0 color-mix(in srgb, var(--brand) 60%, #000); }
+.lp-check-btn:disabled { opacity:.45; cursor:not-allowed; box-shadow:none; }
+.lp-check-btn.ghost { background:#fff; color:#b91c1c; box-shadow:inset 0 0 0 2px #fca5a5; }
+.lp-check.ok .lp-check-btn { background:#059669; box-shadow:0 4px 0 #065f46; }

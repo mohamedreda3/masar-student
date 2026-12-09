@@ -331,7 +331,10 @@ function PracticePanel({ P }) {
   const task = P.task;
   const qs = task?.questions || [];
   const skillNames = new Map((P.skills || []).map(s => [s.skill_id, s.name]));
-  const [ans, setAns] = useState({});
+  const draft = task?.draft || {};
+  const [ans, setAns] = useState(() => Object.fromEntries(Object.entries(draft).map(([k, d]) => [k, d?.answer])));
+  const [checks, setChecks] = useState(() => Object.fromEntries(Object.entries(draft).filter(([, d]) => d && d.is_correct !== undefined).map(([k, d]) => [k, d.is_correct])));
+  const [checking, setChecking] = useState(false);
   const [i, setI] = useState(0);
   const [map, setMap] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -339,7 +342,24 @@ function PracticePanel({ P }) {
   const [checked, setChecked] = useState(() => (P.self_check?.items || []).filter(x => x.checked).map(x => x.index));
   const saveTimer = useRef();
   const topRef = useRef();
-  const verdict = (id) => res?.answers?.find(a => a.question_id === id)?.is_correct;
+  const verdict = (id) => (res ? res.answers?.find(a => a.question_id === id)?.is_correct : checks[id]);
+  // تحقق فوري من سؤال واحد (يُحفظ كمسودة على الخادم — لا يضيع عند الخروج)
+  const check = (q) => {
+    if (checking || !isAnswered(q, ans[q.id])) return;
+    setChecking(true);
+    api.checkLessonAnswer(P.lesson.id, q.id, ans[q.id]).then(r => {
+      setChecks(c => ({ ...c, [q.id]: r.is_correct }));
+      if (r.is_correct === true) dingSound(); else if (r.is_correct === false) buzzSound();
+    }, ex => showToast(ex.message, '⚠️')).finally(() => setChecking(false));
+  };
+  // حفظ تلقائي للإجابة (بلا تصحيح) — حتى لا تضيع عند الخروج من الدرس
+  const autoT = useRef({});
+  const answer = (q, val) => {
+    setAns(a => ({ ...a, [q.id]: val }));
+    clearTimeout(autoT.current[q.id]);
+    autoT.current[q.id] = setTimeout(() => api.checkLessonAnswer(P.lesson.id, q.id, val ?? null, true).catch(() => {}), 700);
+  };
+  const tryAgain = (q) => { clickSound(); setChecks(c => { const n = { ...c }; delete n[q.id]; return n; }); setAns(a => { const n = { ...a }; delete n[q.id]; return n; }); };
   const answeredCount = qs.filter(q => isAnswered(q, ans[q.id])).length;
 
   const go = (n) => {
@@ -366,7 +386,7 @@ function PracticePanel({ P }) {
       reloadHome();
     }, ex => showToast(ex.message, '⚠️')).finally(() => setBusy(false));
   };
-  const retry = () => { clickSound(); setRes(null); setAns({}); setI(0); };
+  const retry = () => { clickSound(); setRes(null); setAns({}); setChecks({}); setI(0); };
   const toggleCheck = (idx) => {
     clickSound();
     const next = checked.includes(idx) ? checked.filter(x => x !== idx) : [...checked, idx];
@@ -422,7 +442,15 @@ function PracticePanel({ P }) {
                 {skill && <span className="lp-skill">{skill}</span>}
                 {v !== undefined && <span className={'lp-verdict' + (v ? ' ok' : '')}>{v ? '✓ إجابة صحيحة' : '✗ إجابة غير صحيحة'}</span>}
               </div>
-              <div className="lp-qbody"><QuestionBody q={q} value={ans[q.id]} onChange={(val) => !res && setAns(a => ({ ...a, [q.id]: val }))} readOnly={!!res} /></div>
+              <div className="lp-qbody"><QuestionBody q={q} value={ans[q.id]} onChange={(val) => !res && v === undefined && answer(q, val)} readOnly={!!res || v !== undefined} /></div>
+              {!res && (
+                <div className={'lp-check' + (v === true ? ' ok' : v === false ? ' no' : v === null ? ' wait' : '')}>
+                  {v === undefined && <button className="lp-check-btn" disabled={checking || !isAnswered(q, ans[q.id])} onClick={() => check(q)}>{checking ? '…' : 'تحقّق من إجابتي ✓'}</button>}
+                  {v === true && <><b>🎉 إجابة صحيحة! أحسنت</b>{!last && <button className="lp-check-btn" onClick={() => go(i + 1)}>السؤال التالي ←</button>}</>}
+                  {v === false && <><b>✗ إجابة غير صحيحة — حاول مرة أخرى</b><button className="lp-check-btn ghost" onClick={() => tryAgain(q)}>↻ أعد المحاولة</button></>}
+                  {v === null && <b>📝 حُفظت إجابتك — يقيّمها معلمك</b>}
+                </div>
+              )}
             </div>
           )}
 

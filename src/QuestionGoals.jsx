@@ -15,6 +15,11 @@ export const objItems = (o) => {
   return raw.map(itemText).filter(Boolean);
 };
 
+/* الترجمة الإنكليزية للأهداف (extra_data.items_en) — نفس ترتيب العناصر */
+const objItemsEn = (o) => {
+  const raw = Array.isArray(o?.items_en) ? o.items_en : Array.isArray(o?.items?.items_en) ? o.items.items_en : [];
+  return raw.map(itemText);
+};
 const DIFF = { beginner: { n: 1, ar: 'سهل' }, intermediate: { n: 2, ar: 'متوسط' }, advanced: { n: 3, ar: 'متقدّم' } };
 /* أيقونة الصف حسب المهارة */
 const SKILL_ICO = (name = '') => (/كتاب/.test(name) ? '✏️' : /استماع|سماع/.test(name) ? '👂' : /تحدث|محادث|نطق/.test(name) ? '🗣️' : '📖');
@@ -151,7 +156,7 @@ function Objectives({ list, S }) {
       {objItems(o).map((t, i) => (
         <div className="qg-goal" key={i}>
           <span className="ico" style={{ background: tint(S?.color, '26'), color: S?.color }} aria-hidden="true">{ico}</span>
-          <span>{t}</span>
+          <span>{t}{objItemsEn(o)[i] && <small className="qg-en" dir="ltr" style={{ display: 'block', textAlign: 'right' }}>{objItemsEn(o)[i]}</small>}</span>
         </div>
       ))}
     </div>

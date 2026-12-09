@@ -43,8 +43,8 @@ function Recorder({ onDone, has }) {
   const chunks = useRef([]);
   const start = async () => {
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mr = new MediaRecorder(stream);
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { noiseSuppression: false, echoCancellation: false, autoGainControl: true, channelCount: 1, sampleRate: 48000 } });
+      const mr = new MediaRecorder(stream, { audioBitsPerSecond: 128000 });
       chunks.current = [];
       mr.ondataavailable = e => chunks.current.push(e.data);
       mr.onstop = () => {
@@ -85,7 +85,10 @@ export default function ActivityRun({ lessonId, activityId, assignment, library 
   const { data, error } = useApi(() => src.get(), [lessonId, activityId, assignment, library]);
   usePageTitle(data?.activity?.title, data?.activity?.type_label);
   const [i, setI] = useState(0);
-  const [answers, setAnswers] = useState({});   // question_id → answer
+  // إجابات لم تُسلَّم بعد تُحفظ على الجهاز — لا تضيع إذا خرج الطالب ورجع
+  const draftKey = `ar-draft:${assignment || ''}:${lessonId || ''}:${activityId}`;
+  const [answers, setAnswers] = useState(() => { try { return JSON.parse(localStorage.getItem(draftKey)) || {}; } catch { return {}; } });   // question_id → answer
+  useEffect(() => { try { Object.keys(answers).length ? localStorage.setItem(draftKey, JSON.stringify(answers)) : localStorage.removeItem(draftKey); } catch { /* storage full / private */ } }, [answers, draftKey]);
   const [audios, setAudios] = useState({});     // pronunciation_id → Blob
   const [busy, setBusy] = useState(false);
   const [intro, setIntro] = useState(true);    // بطاقة «في هذا النشاط ستتعلم» قبل أول خطوة
@@ -132,6 +135,7 @@ export default function ActivityRun({ lessonId, activityId, assignment, library 
       let pct = 100, reward = null, correct = null, nextStep = null, unitId = null, interventions = [];
       if (A.questions?.length) {
         const r = await src.submit(A.questions.map(q => ({ question_id: q.id, answer: answers[q.id] ?? null })), Math.round((Date.now() - startedAt.current) / 1000));
+        try { localStorage.removeItem(draftKey); } catch { /* ignore */ }
         pct = Math.round(r.result?.percentage ?? 0);
         reward = r.reward;
         interventions = r.interventions || [];
