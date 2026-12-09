@@ -60,15 +60,12 @@ function VideoModal({ onClose, poster, src, U, title }) {
 /* عنوان الدرس داخل البطاقة — رقم الدرس يظهر في الشارة، فلا نكرّره في النص */
 const lessonTitle = (l) => String(l.ar || '').replace(/^\s*الدرس\s+[^—–-]{1,14}[—–-]\s*/, '').trim() || l.ar;
 
-const OC_PER = 12;
-
 export default function Unit() {
   const [qs] = useSearchParams();
   const unitId = qs.get('id');
   const lessonParam = qs.get('lesson');
   const [uTab, setUTab] = useState(null);
   const [ocSkill, setOcSkill] = useState(null);
-  const [ocPage, setOcPage] = useState(0);
   const tabsRef = useRef(null);
   useStuck(tabsRef);
   const [themeKey, setThemeKey] = useState(() => { try { return localStorage.getItem(THEME_KEY) || 'desert'; } catch { return 'desert'; } });
@@ -233,33 +230,28 @@ export default function Unit() {
                 {unitObjectives.length > 0 && (
                   <div className="lp-panel">
                     <div className="lp-bag-head"><span className="lp-bag">🧭</span><div><b>الأهداف المحورية</b><small>ما ستحققه في هذه الوحدة</small></div></div>
-                    <ul className="lp-goal-list">{unitObjectives.map((o, i) => <li key={i}>{o.ar}{o.en && <small>{o.en}</small>}</li>)}</ul>
+                    <div className="lp-obj-cards">{unitObjectives.map((o, i) => (
+                      <div key={i} className="lp-obj"><span className="no">{i + 1}</span><div><p>{o.ar}</p>{o.en && <small>{o.en}</small>}</div></div>
+                    ))}</div>
                   </div>
                 )}
                 {myOutcomes.length > 0 && (
                   <div className="lp-panel">
                     <div className="lp-bag-head"><span className="lp-bag">🏅</span><div><b>نواتج تعلمي</b><small>حققت {achieved} من {myOutcomes.length} — «أنا أستطيع أن…»</small></div></div>
-                    <SkillTabs groups={ocGroups} cur={ocCur.id} setCur={(id) => { setOcSkill(id); setOcPage(0); }} doneOf={o => o.done} />
+                    <SkillTabs groups={ocGroups} cur={ocCur.id} setCur={setOcSkill} doneOf={o => o.done} />
                     <div className="lp-oc-sum" style={{ '--sk': ocCur.color || '#6366f1' }}>
                       <b>{ocCur.name}</b>
                       <div className="tr"><i style={{ width: (ocCur.items.length ? Math.round(ocCur.items.filter(o => o.done).length / ocCur.items.length * 100) : 0) + '%' }} /></div>
                       <small>حققت {ocCur.items.filter(o => o.done).length} من {ocCur.items.length}</small>
                     </div>
                     <div className="lp-oc-cards" style={{ '--sk': ocCur.color || '#6366f1' }}>
-                      {ocCur.items.slice(ocPage * OC_PER, ocPage * OC_PER + OC_PER).map((o, i) => (
+                      {ocCur.items.map((o, i) => (
                         <div key={o.id} className={'lp-occ' + (o.done ? ' done' : '')} title={o.en || ''}>
-                          <span className="no">{o.done ? '✓' : ocPage * OC_PER + i + 1}</span>
+                          <span className="no">{o.done ? '✓' : i + 1}</span>
                           <p>{o.ar}</p>
                         </div>
                       ))}
                     </div>
-                    {ocCur.items.length > OC_PER && (
-                      <div className="lp-oc-pages">
-                        <button disabled={ocPage === 0} onClick={() => setOcPage(ocPage - 1)}>‹ السابق</button>
-                        <span>{ocPage + 1} / {Math.ceil(ocCur.items.length / OC_PER)}</span>
-                        <button disabled={(ocPage + 1) * OC_PER >= ocCur.items.length} onClick={() => setOcPage(ocPage + 1)}>التالي ›</button>
-                      </div>
-                    )}
                   </div>
                 )}
               </div>

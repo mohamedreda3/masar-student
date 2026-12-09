@@ -166,23 +166,23 @@ export function LessonVideo({ v, poster }) {
   const name = v.name && !/^[\w.\-]+$/.test(v.name.trim()) ? v.name : null;
   return (
     <div className="lp-video">
+      <div className="lp-video-bar">
+        <span className="ic">🎬</span>
+        <div className="tx"><b>{name || 'فيديو الدرس'}</b>{v.description && <small>{v.description}</small>}</div>
+        {v.duration && <span className="lp-dur">⏱ {v.duration}</span>}
+      </div>
       <div className="lp-video-frame">
         {!on ? (
-          <button className="lp-video-cover" onClick={() => { clickSound(); setOn(true); }} aria-label={'شغّل: ' + (v.name || 'الفيديو')}>
+          <button className="lp-video-cover" onClick={() => { clickSound(); setOn(true); }} aria-label={'شغّل: ' + (name || 'الفيديو')}>
             {poster ? <img src={poster} alt="" /> : <span className="lp-video-ph" />}
+            <span className="lp-video-shade" />
             <span className="lp-play">▶</span>
-            {v.duration && <span className="lp-dur">⏱ {v.duration}</span>}
+            <span className="lp-video-cta">اضغط لمشاهدة الفيديو</span>
           </button>
         ) : emb
-          ? <iframe src={emb} title={v.name || 'video'} referrerPolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
+          ? <iframe src={emb} title={name || 'video'} referrerPolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
           : <video src={v.url} controls autoPlay playsInline />}
       </div>
-      {(name || v.description) && (
-        <div className="lp-video-info">
-          {name && <div className="t">{name}</div>}
-          {v.description && <div className="d">{v.description}</div>}
-        </div>
-      )}
     </div>
   );
 }
