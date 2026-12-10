@@ -4663,3 +4663,7 @@ a.jr-card:hover { transform:translateY(-2px); box-shadow:0 8px 20px rgba(15,58,1
   .jr-grid:not(.all) .jr-stop.more, .jr-grid:not(.all) .jr-stop.goal { display:none; }
   .jr-more { position:relative; z-index:1; display:block; width:100%; margin-top:10px; padding:10px; border:1.5px dashed rgba(15,58,117,.25); border-radius:14px; background:rgba(255,255,255,.75); font:inherit; font-weight:800; font-size:13px; color:var(--brand); cursor:pointer; }
 }
+
+/* بناء الكلمات: البلاطة المأخوذة تختفي من الرف (حركة الدخول gIn بـ fill:both كانت تُبقيها ظاهرة) */
+.wb-tile.used { animation: none; opacity: 0; transform: scale(.6); visibility: hidden; pointer-events: none; transition: opacity .2s, transform .2s, visibility 0s .2s; }
+.wb-tile.ghost { animation: none; }
