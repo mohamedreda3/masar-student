@@ -204,7 +204,7 @@ export default function Result() {
         {state?.interventions?.length > 0 && (
           <div className="card result-info reveal" style={{ marginTop: 26, borderTop: '4px solid var(--gold)', '--rd': '1.4s' }}>
             <div className="badges-head">
-              <div><h3>🛟 خطوات تساعدك على التحسن</h3><div className="en">Steps to help you improve</div></div>
+              <div><h3>🎯 خطوتي التالية</h3><div className="en">My next step</div></div>
             </div>
             <div style={{ display: 'grid', gap: 12, marginTop: 12 }}>
               {state.interventions.map(p => (

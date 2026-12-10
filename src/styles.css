@@ -4597,3 +4597,8 @@ h1, h2, .q-title, .station .t, .fcard-face .w, .tk-word b, .tk-pr b, .tk-phrase 
 .lp-practice.bare { margin-top:6px; box-shadow:none; background:#fffbeb; }
 .lp-practice-list { margin:12px 0; padding:14px; border-radius:16px; background:#fffbeb; box-shadow:inset 0 0 0 2px #fde68a; }
 .lp-practice-list > b { font-size:15px; color:#b45309; }
+
+/* خطوتي التالية: أسئلة الدعم */
+.lp-support { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:8px; }
+.lp-support > span { font-weight:700; font-size:13px; color:#b45309; }
+.lp-support > span small { color:#94a3b8; font-weight:600; margin-inline-start:4px; }

@@ -209,12 +209,20 @@ export function useStuck(ref) {
 
 /* خطوة علاجية مرتبطة بالسؤال (نص فقط بالعربية والإنكليزية — الرمز للمعلم) */
 function PracticeThis({ iv, bare }) {
-  if (!iv?.text && !iv?.text_en) return null;
+  if (!iv?.text && !iv?.text_en && !iv?.activities?.length) return null;
   return (
     <div className={'lp-practice' + (bare ? ' bare' : '')}>
-      {!bare && <b>🎯 تدرّب على هذا <small>Practice this</small></b>}
+      {!bare && <b>🎯 خطوتي التالية <small>My next step</small></b>}
       {iv.text && <p>{iv.text}</p>}
       {iv.text_en && <p dir="ltr" className="en">{iv.text_en}</p>}
+      {iv.activities?.length > 0 && (
+        <div className="lp-support">
+          <span>أسئلة الدعم <small>Support questions</small></span>
+          {iv.activities.map(a => (
+            <Link key={a.id} className="btn small" to={activityLink(a.lesson_id || '', a.id) + '&library=1'}>▶ {a.title || 'نشاط دعم'}</Link>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -433,7 +441,7 @@ function PracticePanel({ P }) {
             const steps = [...new Map(qs.filter(x => verdict(x.id) === false && x.intervention?.text).map(x => [x.intervention.text, x.intervention])).values()];
             return steps.length > 0 && (
               <div className="lp-practice-list">
-                <b>🎯 تدرّب على هذا <small>Practice this</small></b>
+                <b>🎯 خطوتي التالية <small>My next step</small></b>
                 {steps.map((iv, k) => <PracticeThis key={k} iv={iv} bare />)}
               </div>
             );
