@@ -24,51 +24,6 @@ body {
   background-attachment: fixed;
 }
 
-/* ---------- الشريط العلوي: أبيض زجاجي ثابت ---------- */
-.topbar {
-  position: sticky; top: 0; z-index: 60; overflow: visible;
-  background: color-mix(in srgb, var(--surface) 88%, transparent);
-  backdrop-filter: saturate(1.4) blur(14px); -webkit-backdrop-filter: saturate(1.4) blur(14px);
-  box-shadow: 0 1px 0 var(--edge), 0 10px 30px rgba(15, 58, 117, .06);
-}
-.topbar::before {
-  content: ''; position: absolute; inset-inline: 0; top: 0; height: 3px;
-  background: linear-gradient(90deg, var(--accent), var(--accent2), var(--brand));
-}
-.topbar::after { display: none; }
-.topbar-in { padding-block: 10px; }
-.logo-plate img { filter: none; }
-.nav { gap: 4px; }
-.nav-item {
-  color: var(--ink2); padding: 7px 14px; border-radius: 14px; position: relative;
-  transition: background .15s, color .15s, transform .15s;
-}
-.nav-item .ico { filter: none; }
-.nav-item .en { color: var(--mute2); opacity: 1; }
-.nav-item:hover { background: color-mix(in srgb, var(--accent2) 8%, transparent); color: var(--ink); }
-.nav-item.active {
-  background: color-mix(in srgb, var(--accent2) 13%, var(--surface));
-  color: var(--accent); box-shadow: none;
-}
-.nav-item.active .en { color: color-mix(in srgb, var(--accent) 70%, var(--mute)); }
-.nav-item.active::after {
-  content: ''; position: absolute; bottom: -11px; inset-inline: 30%; height: 3px; border-radius: 3px 3px 0 0;
-  background: var(--accent2);
-}
-.top-exit { background: var(--line2); color: var(--ink2); }
-.top-exit:hover { background: var(--danger-soft); color: var(--danger); }
-.top-name { color: var(--ink); }
-.avatar { border-color: color-mix(in srgb, var(--accent2) 40%, transparent); }
-.top-mini .tm { background: var(--line2); color: var(--ink); }
-.top-mini .tm:hover { background: color-mix(in srgb, var(--accent2) 14%, var(--surface)); }
-.top-mini .tm-dot { box-shadow: 0 0 0 2px var(--surface); }
-.nav-toggle { background: var(--line2); color: var(--ink); }
-@media (max-width: 1100px) {
-  .nav-item.active::after { display: none; }
-  .nav-item { color: var(--ink); }
-  .nav-item.active { background: color-mix(in srgb, var(--accent2) 13%, var(--surface)); color: var(--accent); border-color: transparent; }
-}
-
 /* ---------- البطاقات: بيضاء عائمة بلا حدود رمادية ---------- */
 .card, .statsbar, .side-card {
   border-color: var(--edge);
