@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
 import './styles.css';
 import './theme-v2.css';
+import './home-v2.css';
 import { applyPrefs, readPrefs } from './prefs.js';
 import { startBidiFix } from './bidiFix.js';
 

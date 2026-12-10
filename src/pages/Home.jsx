@@ -1,476 +1,365 @@
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { StatsBar, Ring, SecHead, FooterStrip, Empty } from '../components.jsx';
+import { Empty } from '../components.jsx';
 import { SKILLS } from '../data.js';
 import { MyPlanCard } from './SupportPlans.jsx';
-import { useApi, useHome, SKILL_KEY, unitArt, photoOnly } from '../api/useApi.js';
+import { useApi, useHome, SKILL_KEY, photoOnly } from '../api/useApi.js';
 import api from '../api/client.js';
-import { time12, routeOf as calendarRoute } from './Calendar.jsx';
+import { routeOf as calendarRoute } from './Calendar.jsx';
 import { clickSound, playClip } from '../sounds.js';
-import { AccuracyDonut } from './Reports.jsx';
-import { Sparkline, SPARK_VARIANT } from '../Sparkline.jsx';
 
-/* دعم النطق — كلمة اليوم بنقحرتها ونصيحة المخرج */
-function Pronunciation() {
-  const w = useHome().home?.vocabulary?.[0];
-  if (!w) return null;
-  return (
-    <div className="side-card tool-card">
-      <div className="head">
-        <img src="/img/mic.png" alt="" />
-        <div>
-          <h3>دعم النطق</h3>
-          <div className="en">Pronunciation Support</div>
-        </div>
-      </div>
-      <div style={{ background: 'var(--lav-soft)', borderRadius: 14, padding: '16px 18px', marginTop: 12, display: 'flex', alignItems: 'center', gap: 14 }}>
-        <button className="audio-play" style={{ width: 52, height: 52, flexShrink: 0 }} onClick={() => playClip(w.audio)} aria-label="استمع للنطق">🔊</button>
-        <div style={{ flex: 1, textAlign: 'center' }}>
-          <div style={{ fontWeight: 900, fontSize: 22 }}>{w.word}</div>
-          <div style={{ fontSize: 13, color: 'var(--mute)', direction: 'ltr' }}>{w.word_en}</div>
-        </div>
-      </div>
-      {w.meaning && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10, fontSize: 12.5, fontWeight: 700, color: 'var(--brand-ink)', background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 12, padding: '10px 14px' }}>
-          <span>🗣</span> {w.meaning} — استمع ثم ردّدها بصوت واضح
-        </div>
-      )}
-    </div>
-  );
-}
+/* ============================================================
+   الرئيسية v2 — عمود تعلّم (درس اليوم، مهاراتي، مفردات، عبارات، ألعاب)
+   + عمود تحفيز (تحدي، مهام، دقة، نطق، شارات، ملخص)
+   ============================================================ */
 
-/* مفردات اليوم — بطاقات بصوت (الكلمة مرة واحدة؛ الصورة تظهر فقط لو حقيقية) */
-const VOC_TINT = ['t-green', 't-blue', 't-gold', 't-pink', 't-purple'];
-function DailyVocab() {
-  const lessonVocab = (useHome().home?.vocabulary || []).map(v => ({ ar: v.word, en: v.word_en, img: photoOnly(v.image), audio: v.audio }));
-  return (
-    <>
-      <SecHead ico="/img/flashcards.png" ar="مفردات اليوم" en="Today's Words" link="عرض الكل" to="/activities" />
-      {!lessonVocab.length && <Empty t="لا مفردات اليوم" e="No words today" />}
-      <div className="dv-grid">
-        {lessonVocab.map((v, i) => (
-          <button type="button" className={'dv-card ' + VOC_TINT[i % VOC_TINT.length]} key={v.ar} disabled={!v.audio}
-            onClick={() => playClip(v.audio)} aria-label={v.audio ? 'استمع: ' + v.ar : v.ar}>
-            {v.img && <span className="img"><img loading="lazy" decoding="async" src={v.img} alt="" /></span>}
-            <span className="ar">{v.ar}</span>
-            <span className="tr">{v.en}</span>
-            {v.audio && <span className="sound-btn" aria-hidden="true">🔊</span>}
-          </button>
-        ))}
+const Speaker = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7" /></svg>
+);
+const Card = ({ title, en, link, to, extra, className = '', children }) => (
+  <section className={'hv-card ' + className}>
+    {title && (
+      <div className="hv-head">
+        <div><h2>{title}</h2>{en && <small>{en}</small>}</div>
+        {link && to && <Link to={to} className="hv-link">{link}</Link>}
+        {extra}
       </div>
-    </>
-  );
-}
+    )}
+    {children}
+  </section>
+);
 
-/* عبارات مفيدة — بصوت ومفضلة */
-function UsefulPhrases() {
-  const [favs, setFavs] = useState([]);
-  const usefulPhrases = (useHome().home?.useful_phrases || []).map(p => ({ ar: p.phrase ?? p.text ?? p.ar, en: p.phrase_en ?? p.text_en ?? p.en, audio: p.audio }));
-  const toggleFav = (ar) => {
-    clickSound();
-    setFavs(f => f.includes(ar) ? f.filter(x => x !== ar) : [...f, ar]);
-  };
-  return (
-    <>
-      <SecHead ico="/img/speech.png" ar="عبارات مفيدة" en="Useful Phrases" />
-      {!usefulPhrases.length && <Empty t="لا عبارات بعد" e="No phrases yet" />}
-      <div className="up-grid">
-        {usefulPhrases.map(p => (
-          <div className="up-row" key={p.ar}>
-            <button className="sound-btn" onClick={() => playClip(p.audio)} aria-label={'استمع: ' + p.ar}>🔊</button>
-            <div className="txt">
-              <div className="ar">{p.ar}</div>
-              <div className="tr">{p.en}</div>
-            </div>
-            <button className={'fav-btn' + (favs.includes(p.ar) ? ' on' : '')} onClick={() => toggleFav(p.ar)}
-              aria-label={favs.includes(p.ar) ? 'إزالة من المفضلة' : 'أضف للمفضلة'} title="المفضلة">
-              {favs.includes(p.ar) ? '❤' : '♡'}
-            </button>
-          </div>
-        ))}
-      </div>
-      <div className="tip-strip">
-        <img src="/img/bulb.png" alt="" />
-        <span className="l">💡 نصيحة لغوية</span>
-        <div>
-          <div className="t">استخدم «من فضلك» و«شكراً» في طلباتك — الكلمات المهذبة تفتح القلوب!</div>
-          <div className="e">Polite words open hearts — use them in your requests.</div>
-        </div>
-      </div>
-    </>
-  );
-}
-
-function Hero() {
+/* ---------- الترحيب + شرائط الإحصائيات ---------- */
+function Welcome() {
   const h = useHome().home;
-  const wp = h?.weekly_progress || { completed_tasks: 0, total_tasks: 0, percentage: 0 };
-  const unitId = h?.continue_learning?.activity?.unit?.id;
-  const resume = unitId ? '/unit?id=' + unitId : '/path';
+  const st = h?.stats || {};
+  const first = h?.student?.name?.split(' ')[0] || '';
+  const span = (st.level_points_to ?? 0) - (st.level_points_from ?? 0);
+  const inLvl = st.points_in_level ?? 0;
+  const lvlPct = Math.round(st.next_level_progress ?? (span ? (inLvl / span) * 100 : 0));
+  const lvl = st.current_level?.name ?? st.current_level ?? '—';
+  const date = new Date().toLocaleDateString('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' });
   return (
-    <div className="container">
-      <div className="hero">
-        <div className="hero-txt">
-          <span className="hero-chip">🌟 رحلة اليوم</span>
-          <h1>هيّا نُكمل رحلتك</h1>
-          <svg className="path-underline" viewBox="0 0 300 26" aria-hidden="true">
-            <path className="trail" d="M296 8 C 240 24, 190 2, 140 14 C 100 23, 60 6, 8 14" />
-            <circle className="stop" cx="245" cy="15" r="4.5" />
-            <circle className="stop" cx="140" cy="14" r="4.5" />
-            <circle className="stop" cx="70" cy="12" r="4.5" />
-            <path className="goal" d="M8 4 l2.6 5.3 5.9 .9 -4.2 4.1 1 5.8 -5.3 -2.7 -5.2 2.7 1 -5.8 -4.3 -4.1 5.9 -.9 z" />
-          </svg>
-          <div className="en-sub">Let's continue your journey</div>
-          <p>تعلّم كل يوم خطوة، واكسب النقاط والشارات مع مسار.</p>
-          <div className="hero-actions">
-            <Link to={resume} className="btn btn-primary btn-col">
-              <span>⏵ تابع الدرس</span>
-              <span className="sub">Resume Lesson</span>
-            </Link>
-            <Link to="/path" className="btn btn-ghost btn-col">
-              <span>رحلة اليوم</span>
-              <span className="sub">Today's Path</span>
-            </Link>
-          </div>
-        </div>
-        <div className="week-card">
-          <Ring pct={Math.round(wp.percentage)} />
-          <div>
-            <div className="t1">تقدّم الأسبوع</div>
-            <div className="te">Weekly Progress</div>
-            <div className="t2">أكملت {wp.completed_tasks} مهام<br /><span style={{ fontWeight: 400, color: 'var(--mute)' }}>of {wp.total_tasks} tasks</span></div>
-            <div className="ok">✓ أنت في الطريق الصحيح</div>
-          </div>
-        </div>
-        <div className="hero-img"><img src="/img/scene-play.png" alt="" /></div>
+    <header className="hv-welcome">
+      <div>
+        <span className="hv-date">{date}</span>
+        <h1>مرحبًا بعودتك{first ? ` يا ${first}` : ' يا بطل'}</h1>
+        <small className="hv-en">Welcome back — ready for today?</small>
       </div>
-    </div>
+      <div className="hv-pills">
+        <Link to="/challenges" className="hv-pill"><span>🔥</span>{st.streak_days ?? 0} أيام متتالية</Link>
+        <Link to="/badges" className="hv-pill"><span>⭐</span>{(st.points ?? 0).toLocaleString('en')} نقطة</Link>
+        <Link to="/reports" className="hv-pill">
+          المستوى {lvl}
+          <i className="hv-mini-bar"><b style={{ width: lvlPct + '%' }} /></i>
+          {span > 0 && <em dir="ltr">{inLvl}/{span}</em>}
+        </Link>
+        <Link to="/notifications" className="hv-bell" aria-label={`التنبيهات (${st.notifications_count ?? 0})`}>
+          🔔{(st.notifications_count ?? 0) > 0 && <span>{st.notifications_count}</span>}
+        </Link>
+      </div>
+    </header>
   );
 }
 
-function ContinueLearning() {
+/* ---------- درس اليوم ---------- */
+function TodayLesson() {
   const c = useHome().home?.continue_learning;
-  if (!c) return null;
-  const A = c.activity;
-  const L = {
-    unitAr: A.unit?.name, unitEn: '', unitTag: A.type_label || 'نشاط', lessonAr: A.title, lessonEn: A.description,
-    pct: Math.round(c.progress || 0), img: unitArt(A.unit?.name, A.thumbnail),
-    skills: A.skill ? [{ ar: A.skill.name, color: A.skill.color, soft: A.skill.color + '1f' }] : [],
-  };
-  const to = A.unit?.id ? '/unit?id=' + A.unit.id : '/path';
+  const pct = Math.round(c?.progress || 0);
+  const lessonTo = c?.lesson?.id ? '/lesson?id=' + c.lesson.id : c?.unit?.id ? '/unit?id=' + c.unit.id : '/path';
+  const R = 40, C = 2 * Math.PI * R;
   return (
-    <>
-      <SecHead ico="/img/book.png" ar="تابع التعلّم" en="Continue Learning" />
-      <div className="card lesson-card">
-        <div className="lesson-img">
-          <img src={L.img || '/img/logo-masar.svg'} alt="" />
-          <span className="tag">{L.unitTag}</span>
-        </div>
-        <div className="lesson-body">
-          <h3>{L.unitAr}</h3>
-          <div className="en">{L.unitEn}</div>
-          <div className="sub">{L.lessonAr}</div>
-          <div className="en">{L.lessonEn}</div>
-          <div className="chips">
-            {L.skills.map(s => (
-              <span key={s.ar} className="chip" style={{ color: s.color, background: s.soft }}>{s.ar}</span>
-            ))}
-          </div>
-          <div className="lesson-foot">
-            <Link to={to} className="btn btn-primary" style={{ padding: '10px 24px' }}>تابع الآن</Link>
-            <div className="bar"><i style={{ width: L.pct + '%' }} /></div>
-            <span className="pct">{L.pct}٪</span>
-          </div>
+    <section className="hv-hero">
+      <div className="hv-hero-tx">
+        <span className="hv-tag">درس اليوم{c?.activity?.type_label ? ' · ' + c.activity.type_label : ''}</span>
+        <h2>{c?.lesson?.name || 'ابدأ رحلتك في مسار'}</h2>
+        {c?.unit?.title && <small className="hv-hero-en">{c.unit.title}{c.activity?.title_en ? ' · ' + c.activity.title_en : ''}</small>}
+        <p>{!c ? 'افتح مساري لتختار أول درس.' : pct >= 50 ? 'أنت في منتصف الطريق. أكمل الدرس لتربح النقاط وتقترب من شارتك القادمة.' : pct > 0 ? 'بداية رائعة! تابع خطوة بخطوة.' : 'هيا نبدأ — خطوة صغيرة كل يوم تصنع الفرق.'}</p>
+        {c && (
+          <div className="hv-hero-bar"><i><b style={{ width: pct + '%' }} /></i><span dir="ltr">{pct}%</span></div>
+        )}
+        <div className="hv-hero-btns">
+          <Link to={lessonTo} className="hv-btn-gold" onClick={() => clickSound()}>{pct > 0 ? 'تابع الدرس' : 'ابدأ الدرس'} <small>Resume</small></Link>
+          <Link to="/path" className="hv-btn-line">عرض رحلة اليوم <small>Today's path</small></Link>
         </div>
       </div>
-    </>
+      <div className="hv-hero-ring">
+        <svg width="96" height="96" viewBox="0 0 96 96" aria-hidden="true">
+          <circle cx="48" cy="48" r={R} fill="none" stroke="#14704A" strokeWidth="10" />
+          <circle cx="48" cy="48" r={R} fill="none" stroke="#F2B544" strokeWidth="10" strokeLinecap="round"
+            strokeDasharray={`${(pct / 100) * C} ${C}`} transform="rotate(-90 48 48)" />
+          <text x="48" y="55" textAnchor="middle" fontSize="20" fontWeight="800" fill="#fff">{pct}%</text>
+        </svg>
+        <span>تقدّم الدرس</span>
+      </div>
+    </section>
   );
 }
 
-const TASK_LOOK = [
-  { color: 'var(--teal)', soft: '#e0f4f8', ico: '/img/headphones.png' },
-  { color: 'var(--orange)', soft: 'var(--orange-soft)', ico: '/img/mic.png' },
-  { color: 'var(--pink)', soft: 'var(--pink-soft)', ico: '/img/pencil.png', pink: true },
-];
-/* مواعيد اليوم من التقويم — kind → شكل السطر */
-const KIND_LOOK = {
-  lesson:     { soft: 'var(--blue-soft)',   ico: '/img/book.png' },
-  activity:   { soft: '#e0f4f8',            ico: '/img/target.png' },
-  assignment: { soft: 'var(--orange-soft)', ico: '/img/clipboard.png' },
-  exam:       { soft: 'var(--lav-soft)',    ico: '/img/medal.png' },
-};
-const EV_CHIP = { ongoing: 'جارية', upcoming: 'قادمة', waiting: 'جارية', completed: 'مكتملة', missed: 'مقفلة', open: 'جارية' };
-
-function Tasks() {
-  const tasks = (useHome().home?.today_tasks || []).map((t, i) => ({
-    ...TASK_LOOK[i % 3], ar: t.title, en: t.type_label, d: t.description || (t.remaining_days != null ? `متبقٍ ${t.remaining_days} يوم · ${t.duration_minutes} دقيقة` : ''),
-    done: t.completed_count, of: t.total_count, pct: Math.round(t.progress || 0), cta: t.status === 'not_started' ? 'ابدأ' : 'تابع',
-    to: t.type === 'activity' ? '/activities' : '/assignments',
-  }));
-  /* نفس مصدر «جدول اليوم» في التقويم — دروس/تكاليف/اختبارات اليوم تظهر هنا أيضاً */
-  const { data: C, loading: cLoading } = useApi(() => api.calendar({}), []);
-  const titles = new Set(tasks.map(t => t.ar));
-  const events = (C?.today_schedule || []).filter(e => !titles.has(e.title));
+/* ---------- مهاراتي ---------- */
+const noteOf = (p, has) => (!has ? 'ابدأ لتظهر نتيجتك' : p >= 85 ? 'ممتاز' : p >= 70 ? 'جيد جدًا' : p >= 50 ? 'جيد' : 'يحتاج تطويرًا');
+function Skills() {
+  const list = (useHome().home?.skills || []).map(s => {
+    const key = SKILL_KEY[s.name];
+    const has = s.score !== null && s.score !== undefined;
+    const pct = Math.round(s.score || 0);
+    return { key, name: s.name, en: s.name_en || SKILLS[key]?.en, pct, has, note: noteOf(pct, has) };
+  }).filter(s => s.name);
+  if (!list.length) return null;
+  const weak = [...list].sort((a, b) => a.pct - b.pct)[0];
   return (
-    <>
-      <SecHead ico="/img/clipboard.png" ar="مهام اليوم" en="Today's Tasks" link="التقويم" to="/calendar" />
-      {!tasks.length && !events.length && !cLoading && <Empty t="لا مهام اليوم" e="No tasks today" />}
-      {events.map(e => {
-        const K = KIND_LOOK[e.kind] || KIND_LOOK.activity;
-        const to = calendarRoute(e.open_api);
-        return (
-          <div className="task" key={'ev-' + e.id}>
-            <div className="ico" style={{ background: K.soft }}><img src={K.ico} alt="" /></div>
-            <div className="body">
-              <h4>{e.title}</h4>
-              <div className="en">{e.kind_label || e.type_label || 'موعد اليوم'}</div>
-              <div className="d">{[e.time && '⏰ ' + time12(e.time), e.teacher].filter(Boolean).join(' · ')}</div>
-            </div>
-            <div className="prog" style={{ width: 'auto', textAlign: 'center' }}>
-              <span className={'st-chip ' + (EV_CHIP[e.status] || 'قادمة')} style={e.color ? { color: e.color, background: e.color + '18' } : undefined}>{e.status_label}</span>
-            </div>
-            <div className="act">
-              {to ? <Link to={to}><button className="btn-sm">افتح</button></Link>
-                  : <Link to="/calendar"><button className="btn-sm">التفاصيل</button></Link>}
-            </div>
-          </div>
-        );
-      })}
-      {tasks.map(t => (
-        <div className="task" key={t.ar}>
-          <div className="ico" style={{ background: t.soft }}><img src={t.ico} alt="" /></div>
-          <div className="body">
-            <h4>{t.ar}</h4>
-            <div className="en">{t.en}</div>
-            <div className="d">{t.d}</div>
-          </div>
-          <div className="prog">
-            <div className="lab">{!t.done ? 'لم تبدأ بعد' : `أنجزت ${t.done} من ${t.of}`}</div>
-            <div className="bar thin"><i style={{ width: t.pct + '%', background: t.color }} /></div>
-          </div>
-          <div className="act">
-            <Link to={t.to}><button className={'btn-sm' + (t.pink ? ' pink' : '')}>{t.cta}</button></Link>
-          </div>
-        </div>
-      ))}
-    </>
-  );
-}
-
-const verdictOf = (p) => (p >= 85 ? 'ممتاز' : p >= 70 ? 'جيد جداً' : p >= 55 ? 'جيد' : 'يحتاج تطوير');
-function MySkills() {
-  const skillProgress = (useHome().home?.skills || [])
-    .map(s => ({ skill: SKILL_KEY[s.name], pct: Math.round(s.score || 0), verdict: verdictOf(s.score || 0),
-      spark: (s.history || []).map(x => (typeof x === 'number' ? x : x.score ?? 0)), change: s.change || 0 }))
-    .filter(s => s.skill && SKILLS[s.skill]);
-  if (!skillProgress.length) return null;
-  const weakest = [...skillProgress].sort((a, b) => a.pct - b.pct)[0];
-  const W = SKILLS[weakest.skill];
-  return (
-    <>
-      <SecHead ico="/img/target2.png" ar="مهاراتي الأربع" en="My Four Skills" link="مركز المهارات" to="/skills" />
-      <Link to={'/skills?skill=' + weakest.skill} className="adaptive-strip" style={{ borderColor: W.color, marginBottom: 14 }}>
-        <span className="tagA" style={{ background: W.color }}>🧭 مقترح لك اليوم</span>
-        <div className="why">
-          نشاط {W.ar} — لأنها مهارتك الأقل هذا الأسبوع ({weakest.pct}٪)، تدريب قصير يرفعها. <b style={{ color: W.color }}>ابدأ ←</b>
-        </div>
-      </Link>
-      <div className="home-skills">
-        {skillProgress.map(sp => {
-          const S = SKILLS[sp.skill];
+    <Card title="مهاراتي" en="My Skills" link="مركز المهارات" to="/skills">
+      <div className="hv-suggest">
+        <span className="ic">✨</span>
+        <p><b>مقترح لك:</b> نشاط في {weak.name} — أقل مهاراتك هذا الأسبوع. تدريب قصير يرفعها.</p>
+        <Link to={'/skills' + (weak.key ? '?skill=' + weak.key : '')} className="hv-btn-dark" onClick={() => clickSound()}>ابدأ الآن</Link>
+      </div>
+      <div className="hv-skills">
+        {list.map(s => {
+          const good = s.pct >= 70;
           return (
-            <Link to={'/skills?skill=' + sp.skill} className="home-skill" key={sp.skill} style={{ '--sc': S.color }}>
-              <div className="hs-side">
-                <div className="hs-head">
-                  <img src={S.ico} alt="" />
-                  <div>
-                    <div className="t">{S.ar}</div>
-                    <div className="e">{S.en}</div>
-                  </div>
-                </div>
-                <Ring pct={sp.pct} size={96} stroke={10} color={S.color} track="var(--line2)">
-                  <div style={{ color: S.color, fontWeight: 900, fontSize: 19, lineHeight: 1.1 }}>
-                    {sp.pct}%<div style={{ fontSize: 9.5, fontWeight: 700, color: 'var(--mute)' }}>{sp.verdict}</div>
-                  </div>
-                </Ring>
-                <span className="go">تدرّب ←</span>
-              </div>
-              <div className="hs-chart">
-                {(() => { const delta = sp.change; return (
-                  <div className="hs-trend">
-                    <span className="lbl">تفاعلك اليومي · آخر شهر</span>
-                    <span className={'delta ' + (delta >= 0 ? 'up' : 'down')}>{delta >= 0 ? '▲' : '▼'} {Math.abs(delta)} نقطة</span>
-                  </div>
-                ); })()}
-                <Sparkline data={sp.spark.length > 1 ? sp.spark : [sp.pct, sp.pct]} color={S.color} id={sp.skill} variant={SPARK_VARIANT[sp.skill] || 'wave'} />
-                              </div>
+            <Link key={s.name} to={'/skills' + (s.key ? '?skill=' + s.key : '')} className="hv-skill">
+              <div className="row"><span className="n">{s.name}{s.en && <small>{s.en}</small>}</span><span className={'b ' + (good ? 'ok' : 'low')} dir="ltr">{s.pct}%</span></div>
+              <i className="hv-bar"><b className={good ? 'ok' : 'low'} style={{ width: Math.max(s.pct, 2) + '%' }} /></i>
+              <span className="note">{s.note}</span>
             </Link>
           );
         })}
       </div>
-    </>
+    </Card>
   );
 }
 
-const GAME_IMG = { memory_match: '/img/scene-cards.png', word_builder: '/img/needs-words.png', drag_drop: '/img/scene-market.png', puzzle: '/img/scene-story.png', speed_quiz: '/img/scene-discover.png', custom: '/img/scene-garden.png' };
+/* ---------- مفردات اليوم ---------- */
+function Words() {
+  const words = useHome().home?.vocabulary || [];
+  return (
+    <Card title="مفردات اليوم" en="Today's Words" link="عرض الكل" to="/activities">
+      {!words.length ? <Empty t="لا مفردات اليوم" e="No words today" /> : (
+        <div className="hv-words">
+          {words.map(w => (
+            <button type="button" key={w.id || w.word} className="hv-word" disabled={!w.audio} onClick={() => playClip(w.audio)} aria-label={'استمع إلى ' + w.word}>
+              <span className="tx"><b>{w.word}</b>{w.word_en && <small dir="ltr">{w.word_en}</small>}</span>
+              {w.audio && <span className="sp"><Speaker /></span>}
+            </button>
+          ))}
+        </div>
+      )}
+    </Card>
+  );
+}
+
+/* ---------- عبارات مفيدة ---------- */
+function Phrases() {
+  const list = (useHome().home?.useful_phrases || []).map(p => ({ ar: p.phrase ?? p.text ?? p.ar, en: p.phrase_en ?? p.text_en ?? p.en, audio: p.audio }));
+  return (
+    <Card title="عبارات مفيدة" en="Useful Phrases">
+      {!list.length ? <Empty t="لا عبارات بعد" e="No phrases yet" /> : (
+        <div className="hv-phrases">
+          {list.map(p => (
+            <div className="hv-phrase" key={p.ar}>
+              <button type="button" className="sp" disabled={!p.audio} onClick={() => playClip(p.audio)} aria-label={'استمع: ' + p.ar}><Speaker /></button>
+              <div className="tx"><b>{p.ar}</b>{p.en && <small dir="ltr">{p.en}</small>}</div>
+            </div>
+          ))}
+        </div>
+      )}
+      <div className="hv-tip"><b>نصيحة لغوية:</b> استخدم «من فضلك» و«شكرًا» في طلباتك — الكلمات المهذبة تفتح القلوب. <small dir="ltr">Polite words open hearts.</small></div>
+    </Card>
+  );
+}
+
+/* ---------- الألعاب ---------- */
+const GAME_ICON = { memory_match: '🃏', word_builder: '🧱', drag_drop: '🖐️', puzzle: '🧩', speed_quiz: '⚡', scenes: '🎬', custom: '🎬', word_search: '🔎', story_order: '📖' };
+const GAME_TINT = [['#E3F1EA', '#0E7A4F'], ['#E6ECF8', '#2F5DAA'], ['#FDF3E1', '#A35F0A'], ['#EFE8F6', '#6B3FA0']];
 function Games() {
   const games = (useHome().home?.games || []).slice(0, 4);
   if (!games.length) return null;
   return (
-    <>
-      <SecHead ico="/img/puzzle.png" ar="الألعاب التعليمية" en="Educational Games" link="كل الألعاب" to="/challenges" />
-      <div className="games-grid">
-        {games.map(g => (
-          <Link to={'/play?game=' + g.id} className="game-card" key={g.id}>
-            <img className="bg" loading="lazy" decoding="async" src={photoOnly(g.image) || GAME_IMG[g.game_type] || '/img/scene-cards.png'} alt="" />
-            <div className="overlay">
-              <div className="t">{g.title}</div>
-              <div className="e">{g.game_type_label}</div>
-            </div>
-            <span className="play-btn">▶</span>
-            {g.rating != null && <span className="rate">★ {g.rating}</span>}
-          </Link>
-        ))}
+    <section>
+      <div className="hv-head hv-head-out">
+        <div><h2>الألعاب التعليمية</h2><small>Educational Games</small></div>
+        <Link to="/challenges" className="hv-link">كل الألعاب</Link>
       </div>
-    </>
+      <div className="hv-games">
+        {games.map((g, i) => {
+          const [bg, fg] = GAME_TINT[i % GAME_TINT.length];
+          const img = photoOnly(g.image);
+          return (
+            <Link to={'/play?game=' + g.id} key={g.id} className="hv-game" onClick={() => clickSound()}>
+              <span className="art" style={{ background: bg, color: fg }}>
+                {img ? <img src={img} alt="" loading="lazy" /> : <b className="emo">{GAME_ICON[g.game_type] || '🧩'}</b>}
+              </span>
+              <b className="t">{g.title}</b>
+              <small>{g.game_type_label}{g.title_en ? ' · ' + g.title_en : ''}</small>
+            </Link>
+          );
+        })}
+      </div>
+    </section>
   );
 }
 
-/* ملخص رحلتك — ودجت العميل: مستوى + XP + شارات + مدة، بجانب الرئيسية */
-function JourneySummary() {
-  const j = useHome().home?.journey_summary || {};
-  const mins = j.total_study_minutes || 0;
+/* ---------- العمود الجانبي ---------- */
+const DAYS = ['س', 'ح', 'ن', 'ث', 'ر', 'خ', 'ج'];
+function Challenge() {
+  const ch = useHome().home?.daily_challenge;
+  if (!ch) return null;
+  const dots = ch.target > 0 && ch.target <= 7;
+  return (
+    <Card title={ch.title || 'تحدي الأسبوع'} en={ch.title_en || 'Weekly Challenge'} className="hv-ch" extra={<span className="hv-count" dir="ltr">{ch.current} / {ch.target}</span>}>
+      <p className="hv-muted">{ch.goal}{ch.reward_points ? ` — واربح ${ch.reward_points} نقطة.` : ''}</p>
+      {dots ? (
+        <div className="hv-dots">
+          {Array.from({ length: ch.target }, (_, i) => <span key={i} className={i < ch.current ? 'on' : ''}><i />{DAYS[i % 7]}</span>)}
+        </div>
+      ) : <i className="hv-bar"><b className="gold" style={{ width: Math.round(ch.progress_percentage || 0) + '%' }} /></i>}
+      <Link to="/challenges" className="hv-btn-soft">{ch.status === 'completed' ? `🎉 أكملته (+${ch.reward_points})` : ch.status === 'in_progress' ? 'تابع التحدي' : 'ابدأ التحدي'}</Link>
+    </Card>
+  );
+}
+
+function TodayTasks() {
+  const tasks = useHome().home?.today_tasks || [];
+  const { data: C, loading } = useApi(() => api.calendar({}), []);
+  const titles = new Set(tasks.map(t => t.title));
+  const events = (C?.today_schedule || []).filter(e => !titles.has(e.title));
   const rows = [
-    { ic: '🎓', ar: 'مستواك',       en: 'Your Level',        v: j.level?.code || '—' },
-    { ic: '⭐', ar: 'نقاط الخبرة',  en: 'Experience Points', v: `${j.xp ?? 0} / ${j.xp_target ?? 0} XP`, bar: j.xp_target ? Math.round((j.xp / j.xp_target) * 100) : 0 },
-    { ic: '🏅', ar: 'الشارات',      en: 'Badges Earned',     v: String(j.badges_count ?? 0) },
-    { ic: '⏱', ar: 'المدة الكلية', en: 'Total Study Time',  v: `${Math.floor(mins / 60)}h ${mins % 60}m` },
+    ...events.map(e => ({ k: 'e' + e.id, t: e.title, s: e.kind_label || e.type_label || 'موعد اليوم', to: calendarRoute(e.open_api) || '/calendar' })),
+    ...tasks.map(t => ({ k: 't' + (t.id || t.title), t: t.title, s: t.type_label, to: t.type === 'activity' ? '/activities' : '/assignments' })),
   ];
   return (
-    <div className="side-card journey-sum">
-      <div className="badges-head">
-        <div>
-          <h3>ملخص رحلتك</h3>
-          <div className="en">Your Journey Summary</div>
-        </div>
-      </div>
-      <div style={{ marginTop: 6 }}>
-        {rows.map(r => (
-          <div className="js-row" key={r.ar}>
-            <span className="ic">{r.ic}</span>
-            <div className="body">
-              <div className="t">{r.ar}</div>
-              <div className="e">{r.en}</div>
-              {r.bar !== undefined && <div className="bar thin" style={{ marginTop: 6 }}><i style={{ width: r.bar + '%', background: 'var(--purple)' }} /></div>}
-            </div>
-            <span className="v">{r.v}</span>
+    <Card title="مهام اليوم" en="Today's Tasks">
+      {!rows.length ? (
+        !loading && (
+          <div className="hv-empty">
+            <span className="ok">✓</span>
+            <b>لا مهام اليوم</b>
+            <p className="hv-muted">استغل وقتك في لعبة أو مراجعة المفردات.</p>
+            <Link to="/calendar" className="hv-link">فتح التقويم</Link>
           </div>
-        ))}
-      </div>
-      <Link to="/reports" className="js-more">عرض التفاصيل · View Details ←</Link>
-    </div>
+        )
+      ) : (
+        <div className="hv-tasks">
+          {rows.map(r => (
+            <Link key={r.k} to={r.to} className="hv-task"><span className="d" /><div><b>{r.t}</b>{r.s && <small>{r.s}</small>}</div><span className="go">←</span></Link>
+          ))}
+        </div>
+      )}
+    </Card>
   );
 }
 
-function SideColumn() {
-  const h = useHome().home || {};
-  const ch = h.daily_challenge;
-  const note = h.teacher_note;
-  const badges = (h.recent_badges || []).map(b => ({ ar: b.name ?? b.title, en: b.name_en ?? b.title_en ?? '', icon: b.icon, img: b.image }));
+function Accuracy() {
+  const { data } = useApi(() => api.reports({ tab: 'overview' }).catch(() => null), []);
+  const A = data?.sidebar?.accuracy;
+  const ok = A?.correct_percentage;
+  if (ok === null || ok === undefined) return null;
+  const R = 36, C = 2 * Math.PI * R, n = A.answers_count || 0;
+  const right = Math.round((ok / 100) * n);
   return (
-    <div className="col">
-      <JourneySummary />
-      <MyPlanCard side />
-      {ch && <div className="side-card challenge">
-        <div className="head">
-          <img src="/img/target.png" alt="" />
-          <div>
-            <h3>تحدي اليوم</h3>
-            <div className="en">Today's Challenge</div>
-          </div>
-        </div>
-        <div className="goal">
-          {ch.icon} {ch.title} — {ch.goal}
-          <span className="en" style={{ fontSize: 11, opacity: 0.85 }}>{ch.goal_en}{ch.accuracy_percentage != null ? ` · دقتك ${ch.accuracy_percentage}٪` : ''}</span>
-        </div>
-        <div className="cnt" style={{ direction: 'ltr' }}>{ch.current} / {ch.target}</div>
-        <div className="bar"><i style={{ width: Math.round(ch.progress_percentage ?? 0) + '%' }} /></div>
-        <Link to="/challenges" className="btn">{ch.status === 'completed' ? `🎉 أكملته (+${ch.reward_points})` : ch.status === 'in_progress' ? 'تابع التحدي' : 'ابدأ التحدي'}</Link>
-      </div>}
-
-      {note && <div className="side-card note-card">
-        <div className="note-head">
-          <img src="/img/teacher.png" alt="" />
-          <div>
-            <h3>ملاحظة معلمتك</h3>
-            <div className="en">Teacher's Note</div>
-          </div>
-        </div>
-        <div className="note-body">
-          {note.text ?? note.note ?? note.content ?? note}
-        </div>
-        <div className="note-sign">{note.teacher_name ?? note.teacher?.name}</div>
-      </div>}
-
-      {/* ابق على اطلاع — ودجت العميل: البومة تدعو لمتابعة الإشعارات */}
-      <Link to="/notifications" className="side-card stay-informed">
-        <span className="spark s1">✦</span>
-        <span className="spark s2">🔔</span>
-        <span className="spark s3">✧</span>
-        <img src="/img/owl.png" alt="" className="owl" />
-        <div className="t">ابقَ على اطلاع دائم!</div>
-        <div className="d">لا تفوّت أي تحديث مهم.</div>
-        <div className="e">Stay informed!<br />Don't miss any important updates.</div>
-      </Link>
-
-      <Pronunciation />
-      <AccuracyDonut />
-
-      <div className="side-card">
-        <div className="badges-head">
-          <div>
-            <h3>شاراتك الأخيرة</h3>
-            <div className="en">Recent Badges</div>
-          </div>
-          <Link to="/badges"><button className="btn-sm">عرض الكل</button></Link>
-        </div>
-        {!badges.length && <Empty t="لا شارات بعد" e="No badges yet" />}
-        <div className="badges-grid">
-          {badges.map(b => (
-            <div className="badge-item" key={b.ar}>
-              {b.img ? <img loading="lazy" decoding="async" src={b.img} alt="" /> : <span style={{ fontSize: 40, lineHeight: 1.3, display: 'block' }}>{b.icon || '🏅'}</span>}
-              <div className="t">{b.ar}</div>
-              <div className="e">{b.en}</div>
-            </div>
-          ))}
+    <Card title="دقّتك في الإجابات" en="Answer Accuracy">
+      <div className="hv-acc">
+        <svg width="96" height="96" viewBox="0 0 96 96" aria-hidden="true">
+          <circle cx="48" cy="48" r={R} fill="none" stroke="#F6E3DA" strokeWidth="10" />
+          <circle cx="48" cy="48" r={R} fill="none" stroke="#0E7A4F" strokeWidth="10" strokeLinecap="round" strokeDasharray={`${(ok / 100) * C} ${C}`} transform="rotate(-90 48 48)" />
+          <text x="48" y="55" textAnchor="middle" fontSize="20" fontWeight="800" fill="#16241D">{Math.round(ok)}%</text>
+        </svg>
+        <div>
+          {n > 0 && <p><b className="g">{right}</b> إجابة صحيحة</p>}
+          {n > 0 && <p><b className="r">{n - right}</b> إجابات خاطئة</p>}
+          <Link to="/reports" className="hv-link">التقرير المفصل</Link>
         </div>
       </div>
-    </div>
+    </Card>
+  );
+}
+
+function Pronounce() {
+  const w = (useHome().home?.vocabulary || []).find(v => v.audio);
+  if (!w) return null;
+  return (
+    <Card title="دعم النطق" en="Pronunciation" className="hv-pron">
+      <div className="hv-pron-box">
+        <div><b>{w.word}</b>{w.word_en && <small dir="ltr">{w.word_en}</small>}</div>
+        <button type="button" onClick={() => playClip(w.audio)} aria-label="استمع للنطق"><Speaker /></button>
+      </div>
+      <p className="hv-muted">استمع ثم ردّدها بصوت واضح.</p>
+    </Card>
+  );
+}
+
+function Badges() {
+  const list = (useHome().home?.recent_badges || []).slice(0, 3);
+  const empty = Math.max(0, 3 - list.length);
+  return (
+    <Card title="شاراتي" en="My Badges" link="عرض الكل" to="/badges">
+      <div className="hv-badges">
+        {list.map(b => (
+          <div key={b.id || b.name} className="on">
+            <span>{b.image ? <img src={b.image} alt="" /> : (b.icon || '🏅')}</span>
+            <small>{b.name ?? b.title}</small>
+          </div>
+        ))}
+        {Array.from({ length: empty }, (_, i) => <div key={'e' + i}><span /><small>قريبًا</small></div>)}
+      </div>
+    </Card>
+  );
+}
+
+function Journey() {
+  const j = useHome().home?.journey_summary || {};
+  const st = useHome().home?.stats || {};
+  const m = j.total_study_minutes || 0;
+  return (
+    <section className="hv-journey">
+      <h2>ملخص رحلتك <small>Journey Summary</small></h2>
+      <div className="g">
+        <div><small>المستوى</small><b>{j.level?.code || '—'}</b></div>
+        <div><small>مدة التعلم</small><b>{Math.floor(m / 60)}س {m % 60}د</b></div>
+        <div><small>الشارات</small><b>{j.badges_count ?? 0}</b></div>
+        <div><small>النقاط</small><b>{(st.points ?? 0).toLocaleString('en')}</b></div>
+      </div>
+      <Link to="/reports" className="hv-link light">عرض التفاصيل ←</Link>
+    </section>
+  );
+}
+
+function TeacherNote() {
+  const note = useHome().home?.teacher_note;
+  if (!note) return null;
+  return (
+    <Card title="ملاحظة معلمتك" en="Teacher's Note">
+      <p className="hv-note">{note.text ?? note.note ?? note.content ?? note}</p>
+      {(note.teacher_name ?? note.teacher?.name) && <small className="hv-muted">— {note.teacher_name ?? note.teacher?.name}</small>}
+    </Card>
   );
 }
 
 export default function Home() {
   return (
-    <div className="page">
-      <StatsBar />
-      <Hero />
-      <div className="container">
-        <div className="grid-main">
-          <div className="col">
-            <ContinueLearning />
-            <MySkills />
-            <Tasks />
-            <DailyVocab />
-            <UsefulPhrases />
+    <div className="page hv-page">
+      <main className="hv-main">
+        <Welcome />
+        <div className="hv-grid">
+          <div className="hv-col-main">
+            <TodayLesson />
+            <Skills />
+            <Words />
+            <Phrases />
             <Games />
           </div>
-          <SideColumn />
+          <aside className="hv-col-side">
+            <Challenge />
+            <MyPlanCard side />
+            <TodayTasks />
+            <TeacherNote />
+            <Accuracy />
+            <Pronounce />
+            <Badges />
+            <Journey />
+          </aside>
         </div>
-      </div>
-      <FooterStrip
-        ar="استمر في التعلّم، فكل إنجاز اليوم يصنع مستقبلك المشرق"
-        en="Keep learning — every achievement today builds your bright future!"
-      />
+      </main>
     </div>
   );
 }
-
