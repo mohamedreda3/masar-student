@@ -39,6 +39,7 @@ function FocusBar({ P }) {
 const TYPE_ICON = { flashcard: '🃏', game: '🎮', pronunciation: '🎤', exercise: '✏️', quiz: '📝', story: '📖', video: '🎬' };
 const TYPE_TINT = { flashcard: '#fde68a', game: '#ddd6fe', pronunciation: '#fbcfe8', exercise: '#bfdbfe', quiz: '#bbf7d0' };
 function JourneyRoad({ P }) {
+  const [allStops, setAllStops] = useState(false);
   const [themeKey, setThemeKey] = useState(() => { try { return localStorage.getItem(THEME_KEY) || 'desert'; } catch { return 'desert'; } });
   const theme = MAP_THEMES.find(t => t.key === themeKey) || MAP_THEMES[0];
   const pickTheme = (k) => { clickSound(); setThemeKey(k); try { localStorage.setItem(THEME_KEY, k); } catch { /* private mode */ } };
@@ -48,8 +49,8 @@ function JourneyRoad({ P }) {
   });
   if (!steps.length) return null;
   const done = steps.filter(s => s.status === 'done').length;
+  const showAll = allStops;
   const here = steps.findIndex(s => s.status !== 'done' && !s.locked);   // الطالب يقف عند أول محطة لم تكتمل
-  const W = Math.max(steps.length * 132 + 150, 760);
   return (
     <div className={'card map-card lp-map-card map-theme-' + theme.key + (P.unit?.map_background ? ' has-bg' : '')} style={P.unit?.map_background ? { '--map-bg': `url("${P.unit?.map_background}")` } : undefined}>
       {!P.unit?.map_background && <div className="map-themes" role="radiogroup" aria-label="شكل الخريطة">
@@ -60,36 +61,42 @@ function JourneyRoad({ P }) {
         ))}
       </div>}
       {!P.unit?.map_background && theme.deco.map((d, i) => <span key={i} className={'map-deco d' + i} aria-hidden="true">{d}</span>)}
-      <div className="sec-title" style={{ justifyContent: 'flex-start' }}><span>🎮 أنشطة وألعاب إضافية</span><em className="lp-extra-tag">إثرائي</em></div>
-      <div className="sec-en">Extra activities — بعد إنهاء خطوات الدرس الأساسية، العب وتدرّب أكثر</div>
-      <div className="map-note">
-        أنجزت {done} محطة من {steps.length}
-        <div className="bar thin"><i style={{ width: Math.round((done / steps.length) * 100) + '%' }} /></div>
-      </div>
-      <div className="lp-map-scroll">
-        <div className="map-track" style={{ minWidth: W }}>
-          <svg className="map-svg" viewBox="0 0 1200 150" preserveAspectRatio="none" aria-hidden="true">
-            <path className="map-wave-base" d="M1155 45 C 1080 45, 1010 95, 935 95 S 790 45, 715 45 S 570 95, 495 95 S 350 45, 275 45 S 130 95, 55 95" />
-          </svg>
-          {steps.map((s, i) => {
-            const body = (
-              <>
-                <div className="pin lp-pin" style={{ background: TYPE_TINT[s.type] || '#e0f2fe' }}>{TYPE_ICON[s.type] || '⭐'}</div>
-                <span className="mark">{s.status === 'done' ? '✓' : s.locked ? '🔒' : s.n}</span>
-                {i === here && theme.key !== 'classic' && <span className="map-walker" aria-hidden="true">🧒</span>}
-                <div className="t">{s.ar}</div>
-                <div className="e">{s.en}</div>
-              </>
-            );
-            const st = { marginTop: i % 2 ? 46 : 0 };
-            const cls = 'station ' + (s.status === 'done' ? 'done' : i === here ? 'current' : s.locked ? 'locked' : 'open');
-            return s.locked
-              ? <div key={s.n} className={cls} style={st} title="يُفتح بعد الخطوة السابقة">{body}</div>
-              : <Link key={s.n} to={s.to} className="station-link" onClick={() => clickSound()}><div className={cls} style={st}>{body}</div></Link>;
-          })}
-          {theme.key !== 'classic' && <div className="station map-goal" aria-label="نهاية الدرس"><div className="pin">{theme.goal}</div><div className="t">نهاية الدرس</div></div>}
+      <div className="jr-head">
+        <div className="jr-title">
+          <b>🎮 أنشطة وألعاب إضافية <em className="lp-extra-tag">إثرائي</em></b>
+          <small>بعد إنهاء خطوات الدرس الأساسية، العب وتدرّب أكثر <span dir="ltr">· Extra activities</span></small>
+        </div>
+        <div className="jr-progress">
+          <div className="jr-ring" style={{ '--p': Math.round((done / steps.length) * 100) }}><span dir="ltr">{done}<small>/{steps.length}</small></span></div>
+          <div className="jr-ptx"><b>{done === steps.length ? 'أنجزت كل المحطات 🎉' : `أنجزت ${done} من ${steps.length}`}</b><small>محطات الدرس</small></div>
+          {here >= 0 && <Link to={steps[here].to} className="btn jr-go" onClick={() => clickSound()}>{done ? 'تابع من حيث توقفت' : 'ابدأ أول محطة'} ←</Link>}
         </div>
       </div>
+      <div className="jr-bar" aria-hidden="true">
+        {steps.map((s, i) => <i key={s.n} className={s.status === 'done' ? 'done' : i === here ? 'cur' : ''} />)}
+      </div>
+      <ol className={'jr-grid' + (showAll ? ' all' : '')}>
+        {steps.map((s, i) => {
+          const state = s.status === 'done' ? 'done' : i === here ? 'current' : s.locked ? 'locked' : 'open';
+          const chip = { done: '✓ مكتملة', current: 'أنت هنا', locked: '🔒 مقفلة', open: 'ابدأ' }[state];
+          const body = (
+            <>
+              <span className="jr-n">{s.status === 'done' ? '✓' : s.n}</span>
+              <span className="jr-ic" style={{ background: TYPE_TINT[s.type] || '#e0f2fe' }}>{TYPE_ICON[s.type] || '⭐'}</span>
+              <span className="jr-tx"><b title={s.ar}>{s.ar}</b><small><span className="jr-chip">{chip}</span>{s.en}</small></span>
+            </>
+          );
+          return (
+            <li key={s.n} className={'jr-stop ' + state + (i >= 6 && i !== here ? ' more' : '')}>
+              {s.locked
+                ? <div className="jr-card" title="يُفتح بعد الخطوة السابقة">{body}</div>
+                : <Link to={s.to} className="jr-card" onClick={() => clickSound()}>{body}</Link>}
+            </li>
+          );
+        })}
+        {theme.key !== 'classic' && <li className="jr-stop goal"><div className="jr-card"><span className="jr-ic">{theme.goal}</span><span className="jr-tx"><b>نهاية الدرس</b><small>Finish</small></span></div></li>}
+      </ol>
+      {steps.length > 6 && <button type="button" className="jr-more" onClick={() => setAllStops(v => !v)}>{showAll ? 'عرض أقل ▲' : `عرض كل المحطات (${steps.length}) ▼`}</button>}
     </div>
   );
 }
