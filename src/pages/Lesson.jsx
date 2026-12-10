@@ -36,7 +36,7 @@ function FocusBar({ P }) {
 }
 
 /* محطات الدرس — خريطة مغامرة بنفس ثيمات صفحة المسار (الصحراء / الكنز / المدينة) */
-const TYPE_ICON = { flashcard: '🃏', game: '🎮', pronunciation: '🎤', exercise: '✏️', quiz: '📝', story: '📖', video: '🎬' };
+const TYPE_ICON = { flashcard: '🃏', game: '🧩', pronunciation: '🎤', exercise: '✏️', quiz: '📝', story: '📖', video: '🎬' };
 const TYPE_TINT = { flashcard: '#fde68a', game: '#ddd6fe', pronunciation: '#fbcfe8', exercise: '#bfdbfe', quiz: '#bbf7d0' };
 function JourneyRoad({ P }) {
   const [allStops, setAllStops] = useState(false);
@@ -63,7 +63,7 @@ function JourneyRoad({ P }) {
       {!P.unit?.map_background && theme.deco.map((d, i) => <span key={i} className={'map-deco d' + i} aria-hidden="true">{d}</span>)}
       <div className="jr-head">
         <div className="jr-title">
-          <b>🎮 أنشطة وألعاب إضافية <em className="lp-extra-tag">إثرائي</em></b>
+          <b>🧩 أنشطة وألعاب إضافية <em className="lp-extra-tag">إثرائي</em></b>
           <small>بعد إنهاء خطوات الدرس الأساسية، العب وتدرّب أكثر <span dir="ltr">· Extra activities</span></small>
         </div>
         <div className="jr-progress">
@@ -146,7 +146,7 @@ function LessonHero({ P }) {
         <div className="lp-hero-chips">
           {P.videos?.length > 0 && <span>🎬 {P.videos.length} فيديو</span>}
           {P.task?.questions?.length > 0 && <span>✍️ {P.task.questions.length} سؤال</span>}
-          {steps.length > 0 && <span>🎮 {steps.length} أنشطة إضافية</span>}
+          {steps.length > 0 && <span>🧩 {steps.length} أنشطة إضافية</span>}
           {P.stories?.length > 0 && <span>📚 {P.stories.length} قصة</span>}
         </div>
         <div className="lp-hero-ctas">
@@ -155,7 +155,7 @@ function LessonHero({ P }) {
           </button>
           {nextAct && (
             <button className="lp-cta ghost" onClick={() => { clickSound(); nav(activityLink(P.lesson.id, nextAct.activity_id)); }}>
-              🎮 نشاط إضافي: {nextAct.title || nextAct.type_label}
+              🧩 نشاط إضافي: {nextAct.title || nextAct.type_label}
             </button>
           )}
         </div>
