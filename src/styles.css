@@ -4667,3 +4667,19 @@ a.jr-card:hover { transform:translateY(-2px); box-shadow:0 8px 20px rgba(15,58,1
 /* بناء الكلمات: البلاطة المأخوذة تختفي من الرف (حركة الدخول gIn بـ fill:both كانت تُبقيها ظاهرة) */
 .wb-tile.used { animation: none; opacity: 0; transform: scale(.6); visibility: hidden; pointer-events: none; transition: opacity .2s, transform .2s, visibility 0s .2s; }
 .wb-tile.ghost { animation: none; }
+
+/* ===== تحسين عام: ملخص سريع في الشريط العلوي + إصلاح تمدد «مساري» ===== */
+.station-detail .body { min-width: 0; }
+.top-mini { display:flex; align-items:center; gap:6px; }
+.top-mini .tm { position:relative; display:flex; align-items:center; gap:5px; padding:6px 10px; border-radius:99px; background:rgba(255,255,255,.14); color:#fff; text-decoration:none; font-size:13px; transition:background .15s; }
+.top-mini .tm:hover { background:rgba(255,255,255,.26); }
+.top-mini .tm b { font-weight:900; }
+.top-mini .tm-dot { position:absolute; top:4px; inset-inline-end:5px; width:7px; height:7px; border-radius:50%; background:#ef4444; box-shadow:0 0 0 2px #16a34a; }
+@media (max-width: 1280px) { .top-mini { display:none; } }
+.unit-lessons { grid-template-columns: repeat(3, minmax(0, 1fr)); } .lesson-mini { min-width: 0; }
+
+/* عناوين الأقسام: الإنجليزية تحت العربية بدل الطرف المقابل */
+.sec-head { align-items: center; margin: 44px 0 18px; }
+.sec-head .sec-tx { display:flex; flex-direction:column; line-height:1.25; }
+.sec-head .sec-tx .sec-en { font-size:11.5px; font-weight:600; color:var(--mute); margin-top:2px; }
+.sec-head .sec-title .ico { width:34px; height:34px; padding:5px; border-radius:11px; background:#f1f5ff; }

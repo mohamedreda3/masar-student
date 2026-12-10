@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import { nav } from './data.js';
 import { useHome } from './api/useApi.js';
 import { logout } from './api/client.js';
@@ -15,7 +15,10 @@ export function Logo({ h = 60 }) {
 
 export function TopBar() {
   const [open, setOpen] = useState(false);
-  const me = useHome().home?.student;
+  const H = useHome().home;
+  const me = H?.student;
+  const st = H?.stats || {};
+  const { pathname } = useLocation();
   return (
     <header className="topbar">
       <div className="container topbar-in">
@@ -32,6 +35,12 @@ export function TopBar() {
           ))}
         </nav>
         <div className="top-user">
+          {/* ملخص سريع ظاهر في كل الصفحات (الشريط الكامل في الرئيسية فقط) */}
+          {pathname !== '/' && <div className="top-mini">
+            <Link to="/notifications" title="التنبيهات" className="tm"><span>🔔</span><b>{st.notifications_count ?? 0}</b>{(st.notifications_count ?? 0) > 0 && <i className="tm-dot" />}</Link>
+            <Link to="/challenges" title="أيام متتالية" className="tm"><span>🔥</span><b>{st.streak_days ?? 0}</b></Link>
+            <Link to="/badges" title="النقاط" className="tm"><span>⭐</span><b>{(st.points ?? 0).toLocaleString('en')}</b></Link>
+          </div>}
           <button className="top-exit" title="تسجيل الخروج" onClick={logout}>⎋</button>
           <div className="top-name">
             <div className="ar">{me?.name}</div>
@@ -48,7 +57,9 @@ export function TopBar() {
 }
 
 export function StatsBar() {
+  const { pathname } = useLocation();
   const h = useHome().home;
+  if (pathname !== '/') return null; // الشريط الكامل في الرئيسية فقط — باقي الصفحات: الملخص في الشريط العلوي
   const st = h?.stats || {};
   const first = h?.student?.name?.split(' ')[0] || '';
   const lvl = st.current_level?.name ?? st.current_level ?? '—';
@@ -145,13 +156,12 @@ export function SecHead({ ico, ar, en, link, to, onLink }) {
     <div className="sec-head">
       <div className="sec-title">
         {ico && <img className="ico" src={ico} alt="" />}
-        <span>{ar}</span>
+        <span className="sec-tx"><span>{ar}</span>{en && <small className="sec-en">{en}</small>}</span>
       </div>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 14 }}>
         {link && to && <Link className="link" to={to}>{link}</Link>}
         {link && !to && onLink && <a className="link" href="#!" onClick={(e) => { e.preventDefault(); onLink(); }}>{link}</a>}
         {link && !to && !onLink && <a className="link" href="#!">{link}</a>}
-        <span className="sec-en">{en}</span>
       </div>
     </div>
   );
