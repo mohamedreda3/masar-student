@@ -32,6 +32,8 @@ export function applyPrefs(p = {}, { save = true } = {}) {
   }
   const lang = typeof p.language === 'string' ? p.language : p.language?.key;
   if (lang) html.classList.toggle('ar-only', lang === 'ar');   // «عربي فقط» → إخفاء الترجمة الإنجليزية الصغيرة
+  // المعلم أخفى الترجمة الإنجليزية لطلاب فصله (إعدادات المعلم) — لا يُحفظ محلياً، يأتي من الخادم كل مرة
+  if (typeof p.hide_english === 'boolean') html.classList.toggle('teacher-ar-only', p.hide_english);
   if (save) {
     const cur = readPrefs();
     const next = {

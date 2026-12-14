@@ -1,0 +1,31 @@
+/* «معاينة كطالب | Student preview» (#72) — شريط المعاينة + وضع شاشة الصف */
+.preview-banner {
+  position: sticky; top: 0; z-index: 1000;
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 8px 16px;
+  background: #fff4d6; color: #5a4300;
+  border-bottom: 2px solid #f0b400;
+  font-size: 14px; line-height: 1.3;
+}
+.preview-banner small { display: block; font-size: 11px; opacity: .8; font-weight: 500; }
+.preview-banner .pv-ico { font-size: 20px; }
+.preview-banner .pv-txt { flex: 1 1 220px; }
+.preview-banner .pv-class { display: flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 700; }
+.preview-banner .pv-class input { width: 18px; height: 18px; }
+.preview-banner .pv-exit {
+  border: 0; border-radius: 10px; padding: 6px 14px; cursor: pointer;
+  background: #5a4300; color: #fff; font: inherit; font-weight: 700;
+}
+@media (max-width: 560px) {
+  .preview-banner { padding: 6px 10px; gap: 8px; font-size: 13px; }
+}
+
+/* شاشة الصف (بروجكتور): خط أكبر، وإخفاء الإحصاءات الشخصية والتنبيهات */
+html.classroom-mode { font-size: 120%; }
+html.classroom-mode body { font-size: 1.2rem; }
+html.classroom-mode .top-mini,
+html.classroom-mode .top-name,
+html.classroom-mode .avatar,
+html.classroom-mode .tm-dot,
+html.classroom-mode .toast { display: none !important; }
+html.classroom-mode .preview-banner { font-size: 16px; }

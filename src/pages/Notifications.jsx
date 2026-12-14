@@ -5,8 +5,8 @@ import api from '../api/client.js';
 import { useApi, useHome } from '../api/useApi.js';
 
 /* نوع إشعار الباك اند → تبويب التصميم */
-const TYPE_TAB = { teacher_feedback: 'معلم', teacher_message: 'معلم', support_reply: 'نظام', badge_earned: 'إنجاز', badge_awarded: 'إنجاز', challenge_completed: 'إنجاز', assignment_graded: 'واجبات', level_up: 'إنجاز', badge: 'إنجاز', achievement: 'إنجاز', reward: 'إنجاز', assignment: 'واجبات', task: 'واجبات', exam: 'واجبات', teacher: 'معلم', feedback: 'معلم', note: 'معلم' };
-const TYPE_ICO = { 'إنجاز': '/img/medal.png', 'واجبات': '/img/clipboard.png', 'معلم': '/img/teacher.png', 'نظام': '/img/bell.png' };
+const TYPE_TAB = { teacher_feedback: 'معلم', teacher_message: 'معلم', support_reply: 'نظام', badge_earned: 'إنجاز', badge_awarded: 'إنجاز', challenge_completed: 'إنجاز', assignment_graded: 'مهام', level_up: 'إنجاز', badge: 'إنجاز', achievement: 'إنجاز', reward: 'إنجاز', assignment: 'مهام', task: 'مهام', exam: 'مهام', teacher: 'معلم', feedback: 'معلم', note: 'معلم' };
+const TYPE_ICO = { 'إنجاز': '/img/medal.png', 'مهام': '/img/clipboard.png', 'معلم': '/img/teacher.png', 'نظام': '/img/bell.png' };
 const ago = (d) => {
   if (!d) return '';
   const m = Math.round((Date.now() - new Date(d)) / 60000);
@@ -24,12 +24,12 @@ const toItem = (n) => {
     : n.type === 'challenge_completed' ? '/challenges'
     : d.assignment_id ? '/assignment?id=' + d.assignment_id
     : n.type === 'level_up' ? '/reports' : null;
-  return { id: n.id, to, ar: n.title ?? n.message, en: n.body ?? n.message_en ?? n.title_en ?? '', type, ico: TYPE_ICO[type], t: ago(n.created_at), unread: !(n.is_read ?? n.read_at) };
+  return { id: n.id, to, ar: n.title ?? n.message, en: n.body ?? n.message_en ?? n.title_en ?? '', type, ico: TYPE_ICO[type], t: ago(n.created_at), unread: !(n.is_read ?? n.read_at), ids: n.ids || [n.id], groupCount: n.group_count || 1, groupTitles: n.group_titles || [] };
 };
 import { clickSound } from '../sounds.js';
 import { showToast } from '../toast.js';
 
-const TABS = ['الكل', 'واجبات', 'معلم', 'إنجاز', 'نظام'];
+const TABS = ['الكل', 'مهام', 'معلم', 'إنجاز', 'نظام'];
 
 export default function Notifications() {
   const [tab, setTab] = useState('الكل');
@@ -42,7 +42,7 @@ export default function Notifications() {
     if (n.to) nav(n.to);
     if (!n.unread) return;
     setItems(it => it.map(x => (x.id === n.id ? { ...x, unread: false } : x)));
-    api.readNotification(n.id).then(reloadHome, () => {});
+    api.readNotification(n.id, n.ids).then(reloadHome, () => {});
   };
   const shown = items.filter(n => tab === 'الكل' || n.type === tab);
   const unread = items.filter(n => n.unread).length;
@@ -96,6 +96,12 @@ export default function Notifications() {
                 <div style={{ flex: 1 }}>
                   <div className="t">{n.ar}</div>
                   <div className="e">{n.en}</div>
+                  {n.groupCount > 1 && (
+                    <details onClick={(e) => e.stopPropagation()} style={{ marginTop: 4, fontSize: 12 }}>
+                      <summary style={{ cursor: 'pointer', color: 'var(--brand)' }}>عرض الكل ({n.groupCount}) <span dir="ltr">· Show all</span></summary>
+                      <ul style={{ margin: '4px 0 0', paddingInlineStart: 18 }}>{n.groupTitles.map((t, i) => <li key={i}>{t}</li>)}</ul>
+                    </details>
+                  )}
                 </div>
                 <span className="type">{n.type}</span>
                 <span className="when">{n.t}</span>

@@ -69,7 +69,7 @@ function PlanItem({ it }) {
       <div className="body">
         <h4>{it.title}</h4>
         <div className="unit-meta-chips" style={{ marginTop: 4 }}>
-          <span className="chip" style={{ fontSize: 10.5 }}>{isTask ? 'مع معلمك' : it.kind_label || it.work?.type || 'تكليف'}</span>
+          <span className="chip" style={{ fontSize: 10.5 }}>{isTask ? 'مع معلمك' : it.kind_label || it.work?.type || 'مهمة'}</span>
           {it.work?.due_at && <span className="chip" style={{ fontSize: 10.5 }}>⏰ آخر موعد: {fmtDue(it.work.due_at)}</span>}
         </div>
         {graded && <div className="d" style={{ fontWeight: 800, color: 'var(--ink)' }}>الدرجة: {it.score} / {it.total_grade}{it.percentage != null ? ` (${Math.round(it.percentage)}%)` : ''}</div>}
@@ -123,7 +123,7 @@ function PlanDetails({ id }) {
             {P.teacher?.name && <span className="chip"><TeacherTag t={P.teacher} /></span>}
             <span className="chip">أنجزت {pr.steps_done ?? 0} من {pr.steps_total ?? steps.length} خطوات</span>
           </div>
-          <p style={{ marginTop: 12 }}>معلمك صمّم لك هذه الخطة لتتحسن خطوة بخطوة — أنجز المطلوب في كل خطوة من صفحة الواجبات والاختبارات.</p>
+          <p style={{ marginTop: 12 }}>معلمك صمّم لك هذه الخطة لتتحسن خطوة بخطوة — أنجز المطلوب في كل خطوة من صفحة المهام والاختبارات.</p>
         </div>
         <div className="week-card">
           <Ring pct={Math.round(pr.percentage ?? 0)} color="var(--purple)" />
@@ -187,7 +187,7 @@ function PlanDetails({ id }) {
                     </div>
                   )}
                   {(s.items || []).length > 0 && <div style={{ marginTop: 10 }}>{s.items.map((it, i) => <PlanItem key={it.id ?? i} it={it} />)}</div>}
-                  {!(s.items || []).length && (k === 'upcoming' || k === 'in_progress') && <div style={{ fontSize: 13, color: 'var(--mute)', marginTop: 8 }}>{preparing || k === 'in_progress' ? 'لم يضف معلمك واجبات أو مهام لهذه الخطوة بعد.' : 'سيظهر المطلوب منك هنا عندما تصل لهذه الخطوة.'}</div>}
+                  {!(s.items || []).length && (k === 'upcoming' || k === 'in_progress') && <div style={{ fontSize: 13, color: 'var(--mute)', marginTop: 8 }}>{preparing || k === 'in_progress' ? 'لم يضف معلمك مهام لهذه الخطوة بعد.' : 'سيظهر المطلوب منك هنا عندما تصل لهذه الخطوة.'}</div>}
                 </div>
               )}
             </div>
@@ -272,7 +272,7 @@ export default function SupportPlans() {
         </div>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
           {id && <Link to="/support-plan" className="btn btn-ghost" style={{ padding: '9px 18px', fontSize: 13.5 }}>كل خططي</Link>}
-          <Link to="/assignments" className="btn btn-ghost" style={{ padding: '9px 18px', fontSize: 13.5 }}>📝 اختباراتي وواجباتي</Link>
+          <Link to="/assignments" className="btn btn-ghost" style={{ padding: '9px 18px', fontSize: 13.5 }}>📝 تقييماتي وأنشطتي</Link>
         </div>
       </div>
       {id ? <PlanDetails key={id} id={id} /> : <PlansList />}

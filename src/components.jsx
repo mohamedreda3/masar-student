@@ -37,9 +37,9 @@ export function TopBar() {
         <div className="top-user">
           {/* ملخص سريع ظاهر في كل الصفحات (الشريط الكامل في الرئيسية فقط) */}
           {pathname !== '/' && <div className="top-mini">
-            <Link to="/notifications" title="التنبيهات" className="tm"><span>🔔</span><b>{st.notifications_count ?? 0}</b>{(st.notifications_count ?? 0) > 0 && <i className="tm-dot" />}</Link>
-            <Link to="/challenges" title="أيام متتالية" className="tm"><span>🔥</span><b>{st.streak_days ?? 0}</b></Link>
-            <Link to="/badges" title="النقاط" className="tm"><span>⭐</span><b>{(st.points ?? 0).toLocaleString('en')}</b></Link>
+            <Link to="/notifications" title="التنبيهات" className="tm"><span>🔔</span><b>{st.notifications_count ?? 0}</b><span className="tm-l">التنبيهات<small>Alerts</small></span>{(st.notifications_count ?? 0) > 0 && <i className="tm-dot" />}</Link>
+            <Link to="/challenges" title="أيام متتالية" className="tm"><span>🔥</span><b>{st.streak_days ?? 0}</b><span className="tm-l">أيام متتالية<small>Streak</small></span></Link>
+            <Link to="/badges" title="النقاط" className="tm"><span>⭐</span><b>{(st.points ?? 0).toLocaleString('en')}</b><span className="tm-l">النقاط<small>Points</small></span></Link>
           </div>}
           <button className="top-exit" title="تسجيل الخروج" onClick={logout}>⎋</button>
           <div className="top-name">
@@ -113,7 +113,7 @@ export function StatsBar() {
             <span>نحو المستوى {student.nextLevel}</span>
           </div>
           <div className="bar"><i style={{ width: student.levelPct + '%' }} /></div>
-          <div className="pct">{student.levelPct}% complete</div>
+          <div className="pct">أنجزت <span dir="ltr">{student.levelPct}%</span><span className="en">{student.levelPct}% complete</span></div>
         </Link>
       </div>
     </div>

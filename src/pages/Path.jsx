@@ -33,7 +33,6 @@ function Hero({ P }) {
           <div className="unit-meta-chips" style={{ marginTop: 12 }}>
             <span className="chip">سنوات دراستك للعربية: {t.arabic_years_now}</span>
             <span className="chip">{t.label}</span>
-            <span className="chip">{t.code}</span>
           </div>
         </div>
         <div className="level-card current" style={{ width: 190, flexShrink: 0, background: 'var(--surface)' }}>
@@ -291,7 +290,6 @@ function CurrentStation({ P }) {
             <h3>{U.ar}</h3>
             <div className="en">{U.en}</div>
             <div className="unit-meta-chips">
-              <span className="chip">{U.stage}</span>
               <span className="chip">{U.grade}</span>
               <span className="chip">المستوى: {P.tier?.name_ar}</span>
             </div>

@@ -31,13 +31,14 @@ import Assignment from './pages/Assignment.jsx';
 import PlayGame from './pages/PlayGame.jsx';
 import SupportPlans from './pages/SupportPlans.jsx';
 import { FileViewerHost } from './FileViewer.jsx';
-import { getToken } from './api/client.js';
+import { getToken, isPreview } from './api/client.js';
+import { PreviewEntry, PreviewBanner } from './Preview.jsx'; // «معاينة كطالب» (#72)
 import { HomeProvider } from './api/useApi.js';
 
 /* عنوان التبويب: «مسار العربية | مسار الطالب - {اسم الصفحة}» */
 const PAGE_TITLES = {
   '/': 'الصفحة الرئيسية', '/login': 'تسجيل الدخول', '/path': 'مساري', '/unit': 'الوحدة', '/lesson': 'الدرس',
-  '/activities': 'أنشطتي', '/assignments': 'اختباراتي وواجباتي', '/assignment': 'تفاصيل التكليف',
+  '/activities': 'أنشطتي', '/assignments': 'تقييماتي وأنشطتي', '/assignment': 'تفاصيل المهمة',
   '/skills': 'مهاراتي', '/reports': 'تقاريري', '/badges': 'الشارات', '/challenges': 'التحديات والألعاب', '/games': 'التحديات والألعاب',
   '/play': 'اللعبة', '/more': 'المزيد', '/support': 'موارد الدعم', '/support-plan': 'خطة الدعم الخاصة بي', '/notifications': 'الإشعارات', '/portfolio': 'ملف أعمالي',
   '/calendar': 'التقويم والمهام', '/feedback': 'ملاحظات المعلم', '/settings': 'حسابي والإعدادات',
@@ -58,12 +59,14 @@ function Shell() {
     if (firstNav.current) { firstNav.current = false; return; }
     swooshSound(); // سووش خفيف مع كل تنقل
   }, [pathname]);
+  if (pathname === '/preview') return <PreviewEntry />; // جلسة معاينة المعلم (لا تمسّ دخول الطالب)
   if (!getToken() && pathname !== '/login') return <Navigate to="/login" replace />; // بلا توكن → شاشة الدخول
   if (pathname === '/login') return getToken() ? <Navigate to="/" replace /> : <Login />;
   const focused = ['/lesson', '/quiz/run', '/play', '/story', '/exam'].includes(pathname)
    ; // شاشات الجلسة المركزة بلا قائمة علوية
   return (
     <HomeProvider>
+      {isPreview() && <PreviewBanner />}
       {!focused && <TopBar />}
       {/* مفتاح المسار يعيد تشغيل انزلاق الدخول مع كل صفحة */}
       <div className="route-fx" key={pathname}>

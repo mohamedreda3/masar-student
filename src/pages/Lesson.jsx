@@ -19,15 +19,17 @@ import QuestionBody, { isAnswered } from '../QuestionBody.jsx';
 
 const realImg = (src) => (typeof src === 'string' && src.trim() ? src : null);   // الصورة كما ترجع — null فقط عند غيابها
 
+const lessonPct = (P) => { const st = P?.journey || []; return st.length ? Math.round(st.filter(a => a.status === 'completed').length / st.length * 100) : 0; };
 /* شريط الجلسة المركّز — بلا نقاط ولا شارات (قاعدة العميل: لا مشتتات داخل التمرين) */
 function FocusBar({ P }) {
   return (
     <div className="focus-bar">
       <div className="container in">
         <Logo h={50} />
-        <div className="title">
-          <div className="t">{P ? `${P.unit?.title} · ${P.lesson?.name}` : '…'}</div>
-          <div className="e">{P ? [P.unit?.title_en, P.passage?.title_en].filter(Boolean).join(' · ') : ''}</div>
+        {/* الشريط للخروج والتقدّم فقط — عنوان الدرس يظهر مرة واحدة في الهيرو */}
+        <div className="title fb-prog" title="تقدمك في الدرس">
+          <div className="bar thin"><i style={{ width: lessonPct(P) + '%' }} /></div>
+          <div className="e"><span dir="ltr">{lessonPct(P)}%</span> تقدمك · Progress</div>
         </div>
         <Link to={P?.unit?.id ? '/unit?id=' + P.unit.id : '/path'} className="focus-exit">خروج من الدرس ⎋</Link>
       </div>
@@ -131,7 +133,7 @@ function LessonHero({ P }) {
   const nav = useNavigate();
   const steps = P.journey || [];
   const done = steps.filter(a => a.status === 'completed').length;
-  const pct = steps.length ? Math.round((done / steps.length) * 100) : 0;
+  const pct = lessonPct(P);
   const nextAct = steps.find(a => !a.is_locked && a.status !== 'completed') || steps.find(a => !a.is_locked);
   const img = realImg(P.gallery?.[0]?.url);
   const R = 34, C = 2 * Math.PI * R;
@@ -139,9 +141,9 @@ function LessonHero({ P }) {
     <section className="lp-hero">
       <div className="lp-hero-bg" aria-hidden="true"><i /><i /><i /></div>
       <div className="lp-hero-main">
-        <div className="lp-hero-badge">الدرس {P.lesson.number} · {P.unit?.title}</div>
-        <h1>{P.passage?.title || P.lesson.name}</h1>
-        {(P.passage?.title_en || P.unit?.title_en) && <div className="lp-hero-en">{P.passage?.title_en || P.unit?.title_en}</div>}
+        <div className="lp-hero-badge">{P.unit?.title}</div>
+        <h1>{P.lesson.name || P.passage?.title}</h1>
+        {(P.lesson.name_en || P.passage?.title_en) && <div className="lp-hero-en">{P.lesson.name_en || P.passage?.title_en}</div>}
         {P.lesson.description && <p className="lp-hero-desc">{P.lesson.description}</p>}
         <div className="lp-hero-chips">
           {P.videos?.length > 0 && <span>🎬 {P.videos.length} فيديو</span>}
@@ -681,7 +683,7 @@ export default function Lesson() {
     <div className="page lp-page">
       <FocusBar P={P} />
       <div className="container">
-        {P && <Crumbs items={[{ label: 'مساري', to: '/path' }, { label: P.unit?.title, to: P.unit?.id ? '/unit?id=' + P.unit.id : '/path' }, { label: P.lesson?.name }]} />}
+        {P && <Crumbs items={[{ label: 'مساري', to: '/path' }, { label: P.unit?.title, to: P.unit?.id ? '/unit?id=' + P.unit.id : '/path' }]} />}
         {/* صفحة الدرس مقفلة في المسار (403) → نعرض أنشطة الدرس من مكتبة المنصة (لا تُقفل) بدل رسالة القفل */}
         {error && error.status === 403 && (
           <div style={{ marginTop: 26 }}>

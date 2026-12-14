@@ -166,7 +166,8 @@ export default function ActivityRun({ lessonId, activityId, assignment, library 
       const na = nextStep?.activity, nl = nextStep?.lesson;
       const next = assignment || library ? back : na && nl ? activityLink(nl.id, na.activity_id) : '/unit?id=' + (nextStep?.unit?.id || unitId || data.unit?.id || '');
       const retry = activityLink(lessonId, activityId) + (assignment ? '&assignment=' + assignment : library ? '&library=1' : '');
-      nav('/result', { state: { pct, reward, correct, time, next, retry, interventions } });
+      // inside a teacher task: back to the task to submit it (the task decides on retries — no retry / practice here)
+      nav('/result', { state: { pct, reward, correct, time, next, retry: assignment ? null : retry, inTask: !!assignment, interventions } });
     } catch (ex) {
       showToast(ex.message, '⚠️');
       setBusy(false);

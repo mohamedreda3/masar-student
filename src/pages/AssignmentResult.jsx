@@ -10,7 +10,7 @@ import { openFile } from '../FileViewer.jsx';
 
 const fmtDate = (d) => (d ? new Date(d).toLocaleString('ar-EG-u-nu-latn', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '');
 const mmss = (s) => (s == null ? null : `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.round(s % 60)).padStart(2, '0')}`);
-const num = (n) => (n == null ? '' : Math.round(n * 100) / 100);
+const num = (n) => (n == null ? '' : Math.round(n * 10) / 10);
 
 /* شارة نتيجة السؤال */
 const RES = {
@@ -34,6 +34,46 @@ function AnswerView({ v }) {
     return <ol style={{ margin: 0, paddingInlineStart: 20 }}>{v.map((x, i) => <li key={i}>{x}</li>)}</ol>;
   }
   return <span>{String(v)}</span>;
+}
+
+/* سلّم التقييم كجدول: صف لكل معيار وعمود لكل مستوى — الخانة المظلّلة هي ما اختاره المعلم */
+const splitName = (s) => String(s || '').split(/[│|]/).map(x => x.trim()).filter(Boolean);
+function ScaleTableView({ t }) {
+  if (!t?.criteria?.length) return null;
+  const ch = t.choices || {};
+  return (
+    <div style={{ marginTop: 12 }}>
+      <div style={{ fontSize: 13, fontWeight: 900, marginBottom: 6 }}>📋 {t.name} <span style={{ color: 'var(--mute)', fontWeight: 700, fontSize: 11.5 }}>| Rating Scale</span></div>
+      <div style={{ overflowX: 'auto' }}>
+        <table style={{ width: '100%', minWidth: 520, borderCollapse: 'separate', borderSpacing: 4, fontSize: 12 }}>
+          <thead>
+            <tr>
+              <th style={{ textAlign: 'start', padding: '6px 8px', background: 'var(--wash)', borderRadius: 8 }}>المعيار <span style={{ color: 'var(--mute)', fontWeight: 600 }}>Criterion</span></th>
+              {t.levels.map(l => { const [ar, en] = splitName(l.name); return (
+                <th key={l.level} style={{ padding: '6px 8px', background: 'var(--wash)', borderRadius: 8 }}>{ar}{(l.name_en || en) && <div style={{ fontSize: 10.5, color: 'var(--mute)', fontWeight: 600, direction: 'ltr' }}>{l.name_en || en}</div>}</th>
+              ); })}
+            </tr>
+          </thead>
+          <tbody>
+            {t.criteria.map(c => (
+              <tr key={c.id}>
+                <td style={{ padding: '6px 8px', fontWeight: 800, background: 'var(--wash)', borderRadius: 8, verticalAlign: 'top' }}>{c.name}{c.name_en && <div style={{ fontSize: 10.5, color: 'var(--mute)', fontWeight: 600, direction: 'ltr' }}>{c.name_en}</div>}</td>
+                {t.levels.map(l => {
+                  const on = Number(ch[c.id]) === l.level;
+                  return (
+                    <td key={l.level} style={{ padding: '6px 8px', borderRadius: 8, verticalAlign: 'top', lineHeight: 1.7, whiteSpace: 'pre-line',
+                      background: on ? 'var(--purple, #7c5cff)' : 'var(--surface, #fff)', color: on ? '#fff' : 'var(--mute)', fontWeight: on ? 800 : 500, border: '1px solid var(--line)' }}>
+                      {c.cells?.[l.level]?.text || (on ? '✓' : '—')}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
 }
 
 const VISUAL_MODEL = ['multi_select', 'drag_drop', 'labeling', 'dropdown_fill', 'hotspot', 'highlight', 'table_organizer', 'early_years', 'composite', 'media_response'];
@@ -102,11 +142,22 @@ function QuestionCard({ q, showModel }) {
         </div>
       )}
       {showModel && <ModelAnswer q={q} />}
+      <ScaleTableView t={q.rubric_table} />
+      {/* شرح السؤال كما كتبه المعلم */}
+      {(q.explanation || q.explanation_en) && (
+        <div className="explain-box" style={{ marginTop: 10 }}>
+          <div style={{ flex: 1 }}>
+            <span className="h">💡 الشرح | Explanation</span>
+            {q.explanation && <div style={{ whiteSpace: 'pre-line' }}>{q.explanation}</div>}
+            {q.explanation_en && <div className="en-sub" style={{ direction: 'ltr', whiteSpace: 'pre-line' }}>{q.explanation_en}</div>}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
 
-export default function AssignmentResult({ r, W = 'الواجب' }) {
+export default function AssignmentResult({ r, W = 'المهمة' }) {
   const [oneByOne, setOneByOne] = useState(false);
   const [qi, setQi] = useState(0);
   const S = r.summary || {};
@@ -115,6 +166,7 @@ export default function AssignmentResult({ r, W = 'الواجب' }) {
   const chips = [
     ['صحيحة', S.correct, 'var(--green-soft)'], ['خاطئة', S.wrong, '#fdecec'],
     ['جزئية', S.partial, 'var(--orange-soft)'], ['لم تُجب', S.unanswered, 'var(--line2)'],
+    ['صححها المعلم', S.teacher_graded, 'var(--lav-soft)'],
   ].filter(([, v]) => v);
 
   return (
@@ -129,7 +181,7 @@ export default function AssignmentResult({ r, W = 'الواجب' }) {
         </Ring>
         <div style={{ flex: 1, minWidth: 220 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-            <h2 style={{ margin: 0, fontSize: 21 }}>نتيجتك في {W}</h2>
+            <h2 style={{ margin: 0, fontSize: 21 }}>نتيجتك في {W} <span style={{ fontSize: 12, color: 'var(--mute)', fontWeight: 700 }}>Your result</span></h2>
             {r.passed === true && <span className="chip" style={{ background: 'var(--green-soft)', color: 'var(--green-deep)', fontWeight: 900 }}>✓ ناجح</span>}
             {r.passed === false && <span className="chip" style={{ background: '#fdecec', color: 'var(--danger)', fontWeight: 900 }}>✗ لم يجتز</span>}
           </div>
@@ -172,7 +224,7 @@ export default function AssignmentResult({ r, W = 'الواجب' }) {
               {r.by_type.map(t => (
                 <div className="goal-row" key={t.type}>
                   <div className="head"><span>{t.label}</span><span className="pct">{Math.round(t.percentage ?? 0)}٪</span></div>
-                  <div className="en">{t.correct}/{t.total} صحيحة · {num(t.points)}/{num(t.max_points)} درجة</div>
+                  <div className="en">{t.total > 0 ? `${t.correct}/${t.total} صحيحة · ` : ''}{t.teacher_graded > 0 ? `${t.teacher_graded} صححها المعلم · ` : ''}{num(t.points)}/{num(t.max_points)} درجة</div>
                   <div className="bar thin"><i style={{ width: (t.percentage ?? 0) + '%', background: (t.percentage ?? 0) >= 60 ? 'var(--green)' : 'var(--orange)' }} /></div>
                 </div>
               ))}
@@ -194,6 +246,9 @@ export default function AssignmentResult({ r, W = 'الواجب' }) {
           </div>
         )}
       </div>
+
+      {/* سلّم التقييم للعمل كله (التسجيلات الصوتية) — مع اختيارات المعلم */}
+      {r.scale_table && <div className="card" style={{ marginTop: 18, padding: '18px 22px' }}><ScaleTableView t={r.scale_table} /></div>}
 
       {/* 6) مراجعة الأسئلة */}
       {qs.length > 0 && <>

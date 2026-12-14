@@ -13,8 +13,8 @@ import { clickSound } from '../sounds.js';
 /* شكل كل نوع تكليف (بدل مهارة التصميم) */
 const KIND = {
   activity: { ar: 'نشاط', en: 'Activity', color: '#0891b2', ico: '/img/clipboard.png' },
-  homework: { ar: 'واجب', en: 'Homework', color: '#db2777', ico: '/img/pencil.png' },
-  paper: { ar: 'واجب ورقي', en: 'Paper Homework', color: '#b45309', ico: '/img/scroll.png' },
+  homework: { ar: 'مهمة منزلية', en: 'Homework task', color: '#db2777', ico: '/img/pencil.png' },
+  paper: { ar: 'مهمة ورقية', en: 'Paper task', color: '#b45309', ico: '/img/scroll.png' },
   exam: { ar: 'اختبار', en: 'Exam', color: '#7c3aed', ico: '/img/target.png' },
   unit_exam: { ar: 'اختبار الوحدة', en: 'Unit Exam', color: '#ea580c', ico: '/img/scroll.png' },
 };
@@ -27,17 +27,17 @@ const MODES = {
     title: 'أنشطتي', en: 'My Activities', tag: 'كل أنشطة دروسك، والأنشطة التي يكلّفك بها معلمك.',
     sec: 'أنشطة المعلم', secEn: "Teacher's Activities",
     empty: 'لا توجد أنشطة من معلمك الآن', emptyEn: 'No activities from your teacher',
-    other: { to: '/assignments', label: '📝 اختباراتي وواجباتي' },
+    other: { to: '/assignments', label: '📝 تقييماتي وأنشطتي' },
     footer: ['كل نشاط تنجزه خطوة أقرب نحو إتقان العربية – واصل التقدّم', 'Every activity you complete brings you closer to mastering Arabic!'],
   },
   assignments: {
-    tabs: [{ key: 'work', ar: 'واجباتي', en: 'My Work' }, { key: 'exams', ar: 'اختباراتي', en: 'My Exams' }],
+    tabs: [{ key: 'work', ar: 'أنشطتي', en: 'My Tasks' }, { key: 'exams', ar: 'تقييماتي', en: 'My Assessments' }],
     match: (t) => t.type !== 'activity',   // واجبات + اختبارات (exam / unit_exam / is_exam)
-    title: 'اختباراتي وواجباتي', en: 'My Exams & Homework', tag: 'الواجبات والاختبارات التي كلّفك بها معلمك.',
-    sec: 'واجبات واختبارات المعلم', secEn: 'Homework & Exams',
-    empty: 'لا توجد واجبات أو اختبارات الآن', emptyEn: 'No homework or exams right now',
+    title: 'تقييماتي وأنشطتي', en: 'My Assessments & Tasks', tag: 'المهام والاختبارات التي كلّفك بها معلمك.',
+    sec: 'مهام واختبارات المعلم', secEn: 'Tasks & Exams',
+    empty: 'لا توجد مهام أو اختبارات الآن', emptyEn: 'No tasks or exams right now',
     other: { to: '/activities', label: '✏️ أنشطتي' },
-    footer: ['التزامك بواجباتك واختباراتك يصنع تقدّمك – أنت تستطيع', 'Keeping up with homework and exams builds your progress!'],
+    footer: ['التزامك بمهامك واختباراتك يصنع تقدّمك – أنت تستطيع', 'Keeping up with tasks and exams builds your progress!'],
   },
 };
 

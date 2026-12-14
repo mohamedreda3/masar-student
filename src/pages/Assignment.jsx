@@ -4,7 +4,6 @@ import { StatsBar, SecHead, Empty, FooterStrip } from '../components.jsx';
 import api from '../api/client.js';
 import { useApi, useHome, activityLink, usePageTitle } from '../api/useApi.js';
 import QuestionBody, { realImg, isAnswered } from '../QuestionBody.jsx';
-import { GoalsIntro } from '../QuestionGoals.jsx';
 import AssignmentResult from './AssignmentResult.jsx';
 import { RubricForAssignment } from './RubricEvaluation.jsx';
 import { openFile } from '../FileViewer.jsx';
@@ -59,6 +58,7 @@ export default function Assignment() {
   const [note, setNote] = useState('');
   const [startQs, setStartQs] = useState(null);
   const [startAtt, setStartAtt] = useState(null);   // مرفقات الواجب الراجعة من start
+  const [askSubmit, setAskSubmit] = useState(false);   // نافذة تأكيد التسليم داخل المنصة
   const [zoom, setZoom] = useState(null);            // صورة مفتوحة بملء الشاشة  // الأسئلة الراجعة من start (للتكليفات المؤقتة)
   if (!id) return <Navigate to="/assignments" replace />;
 
@@ -75,7 +75,8 @@ export default function Assignment() {
   const needsStart = A.settings?.start_mode === 'on_entry' && !started && A.can_start;
   const finished = ['submitted', 'graded'].includes(A.status);
   const isExam = !!A.is_exam;
-  const W = isExam ? 'الاختبار' : 'التكليف';                 // كلمة الشاشة
+  const W = isExam ? 'الاختبار' : 'المهمة';                 // كلمة الشاشة
+  const THIS = isExam ? 'هذا' : 'هذه';
   const sub = A.submission;
   const submitted = (sub && ['submitted', 'graded'].includes(sub.status)) || ['waiting_for_teacher', 'hidden_until_due', 'graded'].includes(A.result_state); // محاولة مفتوحة (in_progress) ليست تسليماً
   const graded = A.result_state === 'graded' && A.result;
@@ -102,6 +103,16 @@ export default function Assignment() {
   const lastAttempt = (A.attempts || []).find(t => ['submitted', 'graded'].includes(t.status));
   const reviewAns = submitted && !sub?.result_hidden_until ? (lastAttempt?.answers || []) : [];
   const ansOf = (qid) => reviewAns.find(a => a.question_id === qid);
+  // نص إجابة الطالب للمراجعة: answer_text (خيار / ترتيب / توصيل) وإلا النص المكتوب
+  const ansText = (r) => {
+    const t = r.answer_text ?? r.answer;
+    if (t == null || t === '') return null;
+    if (Array.isArray(t)) return t.map(x => (x && typeof x === 'object' ? `${x.left ?? ''} ⟵ ${x.right ?? ''}` : x)).join(' · ');
+    if (typeof t === 'object') return null;
+    if (t === 'true' || t === 'false') return t === 'true' ? 'صح' : 'خطأ';
+    if (r.answer_text == null && /^\d+$/.test(String(t))) return null;   // معرّف خيار بلا نص
+    return String(t);
+  };
 
   const run = async (fn, okMsg) => {
     setBusy(true);
@@ -112,8 +123,6 @@ export default function Assignment() {
   const start = () => run(async () => { const r = await api.startAssignment(id); if (r?.questions?.length) setStartQs(r.questions); if (r?.attachments?.length) setStartAtt(r.attachments); }, `بدأت ${W} — بالتوفيق!`);
   const submit = (auto) => run(async () => {
     if (fileRequired && !files.length && !auto) throw new Error(isPaper ? 'ارفع صور أو ملفات حلك الورقي أولاً' : 'ارفع ملف الإجابة أولاً');
-    if (!auto && !window.confirm('لن تتمكن من التعديل بعد التسليم — هل تريد التسليم الآن؟')) throw new Error('لم يتم التسليم');
-    if (!auto && unanswered && !window.confirm(`لم تُجب عن ${unanswered} سؤال — هل تريد التسليم؟`)) throw new Error('أكمل الإجابات ثم سلّم');
     const ans = questions.map(q => ({ question_id: q.id, answer: answers[q.id] ?? q.saved_answer ?? null })).filter(a => a.answer !== null && a.answer !== undefined);
     const spent = A.current_attempt?.started_at ? Math.round((Date.now() - new Date(A.current_attempt.started_at)) / 1000) : undefined;
     const r = await api.submitAssignment(id, { answers: ans, files, note: note.trim(), time_spent_seconds: spent });
@@ -124,6 +133,11 @@ export default function Assignment() {
     if (r?.reward?.level_up) showToast(`مبروك! وصلت إلى المستوى ${r.reward.level}`, '🎉');
     else if (r?.reward?.points_earned) showToast(`+${r.reward.points_earned} نقطة! أُضيفت لرصيدك`, '⭐');
   }, auto ? 'انتهى الوقت — سُلِّمت إجاباتك تلقائياً' : `تم تسليم ${W}`);
+  // زر التسليم: يفتح نافذة تأكيد واحدة (عربي + إنجليزي) بعدد الأسئلة غير المُجابة
+  const askToSubmit = () => {
+    if (fileRequired && !files.length) return showToast(isPaper ? 'ارفع صور أو ملفات حلك الورقي أولاً' : 'ارفع ملف الإجابة أولاً', '⚠️');
+    clickSound(); setAskSubmit(true);
+  };
   const openAct = async (a) => {
     clickSound();
     if (needsStart) { try { await api.startAssignment(id); } catch (ex) { return showToast(ex.message, '⚠️'); } }
@@ -140,25 +154,24 @@ export default function Assignment() {
             <h1 style={{ marginTop: 12 }}>{A.title}</h1>
             {A.teacher?.name && <div className="en-sub">أ. {A.teacher.name}</div>}
             <div className="unit-meta-chips" style={{ marginTop: 14 }}>
-              {isPaper && <span className="chip" style={{ background: 'var(--gold-soft)', color: 'var(--ink)' }}>📝 {A.type_label || 'واجب ورقي'}</span>}
+              {isPaper && <span className="chip" style={{ background: 'var(--gold-soft)', color: 'var(--ink)' }}>📝 {A.type_label || 'مهمة ورقية'}</span>}
               <span className="chip">{A.status_label}</span>
               {A.due_at && <span className="chip">آخر موعد: {fmtDate(A.due_at)}</span>}
               {A.duration_minutes && <span className="chip">{A.duration_minutes} دقيقة</span>}
-              {A.total_grade != null && <span className="chip">الدرجة: {A.total_grade}</span>}
+              {A.total_grade != null && <span className="chip">الدرجة: {A.total_grade} · Score</span>}
               {A.settings?.pass_percentage != null && <span className="chip">النجاح من {A.settings.pass_percentage}٪</span>}
               {questions.length > 0 && <span className="chip">{questions.length} {questions.length === 1 ? 'سؤال' : 'أسئلة'}</span>}
               {A.max_attempts && <span className="chip">المحاولات: {A.attempts_used}/{A.max_attempts}</span>}
               {A.current_attempt?.ends_at && !finished && <Countdown endsAt={A.current_attempt.ends_at} onZero={() => submit(true)} />}
             </div>
             {A.description && <p style={{ marginTop: 14 }}>{A.description}</p>}
-            {!finished && <GoalsIntro questions={questions} title={`في ${W} ستتعلم`} />}
             {A.blocked_reason && (
               <div className="explain-box no" style={{ marginTop: 14 }}><div><span className="h">غير متاح</span>{A.blocked_reason}</div></div>
             )}
             <div className="hero-actions">
               {needsStart && !unitExam && <button className="btn btn-primary btn-col" disabled={busy} onClick={start}><span>{graded ? '🔁 إعادة المحاولة' : `🚀 ابدأ ${W}`}</span><span className="sub">{graded ? 'Retry' : 'Start'}</span></button>}
               {!finished && !unitExam && (started || !needsStart) && (
-                <button className="btn btn-primary btn-col" disabled={busy || actsLeft > 0 || !A.can_submit || (fileRequired && !files.length) || (isPaper && unanswered > 0)} onClick={() => submit(false)}
+                <button className="btn btn-primary btn-col" disabled={busy || actsLeft > 0 || !A.can_submit || (fileRequired && !files.length) || (isPaper && unanswered > 0)} onClick={askToSubmit}
                   style={{ opacity: actsLeft > 0 || !A.can_submit || (fileRequired && !files.length) || (isPaper && unanswered > 0) ? 0.55 : 1 }} title={actsLeft > 0 ? 'أكمل كل الأنشطة أولاً' : fileRequired && !files.length ? 'ارفع ملفاً واحداً على الأقل' : isPaper && unanswered > 0 ? 'أجب عن كل الأسئلة' : A.blocked_reason || ''}>
                   <span>✓ سلّم {W}</span><span className="sub">{acts.length ? `أنجزت ${doneActs} من ${acts.length}` : `أجبت ${answeredQs} من ${questions.length}`}</span>
                 </button>
@@ -171,7 +184,7 @@ export default function Assignment() {
               <div className="t1">تقدّمك</div>
               <div className="te">Progress</div>
               <div className="t2">{acts.length ? 'أنجزت' : 'أجبت'} {progDone} من {progTotal}</div>
-              {A.submission?.score != null && <div className="ok">الدرجة: {A.submission.score} / {A.total_grade}</div>}
+              {A.submission?.score != null && <div className="ok">الدرجة: {Math.round(A.submission.score * 10) / 10} / {A.total_grade}{A.total_grade > 0 ? ` (${Math.round((A.submission.score / A.total_grade) * 100)}٪)` : ''}</div>}
             </div>
           </div>
         </div>
@@ -254,9 +267,10 @@ export default function Assignment() {
           </div>
         )}
 
-        {acts.length > 0 && <SecHead ico="/img/clipboard.png" ar={`أنشطة ${W} (${acts.length})`} en="Activities" />}
-        {!acts.length && !questions.length && !unitExam && !A.content?.questions_hidden_until_start && !allowFiles && <Empty t={`لا يوجد محتوى في هذا ${W} بعد`} e="No content yet" />}
-        {acts.map(a => {
+        {/* بعد التصحيح تعرض بطاقة النتيجة أنشطة المهمة — لا نكررها هنا */}
+        {acts.length > 0 && !(graded && A.result?.activities?.length) && <SecHead ico="/img/clipboard.png" ar={`أنشطة ${W} (${acts.length})`} en="Activities" />}
+        {!acts.length && !questions.length && !unitExam && !A.content?.questions_hidden_until_start && !allowFiles && <Empty t={`لا يوجد محتوى في ${THIS} ${W} بعد`} e="No content yet" />}
+        {!(graded && A.result?.activities?.length) && acts.map(a => {
           const st = ACT_ST[a.status] || { ar: 'قادمة', cta: 'ابدأ' };
           const pct = a.status === 'completed' ? 100 : 0;
           const ico = realImg(a.thumbnail) || TYPE_ICO[a.type] || '/img/clipboard.png';
@@ -291,10 +305,10 @@ export default function Assignment() {
                 <div key={r.question_id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 0', borderTop: i ? '1px dashed var(--line)' : 0 }}>
                   <span style={{ fontSize: 22 }}>{r.is_correct === true ? '✅' : r.is_correct === false ? '❌' : '⏳'}</span>
                   <span style={{ flex: 1, fontWeight: 800 }}>
-                    السؤال {i + 1}
-                    {/* إجابتك النصية (الأرقام = معرّف خيار، لا تُعرض) */}
-                    {typeof r.answer === 'string' && r.answer.trim() && !['true', 'false'].includes(r.answer) && <span style={{ display: 'block', fontWeight: 600, fontSize: 13, color: 'var(--ink2)' }}>إجابتك: {r.answer}</span>}
-                    {['true', 'false'].includes(r.answer) && <span style={{ display: 'block', fontWeight: 600, fontSize: 13, color: 'var(--ink2)' }}>إجابتك: {r.answer === 'true' ? 'صح' : 'خطأ'}</span>}
+                    السؤال {i + 1}{r.type_label ? <span style={{ fontWeight: 600, fontSize: 12, color: 'var(--mute)' }}> · {r.type_label}</span> : null}
+                    {r.question_text && <span style={{ display: 'block', fontWeight: 700, fontSize: 13.5, color: 'var(--ink)', marginTop: 2 }}>{r.question_text}</span>}
+                    {/* إجابتك كنص (answer_text من الخادم — لا تُعرض أرقام معرّفات الخيارات) */}
+                    {ansText(r) && <span style={{ display: 'block', fontWeight: 600, fontSize: 13, color: 'var(--ink2)' }}>إجابتك | Your answer: {ansText(r)}</span>}
                   </span>
                   <span style={{ fontWeight: 900, color: r.is_correct === true ? 'var(--green-deep)' : r.is_correct === false ? 'var(--danger)' : 'var(--gold)' }}>
                     {r.points != null && r.max_points != null ? `${r.points} / ${r.max_points}` : 'بانتظار تصحيح المعلم'}
@@ -375,13 +389,39 @@ export default function Assignment() {
           </>
         )}
       </div>
+      {askSubmit && (
+        <div className="modal-overlay" onClick={() => setAskSubmit(false)} role="dialog" aria-modal="true" aria-label="تأكيد التسليم">
+          <div className="modal-box" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 460, padding: '20px 22px' }}>
+            <div className="modal-head">
+              <div><div className="t">تسليم {W}؟</div><div className="e">Submit {isExam ? 'the exam' : 'your work'}?</div></div>
+              <button className="modal-close" onClick={() => setAskSubmit(false)} aria-label="إغلاق">✕</button>
+            </div>
+            <div style={{ display: 'grid', gap: 10, fontSize: 14.5, lineHeight: 1.9 }}>
+              {questions.length > 0 && (
+                <div className={'explain-box ' + (unanswered ? 'no' : 'ok')} style={{ margin: 0 }}>
+                  <div>
+                    <span className="h">{unanswered ? `لم تُجب عن ${unanswered} من ${questions.length} ${questions.length === 1 ? 'سؤال' : 'أسئلة'}` : `أجبت عن كل الأسئلة (${questions.length})`}</span>
+                    <div className="en-sub" style={{ direction: 'ltr' }}>{unanswered ? `${unanswered} of ${questions.length} question${questions.length === 1 ? '' : 's'} unanswered` : `All ${questions.length} questions answered`}</div>
+                  </div>
+                </div>
+              )}
+              <div>لن تتمكن من تعديل إجاباتك بعد التسليم.</div>
+              <div className="en-sub" style={{ direction: 'ltr' }}>You won't be able to change your answers after submitting.</div>
+            </div>
+            <div style={{ display: 'flex', gap: 10, justifyContent: 'center', marginTop: 16, flexWrap: 'wrap' }}>
+              <button className="btn btn-primary btn-col" disabled={busy} onClick={() => { setAskSubmit(false); submit(false); }}><span>✓ نعم، سلّم الآن</span><span className="sub">Yes, submit</span></button>
+              <button className="btn btn-ghost btn-col" onClick={() => setAskSubmit(false)}><span>{unanswered ? 'أكمل الإجابات' : 'رجوع'}</span><span className="sub">{unanswered ? 'Keep answering' : 'Go back'}</span></button>
+            </div>
+          </div>
+        </div>
+      )}
       {zoom && (
         <div className="modal-overlay" onClick={() => setZoom(null)} role="dialog" aria-modal="true" style={{ cursor: 'zoom-out' }}>
           <img src={zoom.url} alt={zoom.name} onClick={(e) => { e.stopPropagation(); e.currentTarget.style.transform = e.currentTarget.style.transform ? '' : 'scale(1.8)'; }}
             style={{ maxWidth: '94vw', maxHeight: '90vh', objectFit: 'contain', borderRadius: 12, background: '#fff', transition: 'transform .25s', cursor: 'zoom-in' }} />
         </div>
       )}
-      <FooterStrip ar="أنجز تكليفات معلمك في موعدها – كل خطوة تقرّبك من هدفك" en="Finish your teacher's assignments on time!" />
+      <FooterStrip ar="أنجز مهام معلمك في موعدها – كل خطوة تقرّبك من هدفك" en="Finish your teacher's assignments on time!" />
     </div>
   );
 }

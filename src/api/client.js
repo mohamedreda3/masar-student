@@ -9,7 +9,18 @@ const BASE = (import.meta.env.VITE_API_BASE || 'https://masar-alarabia.ae/backen
 const TOKEN_KEY = 'masar-token';
 
 // «تذكرني» → localStorage، وإلا sessionStorage (ينتهي بإغلاق المتصفح)
-export const getToken = () => { try { return localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY); } catch { return null; } };
+export const getToken = () => { try { return sessionStorage.getItem(PREVIEW_KEY) || localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY); } catch { return null; } };
+
+/* «معاينة كطالب | Student preview» — جلسة معاينة المعلم في sessionStorage لهذا التبويب فقط (لا تمسّ دخول طالب حقيقي) */
+const PREVIEW_KEY = 'masar-preview-token';
+export const isPreview = () => { try { return !!sessionStorage.getItem(PREVIEW_KEY); } catch { return false; } };
+export const startPreview = (t) => { try { sessionStorage.setItem(PREVIEW_KEY, t); } catch { /* بلا تخزين */ } };
+export function exitPreview() {
+  try { sessionStorage.removeItem(PREVIEW_KEY); sessionStorage.removeItem('masar-classroom'); } catch { /* بلا تخزين */ }
+  window.close(); // فُتحت في تبويب جديد من لوحة المعلم
+  location.hash = '#/';
+  location.reload();
+}
 export const setToken = (t, remember = true) => {
   try {
     localStorage.removeItem(TOKEN_KEY); sessionStorage.removeItem(TOKEN_KEY);
@@ -38,6 +49,7 @@ function fixMedia(v) {
 }
 
 export function logout() {
+  if (isPreview()) return exitPreview(); // المعاينة: خروج من المعاينة فقط
   const t = getToken();
   setToken(null);
   location.hash = '#/login';
@@ -114,7 +126,7 @@ export const api = {
   stats:    () => http('/stats'),                                 // النقاط، الأيام المتتالية، المستوى، الإشعارات غير المقروءة
   points:   (page = 1) => http('/points?page=' + page),           // سجل كسب النقاط
   notifications:        (unread) => http('/notifications' + (unread ? '?unread=true' : '')), // → { unread_count, items }
-  readNotification:     (id) => http(`/notifications/${id}/read`, { method: 'PATCH' }),
+  readNotification:     (id, ids) => http(`/notifications/${id}/read`, { method: 'PATCH', body: ids?.length ? { ids } : undefined }), // ids = كل إشعارات المجموعة
   readAllNotifications: () => http('/notifications/read-all', { method: 'PATCH' }),
 
   // تكليفات المعلم (أنشطة / واجبات / اختبارات)

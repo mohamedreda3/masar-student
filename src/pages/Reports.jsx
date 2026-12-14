@@ -582,7 +582,7 @@ function PortfolioTab({ c, full, onFull }) {
             style={{ cursor: 'pointer', border: 0, ...(cat === k.key ? { background: 'var(--brand)', color: '#fff' } : {}) }}>{k.label} ({k.count})</button>
         ))}
       </div>
-      {!items.length && <Empty t="لا توجد أعمال هنا بعد" e="No work yet" d="تظهر هنا واجباتك ومشاريعك وتسجيلاتك وكتاباتك." />}
+      {!items.length && <Empty t="لا توجد أعمال هنا بعد" e="No work yet" d="تظهر هنا مهامك ومشاريعك وتسجيلاتك وكتاباتك." />}
       <div className="works-grid">
         {items.map(w => (
           <a className="work-card" key={w.id} href={w.open_api ? '#' + workRoute(w.open_api) : undefined}>

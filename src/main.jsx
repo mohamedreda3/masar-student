@@ -1,3 +1,4 @@
+import './uaeTime.js'; // UAE time (GMT+4) for every date shown — first
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.jsx';

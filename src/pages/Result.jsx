@@ -60,6 +60,11 @@ export default function Result() {
       ? `نتيجتك ${pct}٪ — يمكنك إعادة المحاولة لتقوّي فهمك، أو المتابعة إلى النشاط التالي.`
       : `نتيجتك ${pct}٪ — ${pct >= 90 ? 'رائعة! ' : ''}تابع إلى خطوتك التالية في المسار.`,
   });
+  // نشاط داخل مهمة من المعلم: الرجوع إلى المهمة لتسليمها
+  if (state?.inTask && state?.next) Object.assign(plan, {
+    to: state.next, label: 'العودة إلى المهمة وتسليمها ←', labelEn: 'Back to the task & submit', color: 'var(--brand)',
+    why: `نتيجتك ${pct}٪ — ارجع إلى المهمة، أكمل بقية أنشطتها ثم اضغط «سلّم المهمة».`,
+  });
   const story = state?.story;                    // نتيجة قصة (POST /stories/:id/submit)
   if (story) Object.assign(plan, {
     verdict: story.rating?.label || plan.verdict, verdictEn: story.rating?.label_en || plan.verdictEn,
@@ -237,14 +242,18 @@ export default function Result() {
 
         {/* شريط الإجراءات الختامي */}
         <div className="result-actions reveal" style={{ '--rd': '1.5s' }}>
-          <Link to={state?.retry || '/path'} className="btn btn-ghost btn-col">
-            <span>{story ? '📖 إعادة القراءة' : '🔁 إعادة المحاولة'}</span>
-            <span className="sub">Retry</span>
-          </Link>
-          <Link to="/challenges" className="btn btn-ghost btn-col">
-            <span>🧩 تدريب سريع</span>
-            <span className="sub">Quick Practice</span>
-          </Link>
+          {!state?.inTask && (
+            <Link to={state?.retry || '/path'} className="btn btn-ghost btn-col">
+              <span>{story ? '📖 إعادة القراءة' : '🔁 إعادة المحاولة'}</span>
+              <span className="sub">Retry</span>
+            </Link>
+          )}
+          {!state?.inTask && (
+            <Link to="/challenges" className="btn btn-ghost btn-col">
+              <span>🧩 تدريب سريع</span>
+              <span className="sub">Quick Practice</span>
+            </Link>
+          )}
           <Link to={plan.to} className="btn btn-primary btn-col" style={{ flex: 1.4, background: plan.color }}>
             <span>{plan.label}</span>
             <span className="sub">{plan.labelEn}</span>
