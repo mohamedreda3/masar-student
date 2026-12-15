@@ -571,7 +571,7 @@ export const partDoneIds = () => { try { return JSON.parse(localStorage.getItem(
 const markPartDone = (id) => { try { const l = partDoneIds(); if (!l.includes(String(id))) localStorage.setItem(PART_DONE_KEY, JSON.stringify([...l, String(id)].slice(-500))); } catch { /* private mode */ } };
 
 /* أدوار أسئلة «تدرّب» (من الإدارة) → ثلاث مجموعات + الاختبار القصير
-   الدرس: التهيئة ← الأساسية ← بطاقة الخروج · خطوتي التالية: دعم (أقل من 75% في بطاقة الخروج أو إجابة خطأ) أو تحدٍّ (75% فأكثر)
+   الدرس: التهيئة ← الأساسية ← بطاقة الخروج · خطوتي التالية: دعم (أقل من 50% في بطاقة الخروج أو إجابة خطأ) أو تحدٍّ (50% فأكثر)
    تدريب إضافي: لمن يريد · الاختبار القصير: خطوة مستقلة بعد أسئلة الجزء */
 const LESSON_ROLE_ORDER = { warmup: 0, core: 1, exit_ticket: 2 };
 const ROLE_LABEL = { warmup: ['تهيئة', 'Warm-up'], exit_ticket: ['بطاقة الخروج', 'Exit ticket'], support: ['دعم', 'Support'], challenge: ['تحدٍّ', 'Challenge'], extra: ['تدريب إضافي', 'More practice'] };
@@ -618,8 +618,8 @@ function PracticePanel({ P, next, nextPart, onDone, quiz = false, unlocked = tru
   const exitDone = exitQs.length > 0 && exitQs.every(q => verdict(q.id) !== undefined);
   const exitPct = pctOf(exitQs);
   const anyWrong = lessonQs.some(q => verdict(q.id) === false);
-  // أقل من 50% دعم، 75% فأكثر تحدٍّ (وبينهما دعم: الناتج لم يبلغ 75% بعد) — والإجابة الخطأ تفتح الدعم
-  const stepKind = exitDone && exitPct !== null ? (exitPct >= 75 ? 'challenge' : 'support') : anyWrong ? 'support' : null;
+  // أقل من 50% في بطاقة الخروج ← دعم، 50% فأكثر ← تحدٍّ — والإجابة الخطأ قبل بطاقة الخروج تفتح الدعم
+  const stepKind = exitDone && exitPct !== null ? (exitPct < 50 ? 'support' : 'challenge') : anyWrong ? 'support' : null;
   const hasNext = !quiz && (byRole('support').length + byRole('challenge').length) > 0;
   const stepQs = stepKind ? byRole(stepKind) : [];
   const groups = quiz ? [{ k: 'lesson', list: all }] : [
@@ -777,7 +777,7 @@ function PracticePanel({ P, next, nextPart, onDone, quiz = false, unlocked = tru
             </div>
           )}
 
-          {res && (res.percentage ?? 0) < 75 && !quiz && (() => {
+          {res && (res.percentage ?? 0) < 50 && !quiz && (() => {
             const steps = [...new Map(scope.filter(x => verdict(x.id) === false && x.intervention?.text).map(x => [x.intervention.text, x.intervention])).values()];
             return steps.length > 0 && (
               <div className="lp-practice-list">
@@ -834,7 +834,7 @@ function PracticePanel({ P, next, nextPart, onDone, quiz = false, unlocked = tru
           {lockedNext && (
             <div className="lp-next-lock">
               <b>🔒 تُفتح «خطوتي التالية» بعد بطاقة الخروج <small data-tr-en>My next step opens after the exit ticket</small></b>
-              <p>أقل من 75% ← أسئلة الدعم · 75% فأكثر ← أسئلة التحدي<small data-tr-en>Below 75% → support questions · 75% or more → challenge questions</small></p>
+              <p>أقل من 50% ← أسئلة الدعم · 50% فأكثر ← أسئلة التحدي<small data-tr-en>Below 50% → support questions · 50% or more → challenge questions</small></p>
             </div>
           )}
 
