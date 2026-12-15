@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Logo, Empty } from '../components.jsx';
 import api from '../api/client.js';
 import { useApi, useHome, activityLink, usePageTitle } from '../api/useApi.js';
@@ -14,7 +14,9 @@ import GamePlayer from '../games.jsx';
 
 /* تشغيل نشاط من الباك اند داخل تصميم الاختبار القصير:
    أسئلة (mcq / tf / نصية) → submit · نطق (تسجيل لكل كلمة) → complete · بطاقات → complete */
-function buildItems(A) {
+function buildItems(A, only) {
+  // «راجع الكلمات الباقية»: البطاقات التي اختار فيها «لم أعرفها بعد» فقط
+  if (only?.length && A.flashcards?.length) return A.flashcards.filter(f => only.includes(String(f.id))).map(f => ({ kind: 'card', ...f }));
   const qs = (A.questions || []).map(q => ({ kind: 'question', ...q }));
   const ps = (A.pronunciations || []).map(p => ({ kind: 'pron', ...p }));
   const fs = (A.flashcards || []).map(f => ({ kind: 'card', ...f }));
@@ -80,6 +82,8 @@ export default function ActivityRun({ lessonId, activityId, assignment, library 
   // تكليف أو مكتبة → مسارات /activities/:id (لا تُقفل)، وإلا مسار الطالب
   const src = sourceOf(lessonId, activityId, assignment || library, assignment);
   const nav = useNavigate();
+  const [sp] = useSearchParams();
+  const reviewIds = (sp.get('cards') || '').split(',').filter(Boolean);   // مراجعة بطاقات محددة (لا تُسجَّل كمحاولة جديدة)
   const { reload: reloadHome } = useHome();
   const back = assignment ? '/assignment?id=' + assignment : library ? '/activities?tab=library' : '/path';
   const { data, error } = useApi(() => src.get(), [lessonId, activityId, assignment, library]);
@@ -110,7 +114,7 @@ export default function ActivityRun({ lessonId, activityId, assignment, library 
   );
   if (!A) return <div className="page" style={{ background: 'var(--wash)' }}><FocusBar A={null} back={back} /></div>;
 
-  const items = buildItems(A);
+  const items = buildItems(A, reviewIds);
   if (!items.length) return (
     <div className="page" style={{ background: 'var(--wash)' }}>
       <FocusBar A={A} back={back} />
@@ -132,7 +136,18 @@ export default function ActivityRun({ lessonId, activityId, assignment, library 
   const finish = async () => {
     setBusy(true);
     try {
-      let pct = 100, reward = null, correct = null, nextStep = null, unitId = null, interventions = [];
+      let pct = 100, reward = null, correct = null, nextStep = null, unitId = null, interventions = [], cards = null;
+      const sec0 = Math.round((Date.now() - startedAt.current) / 1000);
+      if (reviewIds.length && A.flashcards?.length) {
+        // مراجعة الكلمات الباقية: نتيجة على الجهاز فقط
+        const list = items.filter(x => x.kind === 'card');
+        const k = list.filter(c => known[c.id]).length;
+        winSound();
+        const base = activityLink(lessonId, activityId) + (assignment ? '&assignment=' + assignment : library ? '&library=1' : '');
+        nav('/result', { state: { pct: list.length ? Math.round(k / list.length * 100) : 100, correct: `${k} من ${list.length}`, time: String(Math.floor(sec0 / 60)).padStart(2, '0') + ':' + String(sec0 % 60).padStart(2, '0'),
+          next: '/lesson?id=' + lessonId, retry: base, cards: { known: k, total: list.length, unknown: list.filter(c => !known[c.id]).map(c => c.id), review: true } } });
+        return;
+      }
       if (A.questions?.length) {
         const r = await src.submit(A.questions.map(q => ({ question_id: q.id, answer: answers[q.id] ?? null })), Math.round((Date.now() - startedAt.current) / 1000));
         try { localStorage.removeItem(draftKey); } catch { /* ignore */ }
@@ -155,7 +170,7 @@ export default function ActivityRun({ lessonId, activityId, assignment, library 
         nextStep = r?.next_step; unitId = r?.lesson?.unit_id;
         const known_n = A.flashcards?.filter(c => known[c.id]).length;
         const n = A.pronunciations?.length || A.flashcards?.length || 0;
-        if (A.flashcards?.length) correct = known_n + ' من ' + n;
+        if (A.flashcards?.length) { correct = known_n + ' من ' + n; cards = { known: known_n, total: n, unknown: A.flashcards.filter(c => !known[c.id]).map(c => c.id) }; }
         else if (n) correct = `${n} من ${n}`;
       }
       winSound();
@@ -167,7 +182,7 @@ export default function ActivityRun({ lessonId, activityId, assignment, library 
       const next = assignment || library ? back : na && nl ? activityLink(nl.id, na.activity_id) : '/unit?id=' + (nextStep?.unit?.id || unitId || data.unit?.id || '');
       const retry = activityLink(lessonId, activityId) + (assignment ? '&assignment=' + assignment : library ? '&library=1' : '');
       // inside a teacher task: back to the task to submit it (the task decides on retries — no retry / practice here)
-      nav('/result', { state: { pct, reward, correct, time, next, retry: assignment ? null : retry, inTask: !!assignment, interventions } });
+      nav('/result', { state: { pct, reward, correct, time, next, retry: assignment ? null : retry, inTask: !!assignment, interventions, cards, lessonId } });
     } catch (ex) {
       showToast(ex.message, '⚠️');
       setBusy(false);

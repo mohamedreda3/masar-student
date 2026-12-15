@@ -7,7 +7,8 @@ import { Picture, SoundButton, useStopAudio, isMediaOnly, useCutout } from './me
 const CutImg = ({ src, ...rest }) => { const u = useCutout(src); return u ? <img src={u} {...rest} /> : null; };
 import QuestionGoals from './QuestionGoals.jsx';
 import QuestionPassage from './QuestionPassage.jsx';
-import { NEW_TYPES, OWN_IMAGE, OWN_TITLE, OWN_AUDIO, missingData, MissingData } from './QTypes.jsx';
+import { NEW_TYPES, OWN_IMAGE, OWN_TITLE, OWN_AUDIO, missingData, MissingData, DrawingFree } from './QTypes.jsx';
+import ArabicKeyboard from './ArabicKeyboard.jsx';
 
 /* جسم السؤال المشترك (النشاط + الاختبار الختامي) — نفس كلاسات تصميم الكويز
    الأنواع: mcq · tf · arrange · match · fill_in_blank · short_answer · article (+ أي نص)
@@ -69,7 +70,10 @@ export function shuffleQ(q) {
   return out;
 }
 
-const KEYS = ['أ', 'ب', 'ج', 'د', 'هـ', 'و'];
+/* رموز الخيارات أرقام (1 · 2 · 3) — الحروف أ/ب/ج كانت تختلط بالخيار حين يكون حرفًا */
+const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8'];
+/* خيار من حرف أو حرفين (بلا الحركات) → خط كبير: الطالب يتعلّم شكل الحرف */
+const isShortOpt = (t) => typeof t === 'string' && t.replace(/[\u064B-\u065F\u0670\s]/g, '').length > 0 && t.replace(/[\u064B-\u065F\u0670\s]/g, '').length <= 2;
 
 export default function QuestionBody({ q: rawQ, value, onChange, readOnly = false, showImage = true, model, timed = false, hidePassage = false }) {
   const q = useMemo(() => shuffleQ(rawQ), [rawQ]);
@@ -78,8 +82,9 @@ export default function QuestionBody({ q: rawQ, value, onChange, readOnly = fals
   const NT = NEW_TYPES[q.type];
   const titled = (!OWN_TITLE.includes(q.type) || missingData(q)) && !!q.text;
   const en = q.text_en && !(q.type === 'highlight' && !missingData(q));
+  const host = useRef(null);
   return (
-    <div className="duo-q">
+    <div className="duo-q" ref={host}>
       {/* النص القرائي: التعليمات ← النص ← أسئلته (كاملاً على أول سؤال، وزر «اقرأ النص» على بقية أسئلته) */}
       {!hidePassage && <QuestionPassage q={q} timed={timed} />}
       {NT && (q.type_label || q.auto_graded === false) && (
@@ -115,7 +120,7 @@ export default function QuestionBody({ q: rawQ, value, onChange, readOnly = fals
       {q.type === 'mcq' && (
         <div className={'options' + ((q.options || []).some(o => o.image) ? ' pics' : '')}>
           {(q.options || []).map((o, oi) => (
-            <button key={o.id} className={'option' + (value === o.id ? ' selected' : '') + (isMediaOnly(o) ? ' media-only' : '')} disabled={readOnly} onClick={() => set(o.id)}>
+            <button key={o.id} className={'option' + (value === o.id ? ' selected' : '') + (isMediaOnly(o) ? ' media-only' : '') + (isShortOpt(o.text) && !o.image ? ' short' : '')} disabled={readOnly} onClick={() => set(o.id)}>
               <span className="key">{KEYS[oi]}</span>
               <Picture src={o.image} alt={o.text || 'صورة الخيار'} zoom={false} ratio={o.image ? '1 / 1' : undefined} className="opt-pic" />
               {o.text && <span className="opt-t">{o.text}</span>}
@@ -145,16 +150,62 @@ export default function QuestionBody({ q: rawQ, value, onChange, readOnly = fals
       {/* نصي: fill_in_blank / short_answer / article (المقالي يصحّحه المعلم) */}
       {NT && <div className="qt-body">{missingData(q) ? <MissingData /> : <NT q={q} value={value} onChange={onChange} readOnly={readOnly} model={model} />}</div>}
 
-      {!NT && !['mcq', 'tf', 'arrange', 'match'].includes(q.type) && (
+      {!NT && !['mcq', 'tf', 'arrange', 'match'].includes(q.type) && <TextAnswer q={q} value={value} onChange={onChange} readOnly={readOnly} />}
+
+      {/* لوحة مفاتيح عربية على الشاشة لكل خانة كتابة في السؤال */}
+      {!readOnly && <ArabicKeyboard host={host} />}
+    </div>
+  );
+}
+
+/* إجابة نصية: fill_in_blank / short_answer / article — والقصيرة والممتدة يمكن كتابتها باليد («اكتب بيدك»)
+   الإجابة نص، أو { text, handwriting: رابط الصورة } حين يكتب بيده (يصحّحها المعلم) */
+const HAND_TYPES = ['short_answer', 'article', 'essay'];
+function TextAnswer({ q, value, onChange, readOnly }) {
+  const long = q.type === 'article' || q.type === 'essay';
+  const obj = value && typeof value === 'object' && !Array.isArray(value);
+  const text = obj ? value.text ?? '' : value ?? '';
+  const hand = obj ? value.handwriting || null : null;
+  const [pad, setPad] = useState(false);
+  const emit = (t, h) => onChange(h ? { text: t, handwriting: h } : t);
+  const canHand = HAND_TYPES.includes(q.type) && q.handwriting !== false;
+  return (
+    <>
+      {(!readOnly || text) && (
         <textarea
-          className="eng-input" dir="rtl" rows={q.type === 'article' || q.type === 'essay' ? 6 : 2}
+          className="eng-input" dir="rtl" rows={long ? 6 : 2}
           readOnly={readOnly}
-          style={{ width: '100%', marginTop: 14, fontSize: 17, textAlign: q.type === 'article' || q.type === 'essay' ? 'start' : 'center', lineHeight: 1.9 }}
-          value={value ?? ''} onChange={e => onChange(e.target.value)}
-          placeholder={q.type === 'article' || q.type === 'essay' ? 'اكتب فقرتك هنا… (يقيّمها معلمك)' : 'اكتب إجابتك هنا…'}
+          style={{ width: '100%', marginTop: 14, fontSize: 17, textAlign: long ? 'start' : 'center', lineHeight: 1.9 }}
+          value={text} onChange={e => emit(e.target.value, hand)}
+          placeholder={hand ? 'يمكنك أيضًا أن تكتب هنا (اختياري)…' : long ? 'اكتب فقرتك هنا… (يقيّمها معلمك)' : 'اكتب إجابتك هنا…'}
         />
       )}
-    </div>
+      {hand && !pad && (
+        <div className="hw-saved">
+          <div className="hw-h">✍️ كتابتك بخط يدك <small dir="ltr" data-tr-en>Your handwriting</small></div>
+          <img src={hand} alt="كتابتي بخط اليد" />
+          {!readOnly && (
+            <div className="qt-row" style={{ justifyContent: 'center' }}>
+              <button type="button" className="hint-btn" onClick={() => { clickSound(); setPad(true); }}>✍️ اكتب من جديد</button>
+              <button type="button" className="hint-btn" onClick={() => { clickSound(); emit(text, null); }}>🗑 احذف الكتابة</button>
+            </div>
+          )}
+          <small className="hw-note">👩‍🏫 يقيّمها معلمك</small>
+        </div>
+      )}
+      {canHand && !readOnly && !hand && !pad && (
+        <button type="button" className="hw-open" onClick={() => { clickSound(); setPad(true); }}>
+          <span aria-hidden="true">✍️</span><span className="tx"><b>اكتب بيدك</b><small dir="ltr" data-tr-en>Write by hand</small></span>
+        </button>
+      )}
+      {canHand && !readOnly && pad && (
+        <div className="hw-pad">
+          <div className="hw-h">✍️ اكتب بإصبعك أو بالفأرة على السطور ثم اضغط «حفظ» <small dir="ltr" data-tr-en>Write with your finger or mouse, then save</small></div>
+          <DrawingFree q={{ id: q.id }} value={null} onChange={(url) => { emit(text, url); setPad(false); }} readOnly={false} />
+          <button type="button" className="hint-btn" onClick={() => setPad(false)}>✕ إلغاء</button>
+        </div>
+      )}
+    </>
   );
 }
 

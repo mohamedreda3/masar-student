@@ -4,6 +4,7 @@ import QuestionBody, { realImg } from '../QuestionBody.jsx';
 import { NEW_TYPES, OWN_IMAGE } from '../QTypes.jsx';
 import { playClip, clickSound } from '../sounds.js';
 import { openFile } from '../FileViewer.jsx';
+import RubricTable from '../RubricTable.jsx';
 
 /* نتيجة الواجب / الاختبار المصحَّح — data.result من GET /assignments/:id (أفضل محاولة مصحَّحة)
    كل قيمة null أو فارغة تُخفى */
@@ -33,48 +34,13 @@ function AnswerView({ v }) {
       return <div style={{ display: 'grid', gap: 4 }}>{v.map((p, i) => <div key={i}>{p.left ?? p.left_text} ⟵ {p.right ?? p.right_text}</div>)}</div>;
     return <ol style={{ margin: 0, paddingInlineStart: 20 }}>{v.map((x, i) => <li key={i}>{x}</li>)}</ol>;
   }
+  if (typeof v === 'object' && 'handwriting' in v) // كتابة بخط اليد: { text, handwriting }
+    return <div style={{ display: 'grid', gap: 6 }}>{v.text && <span>{v.text}</span>}{v.handwriting && <img src={v.handwriting} alt="كتابتي بخط اليد" style={{ maxWidth: '100%', maxHeight: 220, borderRadius: 10, border: '1px solid var(--line)', background: '#fff' }} />}</div>;
   return <span>{String(v)}</span>;
 }
 
 /* سلّم التقييم كجدول: صف لكل معيار وعمود لكل مستوى — الخانة المظلّلة هي ما اختاره المعلم */
-const splitName = (s) => String(s || '').split(/[│|]/).map(x => x.trim()).filter(Boolean);
-function ScaleTableView({ t }) {
-  if (!t?.criteria?.length) return null;
-  const ch = t.choices || {};
-  return (
-    <div style={{ marginTop: 12 }}>
-      <div style={{ fontSize: 13, fontWeight: 900, marginBottom: 6 }}>📋 {t.name} <span style={{ color: 'var(--mute)', fontWeight: 700, fontSize: 11.5 }}>| Rating Scale</span></div>
-      <div style={{ overflowX: 'auto' }}>
-        <table style={{ width: '100%', minWidth: 520, borderCollapse: 'separate', borderSpacing: 4, fontSize: 12 }}>
-          <thead>
-            <tr>
-              <th style={{ textAlign: 'start', padding: '6px 8px', background: 'var(--wash)', borderRadius: 8 }}>المعيار <span style={{ color: 'var(--mute)', fontWeight: 600 }}>Criterion</span></th>
-              {t.levels.map(l => { const [ar, en] = splitName(l.name); return (
-                <th key={l.level} style={{ padding: '6px 8px', background: 'var(--wash)', borderRadius: 8 }}>{ar}{(l.name_en || en) && <div style={{ fontSize: 10.5, color: 'var(--mute)', fontWeight: 600, direction: 'ltr' }}>{l.name_en || en}</div>}</th>
-              ); })}
-            </tr>
-          </thead>
-          <tbody>
-            {t.criteria.map(c => (
-              <tr key={c.id}>
-                <td style={{ padding: '6px 8px', fontWeight: 800, background: 'var(--wash)', borderRadius: 8, verticalAlign: 'top' }}>{c.name}{c.name_en && <div style={{ fontSize: 10.5, color: 'var(--mute)', fontWeight: 600, direction: 'ltr' }}>{c.name_en}</div>}</td>
-                {t.levels.map(l => {
-                  const on = Number(ch[c.id]) === l.level;
-                  return (
-                    <td key={l.level} style={{ padding: '6px 8px', borderRadius: 8, verticalAlign: 'top', lineHeight: 1.7, whiteSpace: 'pre-line',
-                      background: on ? 'var(--purple, #7c5cff)' : 'var(--surface, #fff)', color: on ? '#fff' : 'var(--mute)', fontWeight: on ? 800 : 500, border: '1px solid var(--line)' }}>
-                      {c.cells?.[l.level]?.text || (on ? '✓' : '—')}
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
-}
+const ScaleTableView = ({ t }) => (t?.criteria?.length ? <div style={{ marginTop: 12 }}><RubricTable t={t} /></div> : null);
 
 const VISUAL_MODEL = ['multi_select', 'drag_drop', 'labeling', 'dropdown_fill', 'hotspot', 'highlight', 'table_organizer', 'early_years', 'composite', 'media_response'];
 
@@ -138,7 +104,7 @@ function QuestionCard({ q, showModel }) {
       ) : (
         <div className="eng-note" style={{ marginTop: 10, background: 'var(--wash)', borderRadius: 12, padding: '10px 14px' }}>
           <b style={{ display: 'block', fontSize: 12, color: 'var(--mute)' }}>إجابتي</b>
-          <AnswerView v={q.my_answer_text ?? q.my_answer} />
+          <AnswerView v={q.my_answer?.handwriting ? q.my_answer : (q.my_answer_text ?? q.my_answer)} />
         </div>
       )}
       {showModel && <ModelAnswer q={q} />}

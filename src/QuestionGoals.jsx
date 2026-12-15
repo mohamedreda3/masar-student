@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { clickSound } from './sounds.js';
+import RubricTable, { tableFromScale } from './RubricTable.jsx';
 
 /* ============================================================
    «ماذا أتعلم هنا؟» — أهداف الدرس · نواتج التعلم · سلّم التقييم
@@ -23,6 +24,13 @@ const objItemsEn = (o) => {
 const DIFF = { beginner: { n: 1, ar: 'سهل' }, intermediate: { n: 2, ar: 'متوسط' }, advanced: { n: 3, ar: 'متقدّم' } };
 /* أيقونة الصف حسب المهارة */
 const SKILL_ICO = (name = '') => (/كتاب/.test(name) ? '✏️' : /استماع|سماع/.test(name) ? '👂' : /تحدث|محادث|نطق/.test(name) ? '🗣️' : '📖');
+/* أيقونة المهارة: رسم SVG من الإدارة (بلون currentColor) يُرسم مباشرة بلون المهارة — لا كصورة <img> (كان يظهر مربعًا أبيض فارغًا) */
+export function SkillIcon({ skill }) {
+  const ico = String(skill?.icon || '').trim();
+  if (/^<svg[\s>]/i.test(ico) && !/<script|\son\w+=/i.test(ico)) return <span className="qg-skill-ico" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ico }} />;
+  if (/^(https?:|\/|data:image)/i.test(ico)) return <img src={ico} alt="" />;
+  return SKILL_ICO(skill?.name);
+}
 /* ألوان المستويات حين لا يرسلها الباك اند: الأعلى أخضر ثم كهرماني ثم مرجاني */
 const RANK_COLOR = ['#16a34a', '#f59e0b', '#fb7185'];
 const sortedLevels = (rs) => [...(rs?.levels || [])].sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
@@ -122,7 +130,7 @@ function GoalsSheet({ G, S, tab, setTab, onClose, timed }) {
         <div className="qg-head">
           <div>
             <h3>ماذا أتعلم هنا؟</h3>
-            {S && <span className="qg-skill" style={{ background: tint(S.color), color: S.color }}>{S.icon ? <img src={S.icon} alt="" /> : SKILL_ICO(S.name)}{S.name}</span>}
+            {S && <span className="qg-skill" style={{ background: tint(S.color), color: S.color }}><SkillIcon skill={S} />{S.name}</span>}
           </div>
           {timed && <span className="qg-timed">⏱ الوقت مستمر</span>}
           <button type="button" className="modal-close" onClick={onClose} aria-label="إغلاق">✕</button>
@@ -172,7 +180,7 @@ function Outcomes({ list }) {
         const c = o.skill?.color;
         return (
           <div className="qg-card qg-out" key={o.id}>
-            {o.skill && <span className="qg-skill sm" style={{ background: tint(c), color: c }}>{o.skill.icon ? <img src={o.skill.icon} alt="" /> : SKILL_ICO(o.skill.name)}{o.skill.name}</span>}
+            {o.skill && <span className="qg-skill sm" style={{ background: tint(c), color: c }}><SkillIcon skill={o.skill} />{o.skill.name}</span>}
             <div className="qg-out-t">{o.title}{o.title_en && <small className="qg-en" dir="ltr" style={{ textAlign: 'right', marginTop: 4 }}>{o.title_en}</small>}</div>
           </div>
         );
@@ -183,52 +191,11 @@ function Outcomes({ list }) {
 }
 
 function Scale({ rs }) {
-  const levels = sortedLevels(rs);
-  const [open, setOpen] = useState(null);
-  const top = levels[0];
+  const top = sortedLevels(rs)[0];
   return (
     <>
-      {rs.name && <div className="qg-t">{rs.name}{rs.name_en && <small className="qg-en">{rs.name_en}</small>}</div>}
-      {rs.description && <p className="qg-p">{rs.description}</p>}
-      <div className="qg-ladder">
-        {levels.map((lv, i) => {
-          const c = levelColor(lv, i, levels.length);
-          return (
-            <div className="qg-step" key={lv.name + i} style={{ '--c': c, background: tint(c, '1a'), borderColor: c }}>
-              <span className="qg-lv" style={{ background: c }}>{i === 0 ? '🏆 ' : ''}{lv.name}{lv.name_en && <small>{lv.name_en}</small>}</span>
-              <span className="qg-lv-stars" aria-hidden="true">{'⭐'.repeat(Math.max(1, levels.length - i))}</span>
-              {lv.description && <div className="qg-lv-d">{lv.description}</div>}
-            </div>
-          );
-        })}
-      </div>
-      {top && <div className="qg-tip">هكذا سيقيّم معلمك إجابتك — حاول أن تصل إلى «{top.name}» ⭐</div>}
-      {(rs.criteria || []).map(c => {
-        const on = open === c.id;
-        return (
-          <div className={'qg-crit' + (on ? ' on' : '')} key={c.id}>
-            <button type="button" className="qg-crit-h" onClick={() => { clickSound(); setOpen(on ? null : c.id); }} aria-expanded={on}>
-              <span className="t">{c.name}</span>
-              <span className="x" aria-hidden="true">{on ? '−' : '+'}</span>
-            </button>
-            {on && (
-              <div className="qg-crit-b">
-                {c.description && <p className="qg-p">{c.description}</p>}
-                {levels.map((lv, i) => {
-                  const t = critText(c, lv);
-                  if (!t) return null;
-                  return (
-                    <div className="qg-crit-row" key={lv.name + i}>
-                      <span className="dot" style={{ background: levelColor(lv, i, levels.length) }} aria-hidden="true" />
-                      <b>{lv.name}</b><span>{t}</span>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        );
-      })}
+      <RubricTable t={tableFromScale(rs)} />
+      {top && <div className="qg-tip">هكذا سيقيّم معلمك إجابتك — حاول أن تصل إلى «{top.name}» ⭐<small className="qg-en" dir="ltr">This is how your teacher will assess your answer</small></div>}
     </>
   );
 }

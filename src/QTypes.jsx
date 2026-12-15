@@ -578,7 +578,7 @@ function paintPaper(o, w, h, paper, k) {
     for (let y = 0; y < h; y += 28 * k) { o.beginPath(); o.moveTo(0, y); o.lineTo(w, y); o.stroke(); }
   }
 }
-function DrawingFree({ q, value, onChange, readOnly }) {
+export function DrawingFree({ q, value, onChange, readOnly }) {
   const cv = useRef(null);
   const hist = useRef([]);
   const bg = q.background_image || null;   // الصورة كما ترجع من الباك اند

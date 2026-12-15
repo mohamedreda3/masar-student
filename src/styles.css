@@ -4847,3 +4847,118 @@ html.ar-only .bi-en { display: none !important; }
 .station .part-done small { font-weight: 600; opacity: .75; font-size: 10px; }
 /* overflow-x: hidden على html/body يكسر position: sticky — clip يمنع التمرير الأفقي دون إنشاء حاوية تمرير */
 @media (max-width: 900px) { html:has(.exam-pg), html:has(.exam-pg) body { overflow-x: clip; } }
+
+/* المعلم أخفى الترجمة الإنجليزية لفصل الطالب (إعداد لكل فصل من بوابة المعلم) — عناصر الترجمة في التعليمات والنص والأسئلة والخيارات */
+html.teacher-ar-only .qg-en, html.teacher-ar-only .qp-text-en, html.teacher-ar-only .ms-en, html.teacher-ar-only .lp-oc-en, html.teacher-ar-only .lp-hero-desc-en, html.teacher-ar-only .bi-en, html.teacher-ar-only .al-en, html.teacher-ar-only .ar-en, html.teacher-ar-only [data-tr-en] { display: none !important; }
+
+/* ===== نقاط 11 ديسمبر (1–13): صفحة الدرس ===== */
+/* 3 · الوصف: الإنجليزي في سطر خاص، من اليسار وبخط أصغر */
+.lp-hero-desc-en { margin: 4px 0 0; opacity: .8; font-size: 13px; line-height: 1.6; max-width: 640px; direction: ltr; text-align: left; }
+html.teacher-ar-only .lp-hero-desc-en { display: none !important; }
+/* 4 · بطاقات الهيرو أزرار تنقل إلى جزئها، والإنجليزية تحتها */
+.lp-hero-chips button { display: inline-flex; flex-direction: column; align-items: center; background: rgba(255,255,255,.95); color: var(--brand-ink); padding: 6px 12px; border-radius: 12px; font: inherit; font-size: 13px; font-weight: 800; border: 0; cursor: pointer; line-height: 1.35; transition: transform .15s, box-shadow .15s; }
+.lp-hero-chips button small { font-size: 10.5px; font-weight: 600; opacity: .7; direction: ltr; }
+.lp-hero-chips button:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(0,0,0,.15); }
+html.teacher-ar-only .lp-hero-chips button small { display: none; }
+/* 1 · «التالي: الجزء 2» أعلى الصفحة بعد تسليم الأسئلة */
+.lp-cta-next { background: var(--green, #10B981); color: #fff; }
+.lp-cta-next .t { font-weight: 800; display: inline-flex; flex-direction: column; align-items: flex-start; line-height: 1.3; width: auto; height: auto; border-radius: 0; background: none; color: inherit; }
+.lp-cta-next .t { white-space: nowrap; }
+@media (max-width: 760px) { .lp-cta-next { width: 100%; justify-content: space-between; } .lp-cta-next .t { white-space: normal; flex: 1; } }
+.lp-cta-next .t small { font-size: 11px; font-weight: 600; opacity: .85; direction: ltr; }
+.lp-cta-next > span:last-child { background: #fff; color: var(--green-deep, #047857); }
+.lp-score .lp-next-btn { margin-inline-start: auto; }
+/* 2 · الغلاف يُكبَّر عند الضغط */
+button.lp-hero-img { display: block; width: 100%; padding: 0; font: inherit; cursor: zoom-in; }
+/* 5/6 · صور الدرس كلها في «شاهد» بالترتيب، وتُكبَّر عند الضغط */
+.lp-pics { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+.lp-pic { margin: 0; background: #fff; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.lp-pic .pic { display: block; width: 100%; aspect-ratio: 4 / 3; background: var(--wash, #f8fafc); }
+.lp-pic .pic img { width: 100%; height: 100%; object-fit: contain; }
+.lp-pic figcaption { padding: 8px 10px; font-size: 13px; line-height: 1.5; display: flex; flex-direction: column; gap: 2px; }
+.lp-pic figcaption span { color: var(--mute); font-size: 12px; }
+/* 8 · خيار من حرف أو حرفين: خط كبير */
+.option.short .opt-t { font-size: 40px; line-height: 1.2; font-weight: 800; }
+/* 9 · أيقونة المهارة (SVG) بلون المهارة */
+.qg-skill-ico { display: inline-grid; place-items: center; width: 16px; height: 16px; }
+.qg-skill-ico svg { width: 16px; height: 16px; }
+/* 10 · بطاقات المفردات: مدمجة، بصورة ومعنى، وتنقلب */
+.tk-vocab2 { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; }
+.tk-vocab2 .tk-word { padding: 34px 8px 10px; gap: 2px; min-height: 0; }
+.tk-vocab2 .tk-word .snd { width: 24px; height: 24px; font-size: 12px; top: 6px; inset-inline-start: 6px; }
+.tk-vocab2 .tk-word b, .tk-vocab2 .tk-word small { overflow-wrap: anywhere; }
+.tk-vocab2 .tk-word .pic { height: 74px; margin-bottom: 2px; }
+.tk-vocab2 .tk-word b { font-size: 18px; line-height: 1.4; text-align: center; }
+.tk-vocab2 .tk-word b.en { font-family: inherit; font-size: 15px; }
+.tk-vocab2 .tk-word small { text-align: center; }
+.tk-vocab2 button.snd { border: 0; cursor: pointer; font: inherit; font-size: 13px; padding: 0; }
+.tk-flip-hint { position: absolute; top: 8px; inset-inline-end: 8px; font-size: 12px; color: var(--mute); }
+.tk-word.flipped { background: #f0fdf4; border-color: #6ee7b7; }
+/* 13 · اسم الدرس في خريطة الرحلة: حتى ثلاثة أسطر */
+.lp-map-card .station .t { -webkit-line-clamp: 3; }
+/* 2 · الشاشات الأضيق من 760: غلاف صغير بجانب العنوان (لا فوقه) */
+@media (max-width: 760px) {
+  .lp-hero { grid-template-columns: 1fr 124px; gap: 14px; align-items: start; }
+  .lp-hero-side { order: 0; max-width: none; }
+  .lp-hero-img { border-width: 3px; border-radius: 16px; }
+  .lp-hero-img.ph { font-size: 44px; }
+  .lp-ring { width: 58px; height: 58px; bottom: -18px; right: -6px; }
+  .lp-ring svg { inset: 5px; width: calc(100% - 10px); height: calc(100% - 10px); }
+  .lp-ring b { font-size: 13px; }
+  .lp-ring small { display: none; }
+}
+@media (max-width: 420px) {
+  .lp-hero { grid-template-columns: 1fr 96px; }
+}
+
+/* ===== بانتظار تقييم المعلم (لا ✓ ولا ✗) ===== */
+.lp-verdict.wait, .lp-qcard-head .lp-verdict.wait { background: var(--lav-soft); color: var(--brand); }
+
+/* ===== لوحة المفاتيح العربية على الشاشة ===== */
+.akb { margin-top: 12px; }
+.akb-toggle { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px; border: 1.5px dashed var(--line); background: var(--surface, #fff); color: var(--ink, #1e293b); cursor: pointer; font: inherit; }
+.akb-toggle.on { border-style: solid; border-color: var(--brand); background: var(--lav-soft); }
+.akb-toggle .tx { display: flex; flex-direction: column; line-height: 1.25; text-align: start; }
+.akb-toggle b { font-size: 13px; font-weight: 800; }
+.akb-toggle small, .hw-open small { font-size: 10.5px; color: var(--mute); font-weight: 600; }
+.akb-pad { margin-top: 8px; padding: 8px; border-radius: 16px; background: var(--wash, #f8fafc); border: 1px solid var(--line); display: grid; gap: 6px; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.akb-row { display: flex; gap: 5px; justify-content: center; }
+.akb-k { flex: 1 1 0; min-width: 0; max-width: 54px; height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface, #fff); color: var(--ink, #1e293b); font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; box-shadow: 0 2px 0 var(--line); }
+.akb-k:active { transform: translateY(2px); box-shadow: none; background: var(--lav-soft); }
+.akb-k small { font-size: 9.5px; color: var(--mute); font-weight: 600; }
+.akb-k.fn { max-width: 90px; font-size: 13px; flex-grow: 1.6; }
+.akb-k.fn.on { background: var(--lav-soft); border-color: var(--brand); color: var(--brand); }
+.akb-k.space { max-width: none; flex-grow: 4; font-size: 13px; }
+.akb-mark { font-size: 22px; }
+@media (max-width: 520px) { .akb-row { gap: 3px; } .akb-k { height: 40px; font-size: 17px; border-radius: 8px; } .akb-pad { padding: 6px 4px; } }
+
+/* ===== اكتب بيدك ===== */
+.hw-open { margin-top: 10px; display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 14px; border: 1.5px solid var(--brand); background: var(--lav-soft); color: var(--brand); cursor: pointer; font: inherit; font-size: 20px; }
+.hw-open .tx { display: flex; flex-direction: column; text-align: start; line-height: 1.25; }
+.hw-open b { font-size: 14px; font-weight: 800; }
+.hw-pad, .hw-saved { margin-top: 12px; padding: 10px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface, #fff); display: grid; gap: 8px; }
+.hw-h { font-size: 13px; font-weight: 800; }
+.hw-h small { display: block; font-size: 10.5px; color: var(--mute); font-weight: 600; }
+.hw-saved img { max-width: 100%; max-height: 260px; border-radius: 12px; border: 1px solid var(--line); background: #fff; justify-self: center; }
+.hw-note { text-align: center; color: var(--brand); font-weight: 800; }
+
+/* ===== مقياس الأداء كجدول (كيف أُقيَّم + نتيجة التصحيح) ===== */
+.rbt-title { font-size: 14px; font-weight: 900; margin-bottom: 4px; }
+.rbt-title small { display: block; font-size: 11px; color: var(--mute); font-weight: 600; }
+.rbt-desc { font-size: 12.5px; color: var(--mute); margin: 0 0 6px; }
+.rbt-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; margin-top: 6px; border-radius: 12px; }
+.rbt-table { width: 100%; min-width: 480px; border-collapse: separate; border-spacing: 4px; font-size: 12px; }
+.rbt-table th, .rbt-table td { padding: 7px 8px; border-radius: 9px; vertical-align: top; line-height: 1.7; }
+.rbt-table thead th { background: var(--lav-soft); color: var(--ink, #1e293b); font-weight: 900; text-align: center; vertical-align: bottom; }
+.rbt-table th small { display: block; font-size: 10px; color: var(--mute); font-weight: 600; }
+.rbt-pts { display: inline-block; margin-top: 3px; padding: 1px 8px; border-radius: 999px; background: var(--surface, #fff); color: var(--brand); font-size: 11px; font-weight: 900; }
+.rbt-pts small { display: inline !important; }
+.rbt-table .rbt-crit { text-align: start; background: var(--wash, #f8fafc); font-weight: 800; min-width: 110px; position: sticky; right: 0; z-index: 1; }
+.rbt-table td { background: var(--surface, #fff); border: 1px solid var(--line); color: var(--ink, #334155); white-space: pre-line; }
+.rbt-table td.off { color: var(--mute); }
+.rbt-table td.on { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 800; }
+.rbt-tick { display: inline-flex; width: 18px; height: 18px; border-radius: 50%; background: #fff; color: var(--brand); font-size: 11px; font-weight: 900; align-items: center; justify-content: center; margin-inline-end: 4px; }
+.rbt-dash { color: var(--mute); display: block; text-align: center; }
+.rbt-legend { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 11.5px; color: var(--mute); margin-top: 6px; }
+.rbt-legend i { width: 14px; height: 14px; border-radius: 4px; background: var(--brand); display: inline-block; }
+.qg-body .rbt-table { min-width: 420px; font-size: 11.5px; }

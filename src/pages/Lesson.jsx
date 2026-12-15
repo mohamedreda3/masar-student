@@ -1,8 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Picture } from '../media.jsx';
+import { openFile } from '../FileViewer.jsx';
 import { Logo, Empty, Crumbs } from '../components.jsx';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import RubricTable from '../RubricTable.jsx';
 import api from '../api/client.js';
 import { useApi, useHome, activityLink, ST, photoOnly, usePageTitle } from '../api/useApi.js';
 import { playClip, dingSound, buzzSound, clickSound, onAudio, stopAudio } from '../sounds.js';
@@ -20,6 +22,19 @@ import QuestionBody, { isAnswered } from '../QuestionBody.jsx';
    journey = شريط الخطوات · gallery/passage = النص · task = صح/خطأ · self_check · mascot · helpers */
 
 const realImg = (src) => (typeof src === 'string' && src.trim() ? src : null);   // الصورة كما ترجع — null فقط عند غيابها
+
+/* «عربي | English» في حقل واحد → { ar, en } (الإنجليزي في سطر خاص تحته) */
+const splitBi = (text) => {
+  if (!text) return { ar: null, en: null };
+  const m = String(text).split(/\s+\|\s+/);
+  if (m.length < 2 || !/[A-Za-z]/.test(m.slice(1).join(' '))) return { ar: String(text).trim(), en: null };
+  return { ar: m[0].trim(), en: m.slice(1).join(' | ').trim() };
+};
+/* صور الدرس كلها بترتيب الإدارة (الأولى = الغلاف) + صور أقسام محتوى الدرس */
+const lessonPics = (P) => (P.gallery || []).filter(g => realImg(g.url));
+const showPics = (P) => { const g = lessonPics(P); return g.length > 1 || g.some(x => x.source === 'section'); };
+/* الانتقال إلى خطوة في الدرس من أي مكان في الصفحة (بطاقات الهيرو) */
+const gotoStep = (k) => window.dispatchEvent(new CustomEvent('lp-goto', { detail: k }));
 
 const lessonPct = (P) => { const st = P?.journey || []; return st.length ? Math.round(st.filter(a => a.status === 'completed').length / st.length * 100) : 0; };
 /* شريط الجلسة المركّز — بلا نقاط ولا شارات (قاعدة العميل: لا مشتتات داخل التمرين) */
@@ -132,8 +147,15 @@ function ToolsPanel({ P }) {
 }
 
 /* الهيرو: اسم الدرس + التقدم + زر المتابعة */
-function LessonHero({ P }) {
+function LessonHero({ P, finished }) {
   const nav = useNavigate();
+  const desc = splitBi(P.lesson.description);
+  const descEn = P.lesson.description_en || desc.en;
+  const nl = P.next_lesson;
+  // بعد تسليم أسئلة الجزء: الزر الأول في أعلى الصفحة هو «التالي: الجزء التالي»
+  const showNextPart = !!nl && (finished || !!P.task?.submitted);
+  const goNextPart = () => { clickSound(); if (nl.is_locked) return showToast(`«${nl.name}» يُفتح بعد إنهاء هذا الجزء`, '🔒'); nav('/lesson?id=' + nl.id); window.scrollTo({ top: 0 }); };
+  const hasWatch = P.videos?.length > 0 || showPics(P);
   const steps = P.journey || [];
   const done = steps.filter(a => a.status === 'completed').length;
   const pct = lessonPct(P);
@@ -147,16 +169,23 @@ function LessonHero({ P }) {
         <div className="lp-hero-badge">{P.unit?.title}</div>
         <h1>{P.lesson.name || P.passage?.title}</h1>
         {(P.lesson.name_en || P.passage?.title_en) && <div className="lp-hero-en">{P.lesson.name_en || P.passage?.title_en}</div>}
-        {P.lesson.description && <p className="lp-hero-desc">{P.lesson.description}</p>}
+        {desc.ar && <p className="lp-hero-desc">{desc.ar}</p>}
+        {descEn && <p className="lp-hero-desc-en" dir="ltr">{descEn}</p>}
+        {/* كل بطاقة تنقل إلى جزئها في الدرس */}
         <div className="lp-hero-chips">
-          {P.videos?.length > 0 && <span>🎬 {P.videos.length} فيديو</span>}
-          {P.task?.questions?.length > 0 && <span>✍️ {P.task.questions.length} سؤال</span>}
-          {steps.length > 0 && <span>🧩 {steps.length} أنشطة إضافية</span>}
-          {P.stories?.length > 0 && <span>📚 {P.stories.length} قصة</span>}
+          {P.videos?.length > 0 && hasWatch && <button type="button" onClick={() => gotoStep('watch')}>🎬 {P.videos.length} فيديو <small data-tr-en>Video</small></button>}
+          {P.task?.questions?.length > 0 && <button type="button" onClick={() => gotoStep('practice')}>✍️ {P.task.questions.length} سؤال <small data-tr-en>Questions</small></button>}
+          {steps.length > 0 && <button type="button" onClick={() => gotoStep('play')}>🧩 {steps.length} أنشطة إضافية <small data-tr-en>Extra activities</small></button>}
+          {P.stories?.length > 0 && <button type="button" onClick={() => gotoStep('stories')}>📚 {P.stories.length} قصة <small data-tr-en>Stories</small></button>}
         </div>
         <div className="lp-hero-ctas">
-          <button className="lp-cta" onClick={() => { clickSound(); document.getElementById('lesson-core')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>
-            {P.task?.submitted ? 'راجع الدرس' : 'ابدأ الدرس'} <span>←</span>
+          {showNextPart && (
+            <button className="lp-cta lp-cta-next" onClick={goNextPart}>
+              <b className="t">التالي: {nl.name}<small data-tr-en>Next part</small></b> <span>←</span>
+            </button>
+          )}
+          <button className={'lp-cta' + (showNextPart ? ' ghost' : '')} onClick={() => { clickSound(); document.getElementById('lesson-core')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>
+            {P.task?.submitted || finished ? 'راجع الدرس' : 'ابدأ الدرس'} {!showNextPart && <span>←</span>}
           </button>
           {nextAct && (
             <button className="lp-cta ghost" onClick={() => { clickSound(); nav(activityLink(P.lesson.id, nextAct.activity_id)); }}>
@@ -166,7 +195,9 @@ function LessonHero({ P }) {
         </div>
       </div>
       <div className="lp-hero-side">
-        {img ? <div className="lp-hero-img"><img src={img} alt="" /></div> : <div className="lp-hero-img ph">📘</div>}
+        {img
+          ? <button type="button" className="lp-hero-img zoomable" title="اضغط لتكبير الصورة" onClick={() => openFile({ url: img, name: P.lesson.name || 'صورة الدرس', file_type: 'image' })}><img src={img} alt="" /></button>
+          : <div className="lp-hero-img ph">📘</div>}
         <div className="lp-ring" title="تقدمك في الدرس">
           <svg viewBox="0 0 80 80"><circle cx="40" cy="40" r={R} className="bg" /><circle cx="40" cy="40" r={R} className="fg" strokeDasharray={C} strokeDashoffset={C - (C * pct) / 100} /></svg>
           <div><b>{pct}%</b><small>تقدمك</small></div>
@@ -299,18 +330,31 @@ const VIDEO_GROUPS = [
   { k: 'grammar', ico: '📐', t: 'فيديو النحو', e: 'Grammar' },
   { k: null, ico: '🎬', t: 'فيديوهات الدرس', e: 'Lesson videos' },
 ];
-function WatchPanel({ videos, poster, next = [], onPick }) {
+function WatchPanel({ videos, poster, pics = [], next = [], onPick }) {
   const groups = VIDEO_GROUPS.map(g => ({ ...g, list: videos.filter(v => (v.category || null) === g.k) })).filter(g => g.list.length);
-  const titled = groups.length > 1 || groups[0]?.k;
+  const titled = groups.length > 1 || groups[0]?.k || pics.length > 0;
   return (
     <div className="lp-panel lp-watch">
       <div className="lp-watch-main">
         {groups.map(g => (
           <section key={g.k || 'other'} className="lp-vsec">
             {titled && <div className="lp-vsec-head"><span>{g.ico}</span><b>{g.t}</b><small>{g.e}</small></div>}
-            {g.list.map(v => <LessonVideo key={v.id} v={v} poster={poster} />)}
+            {g.list.map(v => <LessonVideo key={v.id} v={v} poster={v.poster || poster} />)}
           </section>
         ))}
+        {pics.length > 0 && (
+          <section className="lp-vsec">
+            <div className="lp-vsec-head"><span>🖼️</span><b>صور الدرس</b><small>Lesson pictures</small></div>
+            <div className="lp-pics">
+              {pics.map(g => (
+                <figure key={g.id} className="lp-pic">
+                  <Picture src={g.url} alt={g.alt || g.name || 'صورة الدرس'} cut={false} />
+                  {(g.source === 'section' && g.name) || g.description ? <figcaption>{g.source === 'section' && g.name && <b>{g.name}</b>}{g.description && <span>{g.description}</span>}</figcaption> : null}
+                </figure>
+              ))}
+            </div>
+          </section>
+        )}
       </div>
       {next.length > 0 && (
         <aside className="lp-watch-side">
@@ -506,7 +550,7 @@ export const partDoneIds = () => { try { return JSON.parse(localStorage.getItem(
 const markPartDone = (id) => { try { const l = partDoneIds(); if (!l.includes(String(id))) localStorage.setItem(PART_DONE_KEY, JSON.stringify([...l, String(id)].slice(-500))); } catch { /* private mode */ } };
 
 /* تبويب «تدرّب»: سؤال واحد في المرة (كل الأنواع) + خريطة الأسئلة + تحقق من نفسك */
-function PracticePanel({ P, next }) {
+function PracticePanel({ P, next, nextPart, onDone }) {
   const { reload: reloadHome } = useHome();
   const task = P.task;
   const qs = task?.questions || [];
@@ -560,6 +604,7 @@ function PracticePanel({ P, next }) {
     setBusy(true);
     api.submitLessonTask(P.lesson.id, qs.map(x => ({ question_id: x.id, answer: ans[x.id] ?? null }))).then(r => {
       setRes(r); setI(0);
+      onDone?.();
       if ((r.correct_count ?? 0) > 0) markPartDone(P.lesson.id);
       setTimeout(() => finishRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 120);
       r.percentage >= 60 ? dingSound() : buzzSound();
@@ -619,13 +664,14 @@ function PracticePanel({ P, next }) {
                 <small dir="ltr">Well done! You have finished Part {partNo}</small>
                 <span className="lp-done-chip"><DoneIcon /> مكتمل <small>Completed</small></span>
               </div>
-              {next && <button className="lp-next-btn" onClick={next.go}><span className="tx"><b>{next.ar}</b><small>{next.en}</small></span><span className="a">←</span></button>}
+              {(nextPart || next) && <button className="lp-next-btn" onClick={(nextPart || next).go}><span className="tx"><b>{(nextPart || next).ar}</b><small>{(nextPart || next).en}</small></span><span className="a">←</span></button>}
             </div>
           )}
           {res && (
             <div className={'lp-score' + ((res.percentage ?? 0) >= 60 ? ' good' : '')} ref={scored > 0 ? undefined : finishRef}>
-              <span>{scored > 0 ? '' : '💪 استمر في التدريب! '}نتيجتك {res.correct_count ?? res.answers?.filter(a => a.is_correct).length} من {res.questions_count ?? qs.length}</span>
+              <span>{scored > 0 ? '' : '💪 استمر في التدريب! '}نتيجتك {res.correct_count ?? res.answers?.filter(a => a.is_correct).length} من {(res.questions_count ?? qs.length) - (res.answers?.filter(a => a.is_correct === null).length || 0)}{res.answers?.some(a => a.is_correct === null) && <small> · {res.answers.filter(a => a.is_correct === null).length} بانتظار تقييم المعلم</small>}</span>
               <button className="lp-retry" onClick={retry}>↻ حاول مرة أخرى</button>
+              {scored === 0 && nextPart && <button className="lp-next-btn" onClick={nextPart.go}><span className="tx"><b>{nextPart.ar}</b><small>{nextPart.en}</small></span><span className="a">←</span></button>}
             </div>
           )}
 
@@ -645,7 +691,7 @@ function PracticePanel({ P, next }) {
                 <span className="lp-qlabel">سؤال</span>
                 <span className="n">{i + 1}</span>
                 {skill && <span className="lp-skill">{skill}</span>}
-                {v !== undefined && <span className={'lp-verdict' + (v ? ' ok' : '')}>{v ? '✓ إجابة صحيحة' : '✗ إجابة غير صحيحة'}</span>}
+                {v === null ? <span className="lp-verdict wait">📝 بانتظار تقييم المعلم</span> : v !== undefined && <span className={'lp-verdict' + (v ? ' ok' : '')}>{v ? '✓ إجابة صحيحة' : '✗ إجابة غير صحيحة'}</span>}
               </div>
               <div className="lp-qbody"><QuestionBody q={q} value={ans[q.id]} onChange={(val) => !res && v === undefined && answer(q, val)} readOnly={!!res || v !== undefined} /></div>
               {res && v === false && <PracticeThis iv={q.intervention} />}
@@ -655,7 +701,15 @@ function PracticePanel({ P, next }) {
                   {v === true && <><b>🎉 إجابة صحيحة! أحسنت</b>{!last && <button className="lp-check-btn" onClick={() => go(i + 1)}>السؤال التالي ←</button>}</>}
                   {v === false && <><b>✗ إجابة غير صحيحة — حاول مرة أخرى</b><button className="lp-check-btn ghost" onClick={() => tryAgain(q)}>↻ أعد المحاولة</button></>}
                   {v === false && <PracticeThis iv={q.intervention} />}
-                  {v === null && <b>📝 حُفظت إجابتك — يقيّمها معلمك</b>}
+                  {v === null && !(task.teacher_reviews?.[q.id]?.status === 'graded') && <b>📝 حُفظت إجابتك — يقيّمها معلمك</b>}
+                </div>
+              )}
+              {/* graded by the teacher (GET page → task.teacher_reviews) */}
+              {task.teacher_reviews?.[q.id]?.status === 'graded' && (
+                <div className="lp-check ok">
+                  <b>✅ صحّحها معلمك: {task.teacher_reviews[q.id].points} من {task.teacher_reviews[q.id].max_points}</b>
+                  {task.teacher_reviews[q.id].feedback && <small style={{ display: 'block' }}>ملاحظة المعلم: {task.teacher_reviews[q.id].feedback}</small>}
+                  {task.teacher_reviews[q.id].rubric?.criteria?.length > 0 && <div style={{ width: '100%', marginTop: 8 }}><RubricTable t={{ ...task.teacher_reviews[q.id].rubric, choices: task.teacher_reviews[q.id].rubric.choices || {} }} /></div>}
                 </div>
               )}
             </div>
@@ -693,6 +747,37 @@ function PracticePanel({ P, next }) {
   );
 }
 
+/* بطاقة مفردة مدمجة: صورة (الوجه، أو الظهر إن لم توجد) + الكلمة + المعنى الإنجليزي + صوت — وتنقلب عند الضغط كما في نشاط البطاقات */
+function VocabCard({ v, on, play }) {
+  const [flip, setFlip] = useState(false);
+  const photo = photoOnly(v.front_image) || photoOnly(v.back_image);
+  const backPhoto = photoOnly(v.back_image) || photo;
+  const meaning = v.back_text_en || v.front_text_en || (/[A-Za-z]/.test(v.back_text || '') ? v.back_text : null);
+  const backAr = v.back_text && v.back_text !== meaning ? v.back_text : null;
+  const snd = v.front_audio || v.back_audio;
+  return (
+    <div className={'tk-word tk-flip' + (on ? ' on' : '') + (flip ? ' flipped' : '')} role="button" tabIndex={0} aria-pressed={flip}
+      onClick={() => { clickSound(); setFlip(f => !f); }} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setFlip(f => !f); } }}>
+      {!flip ? (
+        <>
+          {photo && <span className="pic"><Picture src={photo} alt="" zoom={false} /></span>}
+          <b>{v.front_text}</b>
+          {meaning && <small dir="ltr" data-tr-en>{meaning}</small>}
+        </>
+      ) : (
+        <>
+          {backPhoto && <span className="pic"><Picture src={backPhoto} alt="" zoom={false} /></span>}
+          {meaning && <b className="en" dir="ltr" data-tr-en>{meaning}</b>}
+          {backAr && <small>{backAr}</small>}
+          {!meaning && !backAr && <b>{v.front_text}</b>}
+        </>
+      )}
+      <span className="tk-flip-hint" aria-hidden="true">↻</span>
+      {snd && <button type="button" className="snd" aria-label={'استمع: ' + v.front_text} onClick={(e) => { e.stopPropagation(); play(); }}>🔊</button>}
+    </div>
+  );
+}
+
 function Tools({ P, only }) {
   const H = P.helpers || {};
   const phrases = H.phrases || [];
@@ -703,18 +788,8 @@ function Tools({ P, only }) {
   const play = (id, src) => { if (!src) return; setPlaying(id); playClip(src); setTimeout(() => setPlaying(p => (p === id ? null : p)), 1600); };
 
   if (only === 'vocab') return (
-    <div className="tk-grid tk-vocab">
-      {vocab.map(v => {
-        const photo = photoOnly(v.front_image);
-        return (
-          <button type="button" key={v.id} className={'tk-word' + (playing === 'v' + v.id ? ' on' : '')} disabled={!v.front_audio} onClick={() => play('v' + v.id, v.front_audio)}>
-            <span className="pic">{photo ? <Picture src={photo} alt="" zoom={false} /> : <span className="ph">🃏</span>}</span>
-            <b>{v.front_text}</b>
-            {v.front_text_en && <small>{v.front_text_en}</small>}
-            {v.front_audio && <span className="snd">🔊</span>}
-          </button>
-        );
-      })}
+    <div className="tk-grid tk-vocab tk-vocab2">
+      {vocab.map(v => <VocabCard key={v.id} v={v} on={playing === 'v' + v.id} play={() => play('v' + v.id, v.front_audio || v.back_audio)} />)}
     </div>
   );
 
@@ -792,14 +867,14 @@ function StepNext({ next }) {
   );
 }
 
-function LessonBody({ P }) {
+function LessonBody({ P, onDone }) {
   const nav = useNavigate();
   const pass = P.passage;
   const H = P.helpers || {};
   const hasTools = (H.phrases?.length || 0) + (H.vocabulary?.length || 0) + (H.pronunciation?.length || 0) > 0 || !!H.grammar || P.learning_outcomes?.length > 0;
   // الخطوات المرقّمة: 1 شاهد · 2 اقرأ واستمع · 3 تدرّب · 4 العب
   const steps = [
-    P.videos?.length > 0 && { k: 'watch', ico: '🎬', t: 'شاهد', e: 'Watch', n: P.videos.length },
+    (P.videos?.length > 0 || showPics(P)) && { k: 'watch', ico: '🎬', t: 'شاهد', e: 'Watch', n: P.videos?.length || lessonPics(P).length },
     (pass?.paragraphs?.length > 0 || pass?.audio) && { k: 'read', ico: '📖', t: 'اقرأ واستمع', e: 'Read and listen' },
     (P.task?.questions?.length > 0 || P.self_check?.items?.length > 0) && { k: 'practice', ico: '✍️', t: 'تدرّب', e: 'Practise', n: P.task?.questions?.length },
     P.journey?.length > 0 && { k: 'play', ico: '🧩', t: 'العب', e: 'Play', n: P.journey.length },
@@ -817,12 +892,22 @@ function LessonBody({ P }) {
     const y = barRef.current?.getBoundingClientRect().top + window.scrollY - 70;
     if (barRef.current && (toTop || barRef.current.getBoundingClientRect().top < 60)) window.scrollTo({ top: y, behavior: 'smooth' });
   };
+  // بطاقات الهيرو (فيديو · سؤال · أنشطة إضافية) تنقل إلى خطوتها
+  useEffect(() => {
+    const on = (e) => { if (tabs.some(t => t.k === e.detail)) pick(e.detail, true); };
+    window.addEventListener('lp-goto', on);
+    return () => window.removeEventListener('lp-goto', on);
+  });
   // ما بعد الخطوة k: الخطوة التالية، أو بعد آخر خطوة الجزء التالي (الدرس التالي في الوحدة)
   const nextOf = (k) => {
     const at = steps.findIndex(s => s.k === k);
     if (at < 0) return null;
     const ns = steps[at + 1];
     if (ns) return { ar: `التالي: ${ns.t}`, en: `Next: ${ns.e}`, go: () => pick(ns.k, true) };
+    return nextPartOf();
+  };
+  // الجزء التالي (الدرس التالي في الوحدة) — الأنشطة الإضافية اختيارية ولا تحلّ محلّه
+  const nextPartOf = () => {
     const nl = P.next_lesson;
     if (nl) return {
       part: true, ar: `الجزء التالي: ${nl.name}`, en: 'Next part',
@@ -853,9 +938,9 @@ function LessonBody({ P }) {
       </div>
       <div className="lp-layout">
         <div className="lp-content" key={tab}>
-          {tab === 'watch' && <WatchPanel videos={P.videos} poster={poster} next={tabs.filter(t => t.k !== 'watch')} onPick={pick} />}
+          {tab === 'watch' && <WatchPanel videos={P.videos || []} poster={poster} pics={showPics(P) ? lessonPics(P) : []} next={tabs.filter(t => t.k !== 'watch')} onPick={pick} />}
           {tab === 'read' && <ReadPanel P={P} />}
-          {tab === 'practice' && <PracticePanel P={P} next={nextOf('practice')} />}
+          {tab === 'practice' && <PracticePanel P={P} next={nextOf('practice')} nextPart={P.next_lesson ? nextPartOf() : null} onDone={onDone} />}
           {tab === 'play' && <JourneyRoad P={P} />}
           {tab === 'tools' && <ToolsPanel P={P} />}
           {tab === 'stories' && (
@@ -882,6 +967,8 @@ export default function Lesson() {
   const id = qs.get('id');
   const { data: P, error } = useApi(() => (id ? api.lessonPage(id) : Promise.resolve(null)), [id]);
   usePageTitle(P?.lesson?.name, P?.unit?.title);
+  const [finished, setFinished] = useState(false);   // سلّم أسئلة هذا الجزء الآن
+  useEffect(() => setFinished(false), [id]);
   if (!id) return <Navigate to="/path" replace />;
   return (
     <div className="page lp-page tr-js">
@@ -901,8 +988,8 @@ export default function Lesson() {
         )}
         {error && error.status !== 403 && <Empty t={error.message} e="Could not load lesson" />}
         {P && <div key={P.lesson.id}>
-          <LessonHero P={P} />
-          <LessonBody P={P} />
+          <LessonHero P={P} finished={finished} />
+          <LessonBody P={P} onDone={() => setFinished(true)} />
           <LessonNav P={P} />
         </div>}
       </div>

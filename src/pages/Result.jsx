@@ -71,6 +71,16 @@ export default function Result() {
     ...(state.next ? { label: 'القصة التالية ←', labelEn: 'Next Story', color: 'var(--brand)', to: state.next, why: `نتيجتك ${pct}٪ — تابع إلى القصة التالية في مكتبتك.` }
       : { label: 'العودة لمكتبة القصص ←', labelEn: 'Story Library', color: 'var(--brand)', to: '/library', why: `نتيجتك ${pct}٪ — اختر قصتك التالية من المكتبة.` }),
   });
+  // بطاقات المفردات: ليست اختبارًا — «تعرف 3 من 8 كلمات» بدل النسبة المئوية
+  const cards = !story && state?.cards?.total ? state.cards : null;
+  const leftIds = cards?.unknown || [];
+  const reviewTo = cards && state?.retry ? state.retry + (leftIds.length ? '&cards=' + leftIds.join(',') : '') : null;
+  if (cards) Object.assign(plan, {
+    verdict: cards.known === cards.total ? 'ممتاز!' : 'أحسنت!', verdictEn: cards.known === cards.total ? 'Excellent!' : 'Well done!',
+    why: leftIds.length
+      ? `تعرف ${cards.known} من ${cards.total} كلمات — راجع الكلمات الباقية (${leftIds.length}) ثم تابع.`
+      : `تعرف كل الكلمات (${cards.total} من ${cards.total}) — تابع إلى خطوتك التالية.`,
+  });
   const reward = state?.reward;                  // مكافأة الباك اند: points_earned, total_points, level_up…
   const pts = reward ? reward.points_earned ?? 0 : 0;
   // stars from the result itself (the mastery scale: 90+ / 75+ / 50+)
@@ -105,7 +115,7 @@ export default function Result() {
             <div className="pop-in" style={{ display: 'grid', placeItems: 'center', '--rd': '0.15s' }}>
               <Ring pct={pct} size={150} stroke={13} color="var(--purple)">
                 <div style={{ color: 'var(--brand-ink)' }}>
-                  {pct}%
+                  {cards ? <span dir="ltr">{cards.known}/{cards.total}</span> : `${pct}%`}
                   <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--purple)' }}>{plan.verdict}</div>
                   <div style={{ fontSize: 9, fontWeight: 400 }}>{plan.verdictEn}</div>
                 </div>
@@ -117,9 +127,9 @@ export default function Result() {
           <div className="result-stats">
             <div className="result-stat">
               <img src="/img/target2.png" alt="" />
-              <div className="n">{pct}%</div>
-              <div className="l">دقة الإجابات</div>
-              <div className="e">Accuracy</div>
+              <div className="n">{cards ? <span dir="ltr">{cards.known}/{cards.total}</span> : `${pct}%`}</div>
+              <div className="l">{cards ? 'كلمات تعرفها' : 'دقة الإجابات'}</div>
+              <div className="e">{cards ? 'Words you know' : 'Accuracy'}</div>
             </div>
             <div className="result-stat">
               <img src="/img/stopwatch.png" alt="" />
@@ -196,7 +206,9 @@ export default function Result() {
               <div className="mascot" style={{ marginTop: 12 }}>
                 <img src="/img/owl.png" alt="" />
                 <div className="b">
-                  {pct < 60
+                  {cards
+                    ? (leftIds.length ? `باقي ${leftIds.length} ${leftIds.length > 10 || leftIds.length < 3 ? 'كلمة' : 'كلمات'} — راجعها مرة أخرى وستتذكرها.` : 'رائع! تعرف كل كلمات البطاقات.')
+                    : pct < 60
                     ? 'التعثر جزء من التعلم! أعد المحاولة وسترى الفرق بنفسك — أو تابع وارجع لها لاحقاً.'
                     : 'اقتربت من الممتاز! أعد المحاولة لترفع نتيجتك.'}
                 </div>
@@ -242,14 +254,21 @@ export default function Result() {
 
         {/* شريط الإجراءات الختامي */}
         <div className="result-actions reveal" style={{ '--rd': '1.5s' }}>
-          {!state?.inTask && (
+          {!state?.inTask && cards && reviewTo && (
+            <Link to={reviewTo} className="btn btn-ghost btn-col">
+              <span>{leftIds.length ? '🃏 راجع الكلمات الباقية' : '🔁 راجع البطاقات'}</span>
+              <span className="sub">{leftIds.length ? 'Review the remaining words' : 'Review the cards'}</span>
+            </Link>
+          )}
+          {!state?.inTask && !cards && (
             <Link to={state?.retry || '/path'} className="btn btn-ghost btn-col">
               <span>{story ? '📖 إعادة القراءة' : '🔁 إعادة المحاولة'}</span>
               <span className="sub">Retry</span>
             </Link>
           )}
-          {!state?.inTask && (
-            <Link to="/challenges" className="btn btn-ghost btn-col">
+          {/* «تدريب سريع» يبقى في الدرس نفسه: النشاط التالي في الدرس (لا صفحة الألعاب العامة) — ولا يتكرر إن كان هو الزر الرئيسي */}
+          {!state?.inTask && !cards && !story && state?.next && state.next !== plan.to && (
+            <Link to={state.next} className="btn btn-ghost btn-col">
               <span>🧩 تدريب سريع</span>
               <span className="sub">Quick Practice</span>
             </Link>
