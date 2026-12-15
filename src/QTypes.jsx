@@ -345,6 +345,7 @@ export function DropdownFill({ q, value, onChange, readOnly, model }) {
   const opts = blanks[act]?.options || [];
   return (
     <>
+      {(q.instructions || q.instructions_en) && <div className="qt-guide"><Bi text={q.instructions || q.instructions_en} en={q.instructions ? q.instructions_en : null} /></div>}
       <div className="dfx-card" dir="rtl">
         {parts.map((p, i) => {
           const m = p.match(/^\[\[\s*([^\]]+?)\s*\]\]$/);

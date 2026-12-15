@@ -5,7 +5,7 @@ import { showToast } from '../toast.js';
 import { openFile } from '../FileViewer.jsx';
 import { StatsBar, SecHead, Crumbs, FooterStrip } from '../components.jsx';
 import api from '../api/client.js';
-import { useApi, ST as toStatus, activityLink, unitArt, lessonArt, usePageTitle } from '../api/useApi.js';
+import { useApi, ST as toStatus, activityLink, unitArt, enOnce, lessonArt, usePageTitle } from '../api/useApi.js';
 import { clickSound } from '../sounds.js';
 import { MAP_THEMES, THEME_KEY } from './Path.jsx';
 import { LessonVideo, groupBySkill, SkillTabs, useStuck, DoneIcon, partDoneIds } from './Lesson.jsx';
@@ -41,7 +41,7 @@ function VideoModal({ onClose, poster, src, U, title }) {
         <div className="modal-head">
           <div>
             <div className="t">{title || 'الفيديو التمهيدي'} — {U.ar}</div>
-            <div className="e">Unit Intro Video · {U.en}</div>
+            <div className="e">{['Unit Intro Video', U.en].filter(Boolean).join(' · ')}</div>
           </div>
           <button className="modal-close" onClick={onClose} aria-label="إغلاق">✕</button>
         </div>
@@ -81,7 +81,7 @@ export default function Unit() {
   if (!u) return <div className="page"><StatsBar /></div>;
 
   const U = {
-    ar: u.title, en: u.title_en, img: unitArt(u.title, u.image), mapBg: u.map_background || null, mapSt: Array.isArray(u.map_stations) ? u.map_stations : [], desc: u.description,
+    ar: u.title, en: enOnce(u.title, u.title_en), img: unitArt(u.title, u.image), mapBg: u.map_background || null, mapSt: Array.isArray(u.map_stations) ? u.map_stations : [], desc: u.description,
     stage: u.grade?.year_code || u.level?.code, grade: u.grade?.name || u.level?.name,
     lessons: (u.lessons || []).map(l => ({ id: l.id, n: l.number, ar: l.name, en: l.description, status: toStatus(l.status), pct: Math.round(l.progress_percentage || 0), img: lessonArt(l.thumbnail, l.id), done: l.activities_completed, of: l.activities_count, why: l.locked_reason_label })),
   };

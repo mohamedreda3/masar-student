@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { StatsBar, Ring, SecHead, FooterStrip, Empty } from '../components.jsx';
 import { SKILLS } from '../data.js';
@@ -180,7 +180,7 @@ export function AccuracyDonut({ acc: given, onSkill }) {
         </div>
       )}
       <div style={{ marginTop: 10, textAlign: 'start' }}>
-        <Link to="/reports" className="link">‹ عرض التقرير التفصيلي</Link>
+        <Link to={'/reports?tab=skills' + (A?.skill_id ? '&skill=' + A.skill_id : '') + ''} className="link">‹ عرض التقرير التفصيلي</Link>
       </div>
     </div>
   );
@@ -269,7 +269,7 @@ function SkillAnalytics({ an, skill }) {
         </div>
         <div style={{ flex: 1, minWidth: 280 }}>
           <div style={{ fontWeight: 800, fontSize: 13.5, color: 'var(--ink2)' }}>التطوّر الأسبوعي</div>
-          <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto' }}>
+          {!known.length ? <Empty t="لا توجد نتائج بعد" e="No results yet" /> : <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto' }}>
             {known.length > 1 && <path d={d} fill="none" stroke={L.color} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />}
             {weeks.map((w, i) => (
               <g key={w.key}>
@@ -279,7 +279,7 @@ function SkillAnalytics({ an, skill }) {
                 <text x={xs[i]} y={H - 8} textAnchor="middle" fontSize="10.5" fontWeight="700" fill="var(--mute)">{w.label}</text>
               </g>
             ))}
-          </svg>
+          </svg>}
         </div>
       </div>
     </div>
@@ -299,12 +299,12 @@ function StrengthsBox({ strengths = [], needs = [], showEn }) {
     <>
       <div className="si-box good">
         <div className="head"><span className="tag">📗 نقاط القوة<span className="e">Strengths</span></span></div>
-        <div className="rows">{strengths.length ? strengths.map(s => row(s, true)) : <div className="row"><span className="ar" style={{ color: 'var(--mute)' }}>تظهر بعد إجابات أكثر</span></div>}</div>
+        <div className="rows">{strengths.length ? strengths.map(s => row(s, true)) : <div className="row"><span className="ar" style={{ color: 'var(--mute)' }}>تظهر بعد إجابات أكثر <small dir="ltr" data-tr-en>Shown after more answers</small></span></div>}</div>
         <img className="ill" src="/img/trophy.png" alt="" />
       </div>
       <div className="si-box bad">
         <div className="head"><span className="tag">📕 يحتاج إلى تحسين<span className="e">Needs Improvement</span></span></div>
-        <div className="rows">{needs.length ? needs.map(s => row(s, false)) : <div className="row"><span className="ar" style={{ color: 'var(--mute)' }}>لا شيء الآن — أحسنت!</span></div>}</div>
+        <div className="rows">{needs.length ? needs.map(s => row(s, false)) : <div className="row"><span className="ar" style={{ color: 'var(--mute)' }}>{strengths.length ? <>لا شيء الآن — أحسنت! <small dir="ltr" data-tr-en>Nothing for now — well done!</small></> : <>لا توجد بيانات بعد <small dir="ltr" data-tr-en>No data yet</small></>}</span></div>}</div>
         <img className="ill" src="/img/target2.png" alt="" />
       </div>
     </>
@@ -404,7 +404,7 @@ function OutcomesBox({ lo, fallback }) {
           </button>
         ))}
       </div>
-      {!cur.list.length && <Empty t={cur.key === 'help' ? 'لا شيء هنا — أحسنت!' : 'لا توجد نواتج هنا الآن'} e="Nothing here" />}
+      {!cur.list.length && <Empty t={cur.key === 'help' && (lo.achieved?.length || working.length) ? 'لا شيء هنا — أحسنت!' : 'لا توجد نواتج هنا الآن'} e={cur.key === 'help' && (lo.achieved?.length || working.length) ? 'Nothing here — well done!' : 'Nothing here yet'} />}
       {cur.list.length > 0 && (() => {
         const groups = groupBySkill(cur.list);
         const g = groups.find(x => x.id === sk) || groups[0];
@@ -626,6 +626,13 @@ export default function Reports() {
   const [period, setPeriod] = useState('1M');
   const [skillId, setSkillId] = useState(null);
   const [accSkill, setAccSkill] = useState(null);
+  // «عرض التقرير التفصيلي» (دقتك في الإجابات): ?tab=skills&skill= يفتح تبويب المهارات على المهارة المختارة
+  useEffect(() => {
+    const t = qs.get('tab'), sk = Number(qs.get('skill')) || null;
+    if (['overview', 'skills', 'achievements', 'portfolio'].includes(t)) setTab(t);
+    if (sk) setSkillId(sk);
+    if (t) document.querySelector('.filters')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [qs]);
   const [full, setFull] = useState(false);
   const { data: D, error } = useApi(
     () => api.reports({ tab, period, skill_id: skillId, accuracy_skill_id: accSkill, limit: full ? 50 : undefined }),

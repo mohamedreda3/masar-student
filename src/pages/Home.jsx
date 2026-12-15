@@ -299,10 +299,12 @@ function MySkills() {
                 {(() => { const delta = sp.change; return (
                   <div className="hs-trend">
                     <span className="lbl">تفاعلك اليومي · آخر شهر</span>
-                    <span className={'delta ' + (delta >= 0 ? 'up' : 'down')}>{delta >= 0 ? '▲' : '▼'} {Math.abs(delta)} نقطة</span>
+                    <span className={'delta ' + (delta >= 0 ? 'up' : 'down')}>{sp.has ? `${delta >= 0 ? '▲' : '▼'} ${Math.abs(delta)} نقطة` : '—'}</span>
                   </div>
                 ); })()}
-                <Sparkline data={sp.spark.length > 1 ? sp.spark : [sp.pct, sp.pct]} color={S.color} id={sp.skill} variant={SPARK_VARIANT[sp.skill] || 'wave'} />
+                {sp.has
+                  ? <Sparkline data={sp.spark.length > 1 ? sp.spark : [sp.pct, sp.pct]} color={S.color} id={sp.skill} variant={SPARK_VARIANT[sp.skill] || 'wave'} />
+                  : <div className="sk-empty"><span>📈</span><b>لا توجد نتائج بعد</b><small dir="ltr" data-tr-en>No results yet</small></div>}
                               </div>
             </Link>
           );
@@ -336,12 +338,22 @@ function Games() {
   );
 }
 
+/* اسم مفهوم للمسار بدل الرمز الداخلي (Y07-T1): «المسار 1» من اسم المستوى، وإلا الاسم بلا الرمز */
+function friendlyLevel(l) {
+  if (!l) return '—';
+  const n = String(l.name || '');
+  const m = n.match(/المسار\s*\d+/);
+  if (m) return m[0];
+  const clean = n.replace(/\b[A-Z]\d{2}-T\d+\b/g, '').trim();
+  return clean || '—';
+}
+
 /* ملخص رحلتك — ودجت العميل: مستوى + XP + شارات + مدة، بجانب الرئيسية */
 function JourneySummary() {
   const j = useHome().home?.journey_summary || {};
   const mins = j.total_study_minutes || 0;
   const rows = [
-    { ic: '🎓', ar: 'مستواك',       en: 'Your Level',        v: j.level?.code || '—' },
+    { ic: '🎓', ar: 'مستواك',       en: 'Your Level',        v: friendlyLevel(j.level) },
     { ic: '⭐', ar: 'نقاط الخبرة',  en: 'Experience Points', v: `${j.xp ?? 0} / ${j.xp_target ?? 0} XP`, bar: j.xp_target ? Math.round((j.xp / j.xp_target) * 100) : 0 },
     { ic: '🏅', ar: 'الشارات',      en: 'Badges Earned',     v: String(j.badges_count ?? 0) },
     { ic: '⏱', ar: 'المدة الكلية', en: 'Total Study Time',  v: `${Math.floor(mins / 60)}h ${mins % 60}m` },

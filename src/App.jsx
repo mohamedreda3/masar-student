@@ -46,7 +46,7 @@ const PAGE_TITLES = {
   '/quiz': 'تعليمات الاختبار', '/quiz/run': 'النشاط', '/result': 'النتيجة', '/exam': 'الاختبار', '/exam/result': 'نتيجة الاختبار',
   '/library': 'مكتبة القصص', '/story': 'القصة', '/game': 'مطابقة المفردات', '/game/wordsearch': 'البحث عن الكلمات',
   '/level-check': 'تحديد المستوى', '/level-check/question': 'تحديد المستوى', '/level-check/result': 'نتيجة تحديد المستوى',
-  '/exit-ticket': 'تذكرة الخروج', '/rubric': 'معايير التقييم', '/certificate': 'الشهادة', '/engines': 'محركات الأسئلة', '/test-builder': 'مولّد الاختبارات',
+  '/exit-ticket': 'تذكرة الخروج', '/rubric': 'معايير التقييم', '/rubric-evaluations': 'تقييماتي بالمعايير', '/certificate': 'الشهادة', '/engines': 'محركات الأسئلة', '/test-builder': 'مولّد الاختبارات',
 };
 const titleOf = (p) => PAGE_TITLES[p] || (p.startsWith('/activity/') ? 'النشاط' : p.startsWith('/extra/') ? 'نشاط إضافي' : 'الصفحة غير موجودة');
 

@@ -4,13 +4,13 @@ import { StatsBar, Ring, SecHead, FooterStrip } from '../components.jsx';
 import { Empty } from '../components.jsx';
 import { showToast } from '../toast.js';
 import api from '../api/client.js';
-import { useApi, useHome, ST, activityLink, unitArt, lessonArt } from '../api/useApi.js';
+import { useApi, useHome, ST, activityLink, unitArt, enOnce, lessonArt } from '../api/useApi.js';
 
 /* وحدة الباك اند → محطة التصميم */
 const toStation = (u) => {
   const status = ST(u.status);
   return {
-    id: u.id, ar: u.title, en: u.title_en, img: unitArt(u.title, u.image), mapBg: u.map_background || null, status, pct: Math.round(u.progress_percentage || 0),
+    id: u.id, ar: u.title, en: enOnce(u.title, u.title_en), img: unitArt(u.title, u.image), mapBg: u.map_background || null, status, pct: Math.round(u.progress_percentage || 0),
     meta: status === 'done' ? 'أتقنت كل الدروس' : status === 'current' || status === 'open' ? `أنجزت ${u.lessons_completed} من ${u.lessons_count} دروس` : 'بتكليف من معلمك',
   };
 };
@@ -230,7 +230,7 @@ function CurrentStation({ P }) {
   if (!cu) return null;
   const S = P.summary || {};
   const U = {
-    ar: cu.title, en: cu.title_en, img: unitArt(cu.title, cu.image), desc: cu.description, descEn: cu.description_en,
+    ar: cu.title, en: enOnce(cu.title, cu.title_en), img: unitArt(cu.title, cu.image), desc: cu.description, descEn: cu.description_en,
     stage: unit?.grade?.year_code || cu.level?.code, grade: unit?.grade?.name || cu.level?.name,
     lessons: (cu.lessons || []).map(l => ({ id: l.id, n: l.number, ar: l.name, en: l.description, status: ST(l.status), pct: Math.round(l.progress_percentage || 0), img: lessonArt(l.thumbnail, l.id), why: l.locked_reason_label })),
   };

@@ -13,7 +13,7 @@ import { clickSound } from '../sounds.js';
 /* شكل كل نوع تكليف (بدل مهارة التصميم) */
 const KIND = {
   activity: { ar: 'نشاط', en: 'Activity', color: '#0891b2', ico: '/img/clipboard.png' },
-  homework: { ar: 'مهمة منزلية', en: 'Homework task', color: '#db2777', ico: '/img/pencil.png' },
+  homework: { ar: 'مهمة', en: 'Task', color: '#db2777', ico: '/img/pencil.png' },
   paper: { ar: 'مهمة ورقية', en: 'Paper task', color: '#b45309', ico: '/img/scroll.png' },
   exam: { ar: 'اختبار', en: 'Exam', color: '#7c3aed', ico: '/img/target.png' },
   lesson_quiz: { ar: 'الاختبار القصير', en: 'Quiz', color: '#7c3aed', ico: '/img/target.png' },
@@ -69,7 +69,7 @@ function toRow(t) {
 const fmtDueEn = (d) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 const ST_EN = { pending: 'Required', in_progress: 'In progress', submitted: 'Awaiting grading', graded: 'Graded', missed: 'Missed' };
 const CTA_EN = { 'ابدأ': 'Start', 'تابع': 'Continue', 'راجع': 'Review', 'عرض': 'View' };
-const TYPE_EN = { 'اختبار': 'Exam', 'اختبار الوحدة': 'Unit Exam', 'نشاط': 'Activity', 'مهمة منزلية': 'Homework task', 'مهمة ورقية': 'Paper task' };
+const TYPE_EN = { 'اختبار': 'Exam', 'اختبار الوحدة': 'Unit Exam', 'نشاط': 'Activity', 'مهمة': 'Task', 'مهمة منزلية': 'Task', 'مهمة ورقية': 'Paper task' };
 
 /* كلمة عربية + ترجمة إنجليزية صغيرة تحتها + title عند المرور */
 function Bi({ ar, en, style }) {

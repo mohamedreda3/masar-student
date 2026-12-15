@@ -35,17 +35,17 @@ function adaptivePlan(pct) {
   if (pct < 60) return {
     verdict: 'محاولة طيبة!', verdictEn: 'Good try!',
     to: '/support', label: '🛟 موارد الدعم ومعلمك', labelEn: 'Support resources', color: 'var(--teal)',
-    why: `لأن نتيجتك ${pct}٪ — راجع موارد الدعم أو اسأل معلمك، ثم أعد المحاولة.`,
+    why: `نَتِيجَتُكَ ${pct}٪. رَاجِعْ وَاسْأَلْ مُعَلِّمَكَ، ثُمَّ حَاوِلْ مَرَّةً أُخْرَى.`, whyEn: `Your score is ${pct}%. Review, ask your teacher, then try again.`,
   };
   if (pct < 90) return {
     verdict: 'أحسنت!', verdictEn: 'Well done!',
     to: '/lesson', label: 'الانتقال إلى التالي ←', labelEn: 'Continue to Next', color: 'var(--brand)',
-    why: `نتيجتك ${pct}٪ جيدة — تابع درسك، وراجع الملاحظات في «خطوتك التالية».`,
+    why: `نَتِيجَتُكَ ${pct}٪. أَحْسَنْتَ! تَابِعْ دَرْسَكَ.`, whyEn: `Your score is ${pct}%. Well done! Continue your lesson.`,
   };
   return {
     verdict: 'ممتاز!', verdictEn: 'Excellent!',
     to: '/challenges', label: '⚡ جرّب التحديات!', labelEn: 'Try the Challenges!', color: 'var(--purple)',
-    why: `نتيجتك ${pct}٪ رائعة — جرّب تحديات الأسبوع لأنك جاهز لمستوى أصعب!`,
+    why: `نَتِيجَتُكَ ${pct}٪. رَائِعٌ! جَرِّبِ التَّحَدِّيَاتِ.`, whyEn: `Your score is ${pct}%. Great! Try the challenges.`,
   };
 }
 
@@ -58,19 +58,20 @@ export default function Result() {
   if (state?.next) Object.assign(plan, {
     to: state.next, label: 'النشاط التالي ←', labelEn: 'Next Activity', color: 'var(--brand)',
     why: pct < 60
-      ? `نتيجتك ${pct}٪ — يمكنك إعادة المحاولة لتقوّي فهمك، أو المتابعة إلى النشاط التالي.`
-      : `نتيجتك ${pct}٪ — ${pct >= 90 ? 'رائعة! ' : ''}تابع إلى خطوتك التالية في المسار.`,
+      ? `نَتِيجَتُكَ ${pct}٪. حَاوِلْ مَرَّةً أُخْرَى، أَوْ تَابِعْ.`
+      : `نَتِيجَتُكَ ${pct}٪. ${pct >= 90 ? 'رَائِعٌ! ' : 'أَحْسَنْتَ! '}تَابِعْ.`,
+    whyEn: pct < 60 ? `Your score is ${pct}%. Try again, or continue.` : `Your score is ${pct}%. ${pct >= 90 ? 'Great!' : 'Well done!'} Keep going.`,
   });
   // نشاط داخل مهمة من المعلم: الرجوع إلى المهمة لتسليمها
   if (state?.inTask && state?.next) Object.assign(plan, {
     to: state.next, label: 'العودة إلى المهمة وتسليمها ←', labelEn: 'Back to the task & submit', color: 'var(--brand)',
-    why: `نتيجتك ${pct}٪ — ارجع إلى المهمة، أكمل بقية أنشطتها ثم اضغط «سلّم المهمة».`,
+    why: `نَتِيجَتُكَ ${pct}٪. اِرْجِعْ إِلَى الْمَهَمَّةِ وَسَلِّمْهَا.`, whyEn: `Your score is ${pct}%. Go back to the task and submit it.`,
   });
   const story = state?.story;                    // نتيجة قصة (POST /stories/:id/submit)
   if (story) Object.assign(plan, {
     verdict: story.rating?.label || plan.verdict, verdictEn: story.rating?.label_en || plan.verdictEn,
-    ...(state.next ? { label: 'القصة التالية ←', labelEn: 'Next Story', color: 'var(--brand)', to: state.next, why: `نتيجتك ${pct}٪ — تابع إلى القصة التالية في مكتبتك.` }
-      : { label: 'العودة لمكتبة القصص ←', labelEn: 'Story Library', color: 'var(--brand)', to: '/library', why: `نتيجتك ${pct}٪ — اختر قصتك التالية من المكتبة.` }),
+    ...(state.next ? { label: 'القصة التالية ←', labelEn: 'Next Story', color: 'var(--brand)', to: state.next, why: `نَتِيجَتُكَ ${pct}٪. تَابِعْ إِلَى الْقِصَّةِ التَّالِيَةِ.`, whyEn: `Your score is ${pct}%. Go on to the next story.` }
+      : { label: 'العودة لمكتبة القصص ←', labelEn: 'Story Library', color: 'var(--brand)', to: '/library', why: `نَتِيجَتُكَ ${pct}٪. اِخْتَرْ قِصَّةً جَدِيدَةً.`, whyEn: `Your score is ${pct}%. Choose a new story.` }),
   });
   // بطاقات المفردات: ليست اختبارًا — «تعرف 3 من 8 كلمات» بدل النسبة المئوية
   const cards = !story && state?.cards?.total ? state.cards : null;
@@ -79,8 +80,9 @@ export default function Result() {
   if (cards) Object.assign(plan, {
     verdict: cards.known === cards.total ? 'ممتاز!' : 'أحسنت!', verdictEn: cards.known === cards.total ? 'Excellent!' : 'Well done!',
     why: leftIds.length
-      ? `تعرف ${cards.known} من ${cards.total} كلمات — راجع الكلمات الباقية (${leftIds.length}) ثم تابع.`
-      : `تعرف كل الكلمات (${cards.total} من ${cards.total}) — تابع إلى خطوتك التالية.`,
+      ? `تَعْرِفُ ${cards.known} مِنْ ${cards.total}. رَاجِعِ الْكَلِمَاتِ الْبَاقِيَةَ (${leftIds.length}).`
+      : `تَعْرِفُ كُلَّ الْكَلِمَاتِ (${cards.total} مِنْ ${cards.total}). تَابِعْ.`,
+    whyEn: leftIds.length ? `You know ${cards.known} of ${cards.total}. Review the other words (${leftIds.length}).` : `You know all the words (${cards.total} of ${cards.total}). Keep going.`,
   });
   const reward = state?.reward;                  // مكافأة الباك اند: points_earned, total_points, level_up…
   const pts = reward ? reward.points_earned ?? 0 : 0;
@@ -200,7 +202,7 @@ export default function Result() {
             <div className="card result-info" style={{ borderTop: '4px solid var(--teal)' }}>
               <div className="badges-head">
                 <div>
-                  <h3>💪 لا بأس أبداً</h3>
+                  <h3>💪 لَا بَأْسَ</h3>
                   <div className="en">Keep going!</div>
                 </div>
               </div>
@@ -208,10 +210,13 @@ export default function Result() {
                 <img src="/img/owl.png" alt="" />
                 <div className="b">
                   {cards
-                    ? (leftIds.length ? `باقي ${leftIds.length} ${leftIds.length > 10 || leftIds.length < 3 ? 'كلمة' : 'كلمات'} — راجعها مرة أخرى وستتذكرها.` : 'رائع! تعرف كل كلمات البطاقات.')
+                    ? (leftIds.length ? `بَاقِي ${leftIds.length} ${leftIds.length > 10 || leftIds.length < 3 ? 'كَلِمَةً' : 'كَلِمَاتٍ'}. رَاجِعْهَا مَرَّةً أُخْرَى.` : 'رَائِعٌ! تَعْرِفُ كُلَّ الْكَلِمَاتِ.')
                     : pct < 60
-                    ? 'التعثر جزء من التعلم! أعد المحاولة وسترى الفرق بنفسك — أو تابع وارجع لها لاحقاً.'
-                    : 'اقتربت من الممتاز! أعد المحاولة لترفع نتيجتك.'}
+                    ? 'نَتَعَلَّمُ مِنَ الْخَطَأِ. حَاوِلْ مَرَّةً أُخْرَى!'
+                    : 'أَنْتَ قَرِيبٌ! حَاوِلْ مَرَّةً أُخْرَى.'}
+                  <small dir="ltr" data-tr-en style={{ display: 'block' }}>{cards
+                    ? (leftIds.length ? `${leftIds.length} word${leftIds.length === 1 ? '' : 's'} left. Review ${leftIds.length === 1 ? 'it' : 'them'} again.` : 'Great! You know all the words.')
+                    : pct < 60 ? 'We learn from mistakes. Try again!' : 'You are close! Try again.'}</small>
                 </div>
               </div>
             </div>
@@ -264,7 +269,7 @@ export default function Result() {
         {/* التوجيه التكيفي — الخطوة المقترحة تتغير حسب نتيجتك الفعلية */}
         <div className="adaptive-strip reveal" style={{ '--rd': '1.45s', borderColor: plan.color }}>
           <span className="tagA" style={{ background: plan.color }}>🧭 مسار يقترح لك</span>
-          <div className="why">{plan.why}</div>
+          <div className="why">{plan.why}{plan.whyEn && <small dir="ltr" data-tr-en style={{ display: 'block' }}>{plan.whyEn}</small>}</div>
         </div>
 
         {/* شريط الإجراءات الختامي */}

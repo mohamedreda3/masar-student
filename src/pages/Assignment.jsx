@@ -237,7 +237,7 @@ export default function Assignment() {
 
         {/* ورقة الواجب من المعلم: صور (عرض بملء الشاشة) + ملفات (فتح / تحميل) */}
         {attachments.length > 0 && <>
-          <SecHead ico="/img/scroll.png" ar={`ورقة ${W} (${attachments.length})`} en="Homework Sheet" />
+          <SecHead ico="/img/scroll.png" ar={`ورقة ${W} (${attachments.length})`} en={isExam ? "Exam Sheet" : "Task Sheet"} />
           <div className="card" style={{ padding: '18px 20px' }}>
             {attachments.some(a => a.is_image) && (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gap: 12 }}>

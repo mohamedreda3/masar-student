@@ -95,6 +95,7 @@ export default function ActivityRun({ lessonId, activityId, assignment, library 
   const [answers, setAnswers] = useState(() => { try { return JSON.parse(localStorage.getItem(draftKey)) || {}; } catch { return {}; } });   // question_id → answer
   useEffect(() => { try { Object.keys(answers).length ? localStorage.setItem(draftKey, JSON.stringify(answers)) : localStorage.removeItem(draftKey); } catch { /* storage full / private */ } }, [answers, draftKey]);
   const [audios, setAudios] = useState({});     // pronunciation_id → Blob
+  const [skipped, setSkipped] = useState({});   // pronunciation_id → تخطّاها الطالب (تُحتسب 0)
   const [busy, setBusy] = useState(false);
   const [intro, setIntro] = useState(true);    // بطاقة «في هذا النشاط ستتعلم» قبل أول خطوة
   const [flipped, setFlipped] = useState({});  // flashcard id → مقلوبة؟
@@ -129,7 +130,7 @@ export default function ActivityRun({ lessonId, activityId, assignment, library 
   const setAns = (v) => { clickSound(); setAnswers(a => ({ ...a, [it.id]: v })); };
   const canNext =
     it.kind === 'question' ? isAnswered(it, ans) :
-    it.kind === 'pron' ? !!audios[it.id] :
+    it.kind === 'pron' ? !!audios[it.id] || !!skipped[it.id] :
     it.kind === 'card' ? known[it.id] !== undefined :
     it.kind === 'game' ? !!gameRes[it.id] : true;
   const totalPts = (A.questions || []).reduce((s, q) => s + (q.points || 0), 0);
@@ -165,7 +166,8 @@ export default function ActivityRun({ lessonId, activityId, assignment, library 
         if (A.games?.length) fd = { ...(fd || {}), games: A.games.map(g => ({ id: g.id, ...(gameRes[g.id] || { score: 0, max_score: 0, mistakes: 0, time_spent_seconds: 0 }) })) };
         if (A.pronunciations?.length) {
           fd = new FormData();
-          A.pronunciations.forEach(p => fd.append('audio_' + p.id, audios[p.id], `audio_${p.id}.${/mp4|m4a|aac/.test(audios[p.id]?.type || '') ? 'm4a' : /ogg/.test(audios[p.id]?.type || '') ? 'ogg' : /wav/.test(audios[p.id]?.type || '') ? 'wav' : 'webm'}`));
+          fd.append('pronunciations', JSON.stringify(A.pronunciations.map(p => ({ id: p.id, ...(!audios[p.id] && skipped[p.id] ? { skipped: true } : {}) }))));
+          A.pronunciations.filter(p => audios[p.id]).forEach(p => fd.append('audio_' + p.id, audios[p.id], `audio_${p.id}.${/mp4|m4a|aac/.test(audios[p.id]?.type || '') ? 'm4a' : /ogg/.test(audios[p.id]?.type || '') ? 'ogg' : /wav/.test(audios[p.id]?.type || '') ? 'wav' : 'webm'}`));
         }
         const r = await src.complete(fd);
         pct = Math.round(r?.result?.percentage ?? r?.percentage ?? 100);
@@ -268,8 +270,9 @@ export default function ActivityRun({ lessonId, activityId, assignment, library 
                   <div className="ar-pron-step"><span className="n">1</span><SoundButton src={it.reference_audio} size="lg" label={it.text} /><span>اسمع النطق الصحيح</span></div>
                 )}
                 <div className="ar-pron-step"><span className="n">{it.reference_audio ? 2 : 1}</span>
-                  <Recorder has={!!audios[it.id]} onDone={(b) => { dingSound(); setAudios(a => ({ ...a, [it.id]: b })); }} />
+                  <Recorder has={!!audios[it.id]} onDone={(b) => { dingSound(); setSkipped(x => ({ ...x, [it.id]: false })); setAudios(a => ({ ...a, [it.id]: b })); }} />
                   {audios[it.id] && <button className="btn btn-ghost" onClick={() => new Audio(URL.createObjectURL(audios[it.id])).play()}>🔊 استمع لتسجيلك</button>}
+                  {!audios[it.id] && !skipped[it.id] && <button className="btn btn-ghost" onClick={() => { clickSound(); setSkipped(x => ({ ...x, [it.id]: true })); if (!last) setI(x => x + 1); }}>تخطَّ <small dir="ltr" data-tr-en>Skip</small></button>}
                 </div>
               </div>
             </div>
@@ -293,7 +296,7 @@ export default function ActivityRun({ lessonId, activityId, assignment, library 
                       <div className="w">{it.front_text}</div>
                       {it.front_text_en && <div className="e">{it.front_text_en}</div>}
                     </div>
-                    <span className="fcard-hint">👆 اضغط لتقلب البطاقة</span>
+                    <span className="fcard-hint">👆 اِضْغَطْ لِتَقْلِبَ الْبِطَاقَةَ <small dir="ltr" data-tr-en>Tap to flip the card</small></span>
                   </div>
                   <div className="fcard-face back">
                     <span className="fcard-tag">المعنى · Meaning</span>
@@ -310,7 +313,7 @@ export default function ActivityRun({ lessonId, activityId, assignment, library 
                         </div>
                       )}
                     </div>
-                    <span className="fcard-hint">👆 اضغط للعودة للكلمة</span>
+                    <span className="fcard-hint">👆 اضغط للعودة للكلمة <small dir="ltr" data-tr-en>Tap to go back to the word</small></span>
                   </div>
                 </div>
               </div>
@@ -318,10 +321,10 @@ export default function ActivityRun({ lessonId, activityId, assignment, library 
               {/* تقييم الطالب لنفسه — يُرسل للباك اند: flashcards: [{ id, known }] */}
               <div className="fc-rate">
                 <button className={'fc-yes' + (known[it.id] === true ? ' on' : '')} onClick={() => { dingSound(); setKnown(k => ({ ...k, [it.id]: true })); autoNext(); }}>
-                  <span className="key">✓</span>أعرفها
+                  <span className="key">✓</span>أَعْرِفُهَا <small dir="ltr" data-tr-en>I know it</small>
                 </button>
                 <button className={'fc-no' + (known[it.id] === false ? ' on' : '')} onClick={() => { clickSound(); setKnown(k => ({ ...k, [it.id]: false })); autoNext(); }}>
-                  <span className="key">✗</span>لم أعرفها بعد
+                  <span className="key">✗</span>أَحْتَاجُ إِلَى تَدْرِيبٍ <small dir="ltr" data-tr-en>I need more practice</small>
                 </button>
               </div>
             </>

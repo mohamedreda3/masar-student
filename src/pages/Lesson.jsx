@@ -124,7 +124,7 @@ function JourneyRoad({ P }) {
 function ToolsPanel({ P }) {
   const H = P.helpers || {};
   const kinds = [
-    H.vocabulary?.length > 0 && { k: 'vocab', ico: '🃏', t: 'المفردات', n: H.vocabulary.length },
+    (H.vocabulary?.length > 0 || H.vocab_table?.rows?.length > 0) && { k: 'vocab', ico: '🃏', t: 'المفردات', n: (H.vocabulary?.length || 0) || H.vocab_table.rows.length },
     H.phrases?.length > 0 && { k: 'phrases', ico: '💬', t: 'العبارات', n: H.phrases.length },
     H.pronunciation?.length > 0 && { k: 'pron', ico: '🎤', t: 'النطق', n: H.pronunciation.length },
     H.grammar && { k: 'grammar', ico: '📐', t: 'القاعدة' },
@@ -592,6 +592,8 @@ function PracticePanel({ P, next, nextPart, onDone, quiz = false, unlocked = tru
   const [checks, setChecks] = useState(() => (quiz ? {} : Object.fromEntries(Object.entries(draft).filter(([k, d]) => ids.has(k) && d && d.is_correct !== undefined).map(([k, d]) => [k, d.is_correct]))));
   const [reviews, setReviews] = useState(() => task?.reviews || {});
   const [checking, setChecking] = useState(false);
+  // محاولات خاطئة في هذه الجلسة: بعد الأولى «حاول مرة أخرى» دون الإجابة، وبعد الثانية تظهر الإجابة الصحيحة
+  const [wrongTries, setWrongTries] = useState({});
   const [grp, setGrp] = useState('lesson');
   const [i, setI] = useState(0);
   const [map, setMap] = useState(false);
@@ -637,6 +639,7 @@ function PracticePanel({ P, next, nextPart, onDone, quiz = false, unlocked = tru
     setChecking(true);
     api.checkLessonAnswer(P.lesson.id, q.id, ans[q.id]).then(r => {
       setChecks(c => ({ ...c, [q.id]: r.is_correct }));
+      if (r.is_correct === false) setWrongTries(t => ({ ...t, [q.id]: (t[q.id] || 0) + 1 }));
       if (r.review) setReviews(x => ({ ...x, [q.id]: r.review }));
       if (r.is_correct === true) dingSound(); else if (r.is_correct === false) buzzSound();
     }, ex => showToast(ex.message, '⚠️')).finally(() => setChecking(false));
@@ -686,7 +689,7 @@ function PracticePanel({ P, next, nextPart, onDone, quiz = false, unlocked = tru
       reloadHome();
     }, ex => showToast(ex.message, '⚠️')).finally(() => setBusy(false));
   };
-  const retry = () => { clickSound(); setRes(null); setAns({}); setChecks({}); setI(0); setGrp('lesson'); setWrongOnly(false); if (quiz) setStarted(false); };
+  const retry = () => { clickSound(); setRes(null); setAns({}); setChecks({}); setWrongTries({}); setI(0); setGrp('lesson'); setWrongOnly(false); if (quiz) setStarted(false); };
   const toggleCheck = (idx) => {
     clickSound();
     const next = checked.includes(idx) ? checked.filter(x => x !== idx) : [...checked, idx];
@@ -742,7 +745,13 @@ function PracticePanel({ P, next, nextPart, onDone, quiz = false, unlocked = tru
           {!quiz && groups.length > 1 && !wrongOnly && (
             <div className="lp-groups" role="tablist">
               {groups.map((g, n) => {
-                const [ar, en, ico] = GROUP_LOOK[g.k];
+                const [ar0, en0, ico] = GROUP_LOOK[g.k];
+                // اسم المهمة من لوحة الإدارة إن اشتركت فيه كل أسئلة المجموعة، وإلا اسم الدور
+                const tnOf = (gr) => (gr.list.length && gr.list.every(x => x.task_name && x.task_name === gr.list[0].task_name) ? gr.list[0] : null);
+                const tn0 = tnOf(g);
+                const tn = tn0 && !groups.some(o => o !== g && o.list.some(x => x.task_name === tn0.task_name)) ? tn0 : null;
+                const ar = tn ? tn.task_name : ar0;
+                const en = tn ? (g.list.every(x => x.task_name_en === tn.task_name_en) && tn.task_name_en) || en0 : en0;
                 const kind = g.k === 'next' && stepKind ? ROLE_LABEL[stepKind] : null;
                 const done = g.list.filter(x => verdict(x.id) !== undefined || isAnswered(x, ans[x.id])).length;
                 return (
@@ -848,14 +857,15 @@ function PracticePanel({ P, next, nextPart, onDone, quiz = false, unlocked = tru
                 {v === null ? <span className="lp-verdict wait">📝 بانتظار تقييم المعلم</span> : v !== undefined && <span className={'lp-verdict' + (v ? ' ok' : '')}>{v ? '✓ إجابة صحيحة' : '✗ إجابة غير صحيحة'}</span>}
               </div>
               <div className="lp-qbody"><QuestionBody q={q} value={valueOf(q.id)} onChange={(val) => !resAns(q.id) && v === undefined && answer(q, val)} readOnly={!!resAns(q.id) || v !== undefined} model={v === true || v === false ? reviews[q.id]?.model || null : null} /></div>
-              <AnswerReview rv={reviews[q.id]} v={v} />
+              {!(v === false && !resAns(q.id) && wrongTries[q.id] === 1) && <AnswerReview rv={reviews[q.id]} v={v} />}
               {resAns(q.id) && v === false && !quiz && <PracticeThis iv={q.intervention} onSupport={roleOf(q) !== 'support' && stepKind === 'support' && stepQs.length ? openSupport : null} />}
               {!resAns(q.id) && (
                 <div className={'lp-check' + (v === true ? ' ok' : v === false ? ' no' : v === null ? ' wait' : '')}>
                   {v === undefined && !quiz && <button className="lp-check-btn" disabled={checking || !isAnswered(q, ans[q.id])} onClick={() => check(q)}>{checking ? '…' : 'تحقّق من إجابتي ✓'}</button>}
                   {v === undefined && quiz && <small>{isAnswered(q, ans[q.id]) ? '✓ حُفظت إجابتك — تظهر النتيجة بعد التسليم' : 'اختر إجابتك'}</small>}
                   {v === true && <><b>🎉 إجابة صحيحة! أحسنت</b>{!last && <button className="lp-check-btn" onClick={() => go(at + 1)}>السؤال التالي ←</button>}</>}
-                  {v === false && <><b>✗ إجابة غير صحيحة — حاول مرة أخرى</b><button className="lp-check-btn ghost" onClick={() => tryAgain(q)}>↻ أعد المحاولة</button></>}
+                  {v === false && wrongTries[q.id] === 1 && <><b>✗ إجابة غير صحيحة — حاول مرة أخرى <small data-tr-en>Not correct — try again</small></b><button className="lp-check-btn ghost" onClick={() => tryAgain(q)}>↻ أعد المحاولة</button></>}
+                  {v === false && wrongTries[q.id] !== 1 && <b>{reviews[q.id]?.text ? <>✗ إجابة غير صحيحة — انظر الإجابة الصحيحة <small data-tr-en>Not correct — see the correct answer</small></> : <>✗ إجابة غير صحيحة <small data-tr-en>Not correct</small></>}</b>}
                   {v === false && <PracticeThis iv={q.intervention} onSupport={roleOf(q) !== 'support' && stepKind === 'support' && stepQs.length ? openSupport : null} />}
                   {v === null && !(task.teacher_reviews?.[q.id]?.status === 'graded') && <b>📝 حُفظت إجابتك — يقيّمها معلمك</b>}
                 </div>
@@ -896,7 +906,7 @@ function PracticePanel({ P, next, nextPart, onDone, quiz = false, unlocked = tru
             {P.self_check.items.map(c => (
               <label key={c.index} className={checked.includes(c.index) ? 'on' : ''}>
                 <input type="checkbox" checked={checked.includes(c.index)} onChange={() => toggleCheck(c.index)} />
-                <span className="box">✓</span><span><Bi text={c.text} en={c.text_en} /></span>
+                <span className="box">✓</span><span><Bi text={c.text} />{c.text_en && <span className="bi-en" dir="ltr" data-tr-en>{c.text_en}</span>}</span>
               </label>
             ))}
           </div>
@@ -953,10 +963,36 @@ function Tools({ P, only }) {
   const [playing, setPlaying] = useState(null);
   const play = (id, src) => { if (!src) return; setPlaying(id); playClip(src); setTimeout(() => setPlaying(p => (p === id ? null : p)), 1600); };
 
+  const vt = H.vocab_table;
   if (only === 'vocab') return (
-    <div className="tk-grid tk-vocab tk-vocab2">
-      {vocab.map(v => <VocabCard key={v.id} v={v} on={playing === 'v' + v.id} play={() => play('v' + v.id, v.front_audio || v.back_audio)} />)}
-    </div>
+    <>
+      {vocab.length > 0 && (
+        <div className="tk-grid tk-vocab tk-vocab2">
+          {vocab.map(v => <VocabCard key={v.id} v={v} on={playing === 'v' + v.id} play={() => play('v' + v.id, v.front_audio || v.back_audio)} />)}
+        </div>
+      )}
+      {vt?.rows?.length > 0 && (
+        <div className="qt-table-wrap" style={vocab.length > 0 ? { marginTop: 14 } : undefined}>
+          <table className="qt-table">
+            <thead><tr>{vt.columns.map((c, i) => <th key={i}>{c}</th>)}{vt.audios.some(Boolean) && <th aria-label="صوت" />}</tr></thead>
+            <tbody>
+              {vt.rows.map((r, ri) => (
+                <tr key={ri}>
+                  <td><b>{r[0]}</b></td>
+                  <td dir="ltr" data-tr-en>{r[1]}</td>
+                  <td>{r[2]}</td>
+                  {vt.audios.some(Boolean) && (
+                    <td className={'tk-pr' + (playing === 't' + ri ? ' on' : '')} style={{ display: 'table-cell' }}>
+                      {vt.audios[ri] && <button type="button" className="play" onClick={() => play('t' + ri, vt.audios[ri])} aria-label={'استمع: ' + (r[0] || '')}>🔊</button>}
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </>
   );
 
   if (only === 'phrases') return (
@@ -1040,7 +1076,7 @@ function LessonBody({ P, onDone, finished }) {
   const nav = useNavigate();
   const pass = P.passage;
   const H = P.helpers || {};
-  const hasTools = (H.phrases?.length || 0) + (H.vocabulary?.length || 0) + (H.pronunciation?.length || 0) > 0 || !!H.grammar || P.learning_outcomes?.length > 0;
+  const hasTools = (H.phrases?.length || 0) + (H.vocabulary?.length || 0) + (H.vocab_table?.rows?.length || 0) + (H.pronunciation?.length || 0) > 0 || !!H.grammar || P.learning_outcomes?.length > 0;
   // الخطوات المرقّمة: 1 شاهد · 2 اقرأ واستمع · 3 تدرّب · 4 العب
   const steps = [
     (P.videos?.length > 0 || showPics(P)) && { k: 'watch', ico: '🎬', t: 'شاهد', e: 'Watch', n: P.videos?.length || lessonPics(P).length },
@@ -1088,8 +1124,17 @@ function LessonBody({ P, onDone, finished }) {
   };
   const poster = realImg(P.gallery?.[0]?.url);
   const part = P.part?.total > 0 ? P.part : null;
+  // «ماذا أفعل؟ | What do I do?» — سطر واحد لكل جزء (تلميح الزر، بلا تغيير في الشكل)
+  const WHAT = {
+    watch: ['شَاهِدِ الْفِيدِيُو.', 'Watch the video.'],
+    read: ['اِقْرَأِ النَّصَّ وَاسْتَمِعْ إِلَيْهِ.', 'Read the text and listen to it.'],
+    practice: ['أَجِبْ عَنِ الْأَسْئِلَةِ ثُمَّ اضْغَطْ «تَحَقَّقْ».', 'Answer the questions, then press "Check".'],
+    quiz: ['أَجِبْ عَنْ كُلِّ الْأَسْئِلَةِ ثُمَّ سَلِّمْ.', 'Answer all the questions, then submit.'],
+    play: ['اِلْعَبْ وَتَعَلَّمْ.', 'Play and learn.'],
+    tools: ['كَلِمَاتُكَ وَأَدَوَاتُكَ هُنَا.', 'Your words and tools are here.'],
+  };
   const stepTab = (t) => (
-    <button key={t.k} className={'lp-tab' + (t.step ? ' step' : ' extra') + (tab === t.k ? ' on' : '')} onClick={() => pick(t.k)}>
+    <button key={t.k} title={WHAT[t.k] ? `ماذا أفعل؟ ${WHAT[t.k][0]} | What do I do? ${WHAT[t.k][1]}` : undefined} className={'lp-tab' + (t.step ? ' step' : ' extra') + (tab === t.k ? ' on' : '')} onClick={() => pick(t.k)}>
       {t.step ? <span className="lp-step-n">{t.step}</span> : <span className="i">{t.ico}</span>}
       <span className="tx"><b>{t.t}</b><small>{t.e}</small></span>
       {t.n > 0 && <span className="c">{t.n}</span>}

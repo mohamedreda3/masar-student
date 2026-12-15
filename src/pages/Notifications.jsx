@@ -51,9 +51,12 @@ export default function Notifications() {
     setItems(it => it.map(n => ({ ...n, unread: false })));
     api.readAllNotifications().then(() => { reloadHome(); showToast('تم تحديد الكل كمقروء', '✅'); }, (ex) => showToast(ex.message, '⚠️'));
   };
+  // «مسح الكل»: تُفرَّغ القائمة وتُعلَّم كلها مقروءة في الخادم، فيتحدّث رقم الرأس
   const clearAll = () => {
     clickSound();
+    const hadUnread = items.some(n => n.unread);
     setItems([]);
+    if (hadUnread) api.readAllNotifications().then(reloadHome, (ex) => showToast(ex.message, '⚠️'));
   };
   return (
     <div className="page">

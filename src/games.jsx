@@ -11,6 +11,9 @@ import { GrammarMaze, VocabMaze, TreasureHunt, CityAdventure, AnswerPlane, Error
 /* ===== 1) memory_match — «طابق»: بطاقات التحية (أزرق) وبطاقات الرد (برتقالي)، والأزواج المكتشفة تنزل إلى رف تحت اللوحة ===== */
 function MemoryMatch({ config, onDone }) {
   const pairs = config.pairs || [];
+  const sideLabel = (ar, en, dAr, dEn) => { const a = (ar || '').trim(), e = (en || '').trim(); if (!a && !e) return dAr + ' · ' + dEn; return a && e ? a + ' · ' + e : (a || e); };
+  const labelA = sideLabel(config.label_a, config.label_a_en, 'كلمة', 'Word');
+  const labelB = sideLabel(config.label_b, config.label_b_en, 'صورة', 'Picture');
   const cards = useMemo(() => shuffle(pairs.flatMap((p, i) => [{ k: i + 'a', pair: i, side: 'a', text: p.a, img: p.a_image, au: p.a_audio }, { k: i + 'b', pair: i, side: 'b', text: p.b, img: p.b_image, au: p.b_audio }])), [pairs]);
   const [open, setOpen] = useState([]);
   const [matched, setMatched] = useState([]);
@@ -42,7 +45,7 @@ function MemoryMatch({ config, onDone }) {
   return (
     <>
       <Hud label="الأزواج" done={matched.length} total={pairs.length} clock={clock} />
-      <div className="mm-legend"><span className="a">● تحية</span><span className="b">● رد</span>{combo > 1 && <span className="mm-combo" key={combo}>🔥 ×{combo}</span>}</div>
+      <div className="mm-legend"><span className="a">● {labelA}</span><span className="b">● {labelB}</span>{combo > 1 && <span className="mm-combo" key={combo}>🔥 ×{combo}</span>}</div>
       <div className="g-mem v2" style={{ '--cols': cards.length <= 6 ? 3 : cards.length <= 8 ? 4 : cards.length <= 12 ? 6 : cards.length <= 16 ? 4 : 6, '--mcols': cards.length <= 9 ? 3 : 4 }}>
         {cards.map((c, idx) => {
           const m = matched.includes(c.pair);
@@ -50,7 +53,7 @@ function MemoryMatch({ config, onDone }) {
           return (
             <button key={c.k} type="button" className={'g-mem-card side-' + c.side + (shown ? ' flip' : '') + (m ? ' gone' : '') + (bad.includes(c.k) ? ' bad' : '')} onClick={() => tap(c)} style={{ animationDelay: idx * 0.04 + 's' }}>
               <span className="in">
-                <span className="face back"><i className="mk">{c.side === 'a' ? '👋' : '💬'}</i><small>{c.side === 'a' ? 'تحية' : 'رد'}</small></span>
+                <span className="face back"><i className="mk">{c.side === 'a' ? '👋' : '💬'}</i><small>{c.side === 'a' ? labelA : labelB}</small></span>
                 <span className="face front" dir="auto">{m && <i className="ok">✓</i>}{c.img ? <Picture src={c.img} alt={c.text || 'صورة'} zoom={false} className="mm-img" /> : c.text}</span>
               </span>
             </button>

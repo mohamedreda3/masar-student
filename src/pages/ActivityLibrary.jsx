@@ -15,6 +15,7 @@ const TYPE_LOOK = {
   game:          { color: '#ea580c', ico: '/img/puzzle.png' },
   pronunciation: { color: '#db2777', ico: '/img/mic.png' },
 };
+const TYPE_EN = { exercise: 'Exercise', flashcard: 'Flashcards', game: 'Game', pronunciation: 'Pronunciation', listening: 'Listening', reading: 'Reading', writing: 'Writing', speaking: 'Speaking' };
 const STATUS = [
   { key: 'all', ar: 'الكل', en: 'All' },
   { key: 'not_started', ar: 'لم تبدأ', en: 'Not started' },
@@ -76,9 +77,9 @@ export default function ActivityLibrary({ lessonId }) {
           ))}
         </div>
         <div className="al-types">
-          <button className={type === '' ? 'on' : ''} onClick={() => setType('')}>الكل</button>
+          <button className={type === '' ? 'on' : ''} onClick={() => setType('')} title="All">الكل <small dir="ltr" data-tr-en>All</small></button>
           {(D?.types || []).map(t => (
-            <button key={t.key} className={type === t.key ? 'on' : ''} style={{ '--c': (TYPE_LOOK[t.key] || {}).color }} onClick={() => { clickSound(); setType(t.key); }}>{t.label}</button>
+            <button key={t.key} className={type === t.key ? 'on' : ''} style={{ '--c': (TYPE_LOOK[t.key] || {}).color }} title={t.label_en || TYPE_EN[t.key] || undefined} onClick={() => { clickSound(); setType(t.key); }}>{t.label}{(t.label_en || TYPE_EN[t.key]) && <> <small dir="ltr" data-tr-en>{t.label_en || TYPE_EN[t.key]}</small></>}</button>
           ))}
         </div>
         <input className="al-search" dir="rtl" placeholder="🔍 ابحث عن نشاط…" value={search} onChange={e => setSearch(e.target.value)} />

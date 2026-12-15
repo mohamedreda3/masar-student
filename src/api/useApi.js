@@ -91,6 +91,9 @@ import { UNIT_ART } from '../data.js';
 const SCENES = ['/img/scene-greetings.png', '/img/scene-read.png', '/img/scene-story.png', '/img/scene-discover.png', '/img/scene-garden.png', '/img/scene-market.png', '/img/scene-play.png', '/img/scene-speak.png', '/img/scene-express.png', '/img/scene-farm.png'];
 const isReal = (src) => !!src && typeof src === 'string' && !!src.trim();   // أي صورة راجعة تُعرض كما هي (البديل فقط عند غيابها؛ والخطأ يعالجه main.jsx)
 const pick = (seed) => { const s = String(seed ?? ''); let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return SCENES[h % SCENES.length]; };
+/* السطر الإنجليزي تحت العنوان: يُخفى إذا كان العنوان يحتويه أصلاً («العربية | English») */
+const normEn = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+export const enOnce = (ar, en) => (en && normEn(en) && normEn(ar).includes(normEn(en)) ? '' : en || '');
 export const unitArt = (title, image) => (isReal(image) ? image : UNIT_ART[String(title || '').trim()] || pick(title));
 export const lessonArt = (thumb, seed) => (isReal(thumb) ? thumb : pick('lesson-' + seed));
 /* صورة حقيقية فقط: الصور المولّدة (SVG مكتوب عليه نص البطاقة) تكرّر النص — نتجاهلها */
