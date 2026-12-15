@@ -78,7 +78,8 @@ export function useStudent(fallback = {}) {
 export const SKILL_KEY = { 'القراءة': 'reading', 'الكتابة': 'writing', 'الاستماع': 'listening', 'التحدث': 'speaking', 'النحو': 'grammar', 'القواعد': 'grammar', 'المفردات': 'vocab' };
 
 /* حالات الباك اند → حالات التصميم */
-export const ST = (s) => (s === 'completed' ? 'done' : s === 'current' || s === 'in_progress' ? 'current' : 'locked');
+// 'open' = opened by the teacher but not the one current lesson / unit (client point 15: no sequential lock)
+export const ST = (s) => (s === 'completed' ? 'done' : s === 'current' || s === 'in_progress' ? 'current' : s === 'open' ? 'open' : 'locked');
 
 /* رابط تشغيل نشاط داخل درس */
 export const activityLink = (lessonId, activityId) => `/quiz/run?lesson=${lessonId}&activity=${activityId}`;

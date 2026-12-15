@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation } from 'react-router-dom';
 import { StatsBar, Ring, FooterStrip } from '../components.jsx';
 import { winSound } from '../sounds.js';
 import { showToast } from '../toast.js';
+import TeacherReviewBox from '../TeacherReviewBox.jsx';
 
 const STARS = [
   { x: '8%', y: '18%' }, { x: '20%', y: '70%' }, { x: '45%', y: '10%' },
@@ -216,6 +217,20 @@ export default function Result() {
             </div>
           )}
         </div>
+
+        {/* الإجابات التي يصحّحها المعلم داخل هذا النشاط (تسجيل / كتابة / رسم): الدرجة والملاحظة والمقياس، أو «بانتظار التصحيح» */}
+        {state?.teacherReviews?.length > 0 && (
+          <div className="card result-info reveal" style={{ marginTop: 26, borderTop: '4px solid var(--brand)', '--rd': '1.3s' }}>
+            <div className="badges-head">
+              <div><h3>👩‍🏫 تصحيح المعلم</h3><div className="en" data-tr-en>Teacher grading</div></div>
+            </div>
+            <div style={{ display: 'grid', gap: 10, marginTop: 12 }}>
+              {state.teacherReviews.map((rv, k) => (
+                <TeacherReviewBox key={rv.question_id || k} rv={rv} title={rv.question ? `السؤال ${k + 1}: ${String(rv.question).replace(/<[^>]+>/g, '').slice(0, 90)}` : `السؤال ${k + 1}`} />
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* الخطوات العلاجية المربوطة بالأسئلة التي أخطأ فيها — وتظهر لمعلمه أيضاً */}
         {state?.interventions?.length > 0 && (

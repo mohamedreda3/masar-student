@@ -521,7 +521,7 @@ function Highlight({ q, value, onChange, readOnly, model }) {
       {!readOnly && (
         <div className="hl-bar">
           <span className="hl-pen">🖍</span>
-          <span className="hl-l">ظلّل الكلمات المطلوبة بالضغط عليها{q.text_en ? <small dir="ltr">{q.text_en}</small> : null}</span>
+          <span className="hl-l">ظلّل الكلمات المطلوبة بالضغط عليها{q.text_en && !q.prompt ? <small dir="ltr">{q.text_en}</small> : null}</span>
           <span className={'ms-count' + (sel.length ? ' on' : '')}>ظلّلت <b>{sel.length}</b></span>
           {sel.length > 0 && <button type="button" className="hint-btn" onClick={() => { clickSound(); onChange(undefined); }}>🧽 مسح</button>}
         </div>

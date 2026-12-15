@@ -16,6 +16,7 @@ import ActivityLibrary from './ActivityLibrary.jsx';
 import { StoryCard } from './Library.jsx';
 import { embedUrl } from './Unit.jsx';
 import { MAP_THEMES, THEME_KEY } from './Path.jsx';
+import { Icon, splitArEn } from '../icons.jsx';
 import QuestionBody, { isAnswered } from '../QuestionBody.jsx';
 
 /* صفحة الدرس (المحتوى الدراسي) — GET /path/lessons/:id/page
@@ -39,23 +40,21 @@ const gotoStep = (k) => window.dispatchEvent(new CustomEvent('lp-goto', { detail
 const lessonPct = (P) => { const st = P?.journey || []; return st.length ? Math.round(st.filter(a => a.status === 'completed').length / st.length * 100) : 0; };
 /* شريط الجلسة المركّز — بلا نقاط ولا شارات (قاعدة العميل: لا مشتتات داخل التمرين) */
 function FocusBar({ P }) {
+  const u = splitArEn(P?.unit?.title);
+  const l = splitArEn(P?.lesson?.name);
   return (
-    <div className="focus-bar">
+    <div className="focus-bar thin-bar">
       <div className="container in">
-        <Logo h={50} />
-        {/* الشريط للخروج والتقدّم فقط — عنوان الدرس يظهر مرة واحدة في الهيرو */}
-        <div className="title fb-prog" title="تقدمك في الدرس">
-          <div className="bar thin"><i style={{ width: lessonPct(P) + '%' }} /></div>
-          <div className="e"><span dir="ltr">{lessonPct(P)}%</span> تقدمك · Progress</div>
-        </div>
-        <Link to={P?.unit?.id ? '/unit?id=' + P.unit.id : '/path'} className="focus-exit">خروج من الدرس ⎋</Link>
+        {/* سطر واحد صغير: «الوحدة ‹ الجزء» + الخروج (نقطة 4) */}
+        <div className="fb-crumb">{u.ar}{l.ar && <> <span aria-hidden="true">‹</span> {l.ar}</>}</div>
+        <Link to={P?.unit?.id ? '/unit?id=' + P.unit.id : '/path'} className="focus-exit"><Icon n="logout" size={16} /> خروج <small data-tr-en>Exit</small></Link>
       </div>
     </div>
   );
 }
 
 /* محطات الدرس — خريطة مغامرة بنفس ثيمات صفحة المسار (الصحراء / الكنز / المدينة) */
-const TYPE_ICON = { flashcard: '🃏', game: '🧩', pronunciation: '🎤', exercise: '✏️', quiz: '📝', story: '📖', video: '🎬' };
+const TYPE_ICON = { flashcard: 'layers', game: 'puzzle', pronunciation: 'mic', exercise: 'pen', quiz: 'quiz', story: 'book', video: 'video' };
 const TYPE_TINT = { flashcard: '#fde68a', game: '#ddd6fe', pronunciation: '#fbcfe8', exercise: '#bfdbfe', quiz: '#bbf7d0' };
 function JourneyRoad({ P }) {
   const [allStops, setAllStops] = useState(false);
@@ -72,7 +71,7 @@ function JourneyRoad({ P }) {
   const here = steps.findIndex(s => s.status !== 'done' && !s.locked);   // الطالب يقف عند أول محطة لم تكتمل
   return (
     <div className={'card map-card lp-map-card map-theme-' + theme.key + (P.unit?.map_background ? ' has-bg' : '')} style={P.unit?.map_background ? { '--map-bg': `url("${P.unit?.map_background}")` } : undefined}>
-      {!P.unit?.map_background && <div className="map-themes" role="radiogroup" aria-label="شكل الخريطة">
+      {false && <div className="map-themes" role="radiogroup" aria-label="شكل الخريطة">
         {MAP_THEMES.map(t => (
           <button key={t.key} type="button" role="radio" aria-checked={t.key === theme.key} className={'map-theme-btn' + (t.key === theme.key ? ' on' : '')} onClick={() => pickTheme(t.key)}>
             <span>{t.ico}</span> {t.ar}
@@ -82,7 +81,7 @@ function JourneyRoad({ P }) {
       {!P.unit?.map_background && theme.deco.map((d, i) => <span key={i} className={'map-deco d' + i} aria-hidden="true">{d}</span>)}
       <div className="jr-head">
         <div className="jr-title">
-          <b>🧩 أنشطة وألعاب إضافية <em className="lp-extra-tag">إثرائي</em></b>
+          <b><Icon n="puzzle" size={20} /> أنشطة وألعاب إضافية <small data-tr-en>Extra activities and games</small> <em className="lp-extra-tag">إثرائي</em></b>
           <small>بعد إنهاء خطوات الدرس الأساسية، العب وتدرّب أكثر <span dir="ltr">· Extra activities</span></small>
         </div>
         <div className="jr-progress">
@@ -101,7 +100,7 @@ function JourneyRoad({ P }) {
           const body = (
             <>
               <span className="jr-n">{s.status === 'done' ? '✓' : s.n}</span>
-              <span className="jr-ic" style={{ background: TYPE_TINT[s.type] || '#e0f2fe' }}>{TYPE_ICON[s.type] || '⭐'}</span>
+              <span className="jr-ic" style={{ background: TYPE_TINT[s.type] || '#e0f2fe' }}><Icon n={TYPE_ICON[s.type] || 'star'} size={20} /></span>
               <span className="jr-tx"><b title={s.ar}>{s.ar}</b><small><span className="jr-chip">{chip}</span>{s.en}</small></span>
             </>
           );
@@ -124,20 +123,20 @@ function JourneyRoad({ P }) {
 function ToolsPanel({ P }) {
   const H = P.helpers || {};
   const kinds = [
-    H.vocabulary?.length > 0 && { k: 'vocab', ico: '🃏', t: 'المفردات', n: H.vocabulary.length },
-    H.phrases?.length > 0 && { k: 'phrases', ico: '💬', t: 'العبارات', n: H.phrases.length },
-    H.pronunciation?.length > 0 && { k: 'pron', ico: '🎤', t: 'النطق', n: H.pronunciation.length },
-    H.grammar && { k: 'grammar', ico: '📐', t: 'القاعدة' },
-    P.learning_outcomes?.length > 0 && { k: 'outcomes', ico: '🎯', t: 'ماذا ستتعلم؟' },
+    H.vocabulary?.length > 0 && { k: 'vocab', ico: 'layers', t: 'المفردات', e: 'Vocabulary', n: H.vocabulary.length },
+    H.phrases?.length > 0 && { k: 'phrases', ico: 'chat', t: 'العبارات', e: 'Phrases', n: H.phrases.length },
+    H.pronunciation?.length > 0 && { k: 'pron', ico: 'mic', t: 'النطق', e: 'Pronunciation', n: H.pronunciation.length },
+    H.grammar && { k: 'grammar', ico: 'ruler', t: 'القاعدة', e: 'Grammar' },
+    P.learning_outcomes?.length > 0 && { k: 'outcomes', ico: 'target', t: 'ماذا ستتعلم؟', e: 'What you will learn' },
   ].filter(Boolean);
   const [k, setK] = useState(kinds[0]?.k);
   return (
     <div className="lp-panel lp-tools">
-      <div className="lp-bag-head"><span className="lp-bag">🎒</span><div><b>حقيبة أدواتك</b><small>كل ما تحتاجه لهذا الدرس في مكان واحد</small></div></div>
+      <div className="lp-bag-head"><span className="lp-bag"><Icon n="bag" size={24} /></span><div><b>حقيبة أدواتك <small data-tr-en className="sec-en">My toolkit</small></b><small>كل ما تحتاجه لهذا الدرس في مكان واحد</small></div></div>
       <div className="lp-subtabs">
         {kinds.map(x => (
           <button key={x.k} className={'lp-subtab' + (k === x.k ? ' on' : '')} onClick={() => { clickSound(); setK(x.k); }}>
-            <span>{x.ico}</span>{x.t}{x.n ? <em>{x.n}</em> : null}
+            <Icon n={x.ico} size={18} />{x.t}{x.e && <small data-tr-en className="sub-en">{x.e}</small>}{x.n ? <em>{x.n}</em> : null}
           </button>
         ))}
       </div>
@@ -166,17 +165,18 @@ function LessonHero({ P, finished }) {
     <section className="lp-hero">
       <div className="lp-hero-bg" aria-hidden="true"><i /><i /><i /></div>
       <div className="lp-hero-main">
-        <div className="lp-hero-badge">{P.unit?.title}</div>
-        <h1>{P.lesson.name || P.passage?.title}</h1>
-        {(P.lesson.name_en || P.passage?.title_en) && <div className="lp-hero-en">{P.lesson.name_en || P.passage?.title_en}</div>}
+        {(() => { const t = splitArEn(P.lesson.name || P.passage?.title); const en = P.lesson.name_en || t.en; return <>
+          <h1>{t.ar}</h1>
+          {en && <div className="lp-hero-en" dir="ltr" data-tr-en>{en}</div>}
+        </>; })()}
         {desc.ar && <p className="lp-hero-desc">{desc.ar}</p>}
-        {descEn && <p className="lp-hero-desc-en" dir="ltr">{descEn}</p>}
+        {descEn && <p className="lp-hero-desc-en" dir="ltr" data-tr-en>{descEn}</p>}
         {/* كل بطاقة تنقل إلى جزئها في الدرس */}
         <div className="lp-hero-chips">
-          {P.videos?.length > 0 && hasWatch && <button type="button" onClick={() => gotoStep('watch')}>🎬 {P.videos.length} فيديو <small data-tr-en>Video</small></button>}
-          {P.task?.questions?.length > 0 && <button type="button" onClick={() => gotoStep('practice')}>✍️ {P.task.questions.length} سؤال <small data-tr-en>Questions</small></button>}
-          {steps.length > 0 && <button type="button" onClick={() => gotoStep('play')}>🧩 {steps.length} أنشطة إضافية <small data-tr-en>Extra activities</small></button>}
-          {P.stories?.length > 0 && <button type="button" onClick={() => gotoStep('stories')}>📚 {P.stories.length} قصة <small data-tr-en>Stories</small></button>}
+          {P.videos?.length > 0 && hasWatch && <button type="button" onClick={() => gotoStep('watch')}><Icon n="video" size={18} /> {P.videos.length} فيديو <small data-tr-en>Video</small></button>}
+          {P.task?.questions?.length > 0 && <button type="button" onClick={() => gotoStep('practice')}><Icon n="pen" size={18} /> {P.task.questions.length} سؤال <small data-tr-en>Questions</small></button>}
+          {steps.length > 0 && <button type="button" onClick={() => gotoStep('play')}><Icon n="puzzle" size={18} /> {steps.length} أنشطة إضافية <small data-tr-en>Extra activities</small></button>}
+          {P.stories?.length > 0 && <button type="button" onClick={() => gotoStep('stories')}><Icon n="book" size={18} /> {P.stories.length} قصة <small data-tr-en>Stories</small></button>}
         </div>
         <div className="lp-hero-ctas">
           {showNextPart && (
@@ -189,7 +189,7 @@ function LessonHero({ P, finished }) {
           </button>
           {nextAct && (
             <button className="lp-cta ghost" onClick={() => { clickSound(); nav(activityLink(P.lesson.id, nextAct.activity_id)); }}>
-              🧩 نشاط إضافي: {nextAct.title || nextAct.type_label}
+              <Icon n="puzzle" size={18} /> نشاط إضافي: {nextAct.title || nextAct.type_label} <small data-tr-en>Extra activity</small>
             </button>
           )}
         </div>
@@ -197,7 +197,7 @@ function LessonHero({ P, finished }) {
       <div className="lp-hero-side">
         {img
           ? <button type="button" className="lp-hero-img zoomable" title="اضغط لتكبير الصورة" onClick={() => openFile({ url: img, name: P.lesson.name || 'صورة الدرس', file_type: 'image' })}><img src={img} alt="" /></button>
-          : <div className="lp-hero-img ph">📘</div>}
+          : <div className="lp-hero-img ph"><Icon n="book" size={56} /></div>}
         <div className="lp-ring" title="تقدمك في الدرس">
           <svg viewBox="0 0 80 80"><circle cx="40" cy="40" r={R} className="bg" /><circle cx="40" cy="40" r={R} className="fg" strokeDasharray={C} strokeDashoffset={C - (C * pct) / 100} /></svg>
           <div><b>{pct}%</b><small>تقدمك</small></div>
@@ -250,20 +250,41 @@ export function useStuck(ref) {
   });
 }
 
-/* خطوة علاجية مرتبطة بالسؤال (نص فقط بالعربية والإنكليزية — الرمز للمعلم) */
-function PracticeThis({ iv, bare }) {
+/* «خطوتي التالية | My next step»: خطوة التدخل المرتبطة بالسؤال بجملة بسيطة بالعربية والإنجليزية (الرمز للمعلم فقط)
+   ثم أسئلة الدعم: أسئلة «دعم» في الدرس نفسه (onSupport) وأنشطة الدعم المربوطة بالخطوة */
+function PracticeThis({ iv, bare, onSupport }) {
   if (!iv?.text && !iv?.text_en && !iv?.activities?.length) return null;
   return (
     <div className={'lp-practice' + (bare ? ' bare' : '')}>
-      {!bare && <b>🎯 خطوتي التالية <small>My next step</small></b>}
+      {!bare && <b>🎯 خطوتي التالية <small data-tr-en>My next step</small></b>}
       {iv.text && <p>{iv.text}</p>}
-      {iv.text_en && <p dir="ltr" className="en">{iv.text_en}</p>}
-      {iv.activities?.length > 0 && (
+      {iv.text_en && <p dir="ltr" className="en" data-tr-en>{iv.text_en}</p>}
+      {(onSupport || iv.activities?.length > 0) && (
         <div className="lp-support">
-          <span>أسئلة الدعم <small>Support questions</small></span>
-          {iv.activities.map(a => (
+          <span>أسئلة الدعم <small data-tr-en>Support questions</small></span>
+          {onSupport && <button type="button" className="btn small" onClick={onSupport}>▶ ابدأ أسئلة الدعم</button>}
+          {(iv.activities || []).map(a => (
             <Link key={a.id} className="btn small" to={activityLink(a.lesson_id || '', a.id) + '&library=1'}>▶ {a.title || 'نشاط دعم'}</Link>
           ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* الإجابة الصحيحة + شرح الإجابة (بالعربية والإنجليزية) — بعد الإجابة وفي المراجعة */
+function AnswerReview({ rv, v }) {
+  if (!rv || (v !== true && v !== false)) return null;
+  const right = v === false && rv.text;
+  if (!right && !rv.explanation && !rv.explanation_en) return null;
+  return (
+    <div className="lp-review">
+      {right && <div className="lp-review-right"><b>✓ الإجابة الصحيحة <small data-tr-en>Correct answer</small></b><p>{rv.text}</p></div>}
+      {(rv.explanation || rv.explanation_en) && (
+        <div className="lp-review-why">
+          <b>💡 شرح الإجابة <small data-tr-en>Explanation</small></b>
+          {rv.explanation && <p>{rv.explanation}</p>}
+          {rv.explanation_en && <p dir="ltr" className="en" data-tr-en>{rv.explanation_en}</p>}
         </div>
       )}
     </div>
@@ -311,7 +332,7 @@ function Outcomes({ list, bare }) {
   const shown = all ? g.items : g.items.slice(0, OUTCOMES_PER_SKILL);
   return (
     <div className={'lp-outcomes' + (bare ? ' bare' : '')}>
-      <div className="lp-outcomes-head"><img src="/img/target2.png" alt="" /><div><b>ماذا ستتعلم؟</b><small>Learning Outcomes</small></div></div>
+      <div className="lp-outcomes-head"><img src="/img/target2.png" alt="" /><div><b>ماذا ستتعلم؟</b><small data-tr-en>Learning Outcomes</small></div></div>
       <SkillTabs groups={groups} cur={g.id} setCur={(id) => { setCur(id); setAll(false); }} />
       <ul>{shown.map(o => (
         <li key={o.id}>
@@ -326,9 +347,9 @@ function Outcomes({ list, bare }) {
 
 /* فيديوهات الدرس مقسّمة: القراءة / النحو / أخرى */
 const VIDEO_GROUPS = [
-  { k: 'reading', ico: '📖', t: 'فيديو القراءة', e: 'Reading' },
-  { k: 'grammar', ico: '📐', t: 'فيديو النحو', e: 'Grammar' },
-  { k: null, ico: '🎬', t: 'فيديوهات الدرس', e: 'Lesson videos' },
+  { k: 'reading', ico: 'book', t: 'فيديو القراءة', e: 'Reading' },
+  { k: 'grammar', ico: 'ruler', t: 'فيديو النحو', e: 'Grammar' },
+  { k: null, ico: 'video', t: 'فيديوهات الدرس', e: 'Lesson videos' },
 ];
 function WatchPanel({ videos, poster, pics = [], next = [], onPick }) {
   const groups = VIDEO_GROUPS.map(g => ({ ...g, list: videos.filter(v => (v.category || null) === g.k) })).filter(g => g.list.length);
@@ -338,13 +359,13 @@ function WatchPanel({ videos, poster, pics = [], next = [], onPick }) {
       <div className="lp-watch-main">
         {groups.map(g => (
           <section key={g.k || 'other'} className="lp-vsec">
-            {titled && <div className="lp-vsec-head"><span>{g.ico}</span><b>{g.t}</b><small>{g.e}</small></div>}
+            {titled && <div className="lp-vsec-head"><Icon n={g.ico} size={20} /><b>{g.t}</b><small>{g.e}</small></div>}
             {g.list.map(v => <LessonVideo key={v.id} v={v} poster={v.poster || poster} />)}
           </section>
         ))}
         {pics.length > 0 && (
           <section className="lp-vsec">
-            <div className="lp-vsec-head"><span>🖼️</span><b>صور الدرس</b><small>Lesson pictures</small></div>
+            <div className="lp-vsec-head"><Icon n="image" size={20} /><b>صور الدرس</b><small>Lesson pictures</small></div>
             <div className="lp-pics">
               {pics.map(g => (
                 <figure key={g.id} className="lp-pic">
@@ -358,12 +379,12 @@ function WatchPanel({ videos, poster, pics = [], next = [], onPick }) {
       </div>
       {next.length > 0 && (
         <aside className="lp-watch-side">
-          <div className="hd"><span>🧭</span><div><b>بعد المشاهدة</b><small>أكمل رحلة الدرس</small></div></div>
+          <div className="hd"><span><Icon n="compass" size={20} /></span><div><b>بعد المشاهدة</b><small>أكمل رحلة الدرس</small><small data-tr-en>After watching</small></div></div>
           <ol>
             {next.map((t, i) => (
               <li key={t.k}><button onClick={() => onPick(t.k)}>
-                <span className="n">{i + 1}</span><span className="ic">{t.ico}</span>
-                <span className="tx"><b>{t.t}</b><small>{t.e}</small></span>
+                <span className="n">{i + 1}</span><span className="ic"><Icon n={t.ico} size={18} /></span>
+                <span className="tx"><b>{t.t}</b><small data-tr-en>{t.e}</small></span>
                 {t.n ? <em>{t.n}</em> : null}<span className="go">←</span>
               </button></li>
             ))}
@@ -549,35 +570,77 @@ export const PART_DONE_KEY = 'masar-part-done';
 export const partDoneIds = () => { try { return JSON.parse(localStorage.getItem(PART_DONE_KEY) || '[]').map(String); } catch { return []; } };
 const markPartDone = (id) => { try { const l = partDoneIds(); if (!l.includes(String(id))) localStorage.setItem(PART_DONE_KEY, JSON.stringify([...l, String(id)].slice(-500))); } catch { /* private mode */ } };
 
-/* تبويب «تدرّب»: سؤال واحد في المرة (كل الأنواع) + خريطة الأسئلة + تحقق من نفسك */
-function PracticePanel({ P, next, nextPart, onDone }) {
+/* أدوار أسئلة «تدرّب» (من الإدارة) → ثلاث مجموعات + الاختبار القصير
+   الدرس: التهيئة ← الأساسية ← بطاقة الخروج · خطوتي التالية: دعم (أقل من 75% في بطاقة الخروج أو إجابة خطأ) أو تحدٍّ (75% فأكثر)
+   تدريب إضافي: لمن يريد · الاختبار القصير: خطوة مستقلة بعد أسئلة الجزء */
+const LESSON_ROLE_ORDER = { warmup: 0, core: 1, exit_ticket: 2 };
+const ROLE_LABEL = { warmup: ['تهيئة', 'Warm-up'], exit_ticket: ['بطاقة الخروج', 'Exit ticket'], support: ['دعم', 'Support'], challenge: ['تحدٍّ', 'Challenge'], extra: ['تدريب إضافي', 'More practice'] };
+const GROUP_LOOK = { lesson: ['الدرس', 'The lesson', '📘'], next: ['خطوتي التالية', 'My next step', '🎯'], extra: ['تدريب إضافي', 'More practice', '➕'] };
+const roleOf = (q) => q.role || 'core';
+const quizQuestions = (P) => (P.task?.questions || []).filter(q => roleOf(q) === 'quiz');
+const practiceQuestions = (P) => (P.task?.questions || []).filter(q => roleOf(q) !== 'quiz');
+
+/* تبويب «تدرّب» (والاختبار القصير بـ quiz): سؤال واحد في المرة (كل الأنواع) + خريطة الأسئلة + ملخّص الأخطاء + تحقق من نفسك */
+function PracticePanel({ P, next, nextPart, onDone, quiz = false, unlocked = true }) {
   const { reload: reloadHome } = useHome();
   const task = P.task;
-  const qs = task?.questions || [];
+  const all = quiz ? quizQuestions(P) : practiceQuestions(P);
   const skillNames = new Map((P.skills || []).map(s => [s.skill_id, s.name]));
   const draft = task?.draft || {};
-  const [ans, setAns] = useState(() => Object.fromEntries(Object.entries(draft).map(([k, d]) => [k, d?.answer])));
-  const [checks, setChecks] = useState(() => Object.fromEntries(Object.entries(draft).filter(([, d]) => d && d.is_correct !== undefined).map(([k, d]) => [k, d.is_correct])));
+  const ids = new Set(all.map(q => String(q.id)));
+  const [ans, setAns] = useState(() => Object.fromEntries(Object.entries(draft).filter(([k]) => ids.has(k)).map(([k, d]) => [k, d?.answer])));
+  const [checks, setChecks] = useState(() => (quiz ? {} : Object.fromEntries(Object.entries(draft).filter(([k, d]) => ids.has(k) && d && d.is_correct !== undefined).map(([k, d]) => [k, d.is_correct]))));
+  const [reviews, setReviews] = useState(() => task?.reviews || {});
   const [checking, setChecking] = useState(false);
+  const [grp, setGrp] = useState('lesson');
   const [i, setI] = useState(0);
   const [map, setMap] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [res, setRes] = useState(task?.result || null);
+  const [res, setRes] = useState((quiz ? task?.quiz?.result : task?.result) || null);
+  const [started, setStarted] = useState(!!res);
+  const [wrongOnly, setWrongOnly] = useState(false);
   const [checked, setChecked] = useState(() => (P.self_check?.items || []).filter(x => x.checked).map(x => x.index));
   const saveTimer = useRef();
   const finishRef = useRef();
   const topRef = useRef();
-  const verdict = (id) => (res ? res.answers?.find(a => a.question_id === id)?.is_correct : checks[id]);
-  // تحقق فوري من سؤال واحد (يُحفظ كمسودة على الخادم — لا يضيع عند الخروج)
+  const resAns = (id) => res?.answers?.find(a => a.question_id === id);
+  // الحكم: من التسليم (إن كان السؤال فيه) وإلا من «تحقّق من إجابتي»
+  const verdict = (id) => (resAns(id) ? resAns(id).is_correct : checks[id]);
+  const valueOf = (id) => (ans[id] !== undefined ? ans[id] : resAns(id)?.answer ?? undefined);
+
+  // المجموعات
+  const lessonQs = all.map((q, k) => [q, k]).filter(([q]) => LESSON_ROLE_ORDER[roleOf(q)] !== undefined)
+    .sort((a, b) => LESSON_ROLE_ORDER[roleOf(a[0])] - LESSON_ROLE_ORDER[roleOf(b[0])] || a[1] - b[1]).map(x => x[0]);
+  const byRole = (r) => all.filter(q => roleOf(q) === r);
+  const graded = (list) => list.filter(q => verdict(q.id) === true || verdict(q.id) === false);
+  const pctOf = (list) => { const g = graded(list); return g.length ? Math.round(g.filter(q => verdict(q.id) === true).length / g.length * 100) : null; };
+  const exitQs = byRole('exit_ticket').length ? byRole('exit_ticket') : lessonQs;
+  const exitDone = exitQs.length > 0 && exitQs.every(q => verdict(q.id) !== undefined);
+  const exitPct = pctOf(exitQs);
+  const anyWrong = lessonQs.some(q => verdict(q.id) === false);
+  // أقل من 50% دعم، 75% فأكثر تحدٍّ (وبينهما دعم: الناتج لم يبلغ 75% بعد) — والإجابة الخطأ تفتح الدعم
+  const stepKind = exitDone && exitPct !== null ? (exitPct >= 75 ? 'challenge' : 'support') : anyWrong ? 'support' : null;
+  const hasNext = !quiz && (byRole('support').length + byRole('challenge').length) > 0;
+  const stepQs = stepKind ? byRole(stepKind) : [];
+  const groups = quiz ? [{ k: 'lesson', list: all }] : [
+    { k: 'lesson', list: lessonQs },
+    hasNext && { k: 'next', list: stepQs, locked: !stepQs.length },
+    byRole('extra').length > 0 && { k: 'extra', list: byRole('extra') },
+  ].filter(Boolean);
+  const G = groups.find(g => g.k === grp) || groups[0];
+  const scope = groups.flatMap(g => g.list);   // كل ما يحق للطالب حله الآن
+  const wrongList = scope.filter(q => verdict(q.id) === false);
+  const qs = wrongOnly && wrongList.length ? wrongList : G.locked ? [] : G.list;
+
   const check = (q) => {
     if (checking || !isAnswered(q, ans[q.id])) return;
     setChecking(true);
     api.checkLessonAnswer(P.lesson.id, q.id, ans[q.id]).then(r => {
       setChecks(c => ({ ...c, [q.id]: r.is_correct }));
+      if (r.review) setReviews(x => ({ ...x, [q.id]: r.review }));
       if (r.is_correct === true) dingSound(); else if (r.is_correct === false) buzzSound();
     }, ex => showToast(ex.message, '⚠️')).finally(() => setChecking(false));
   };
-  // حفظ تلقائي للإجابة (بلا تصحيح) — حتى لا تضيع عند الخروج من الدرس
   const autoT = useRef({});
   const answer = (q, val) => {
     setAns(a => ({ ...a, [q.id]: val }));
@@ -585,27 +648,36 @@ function PracticePanel({ P, next, nextPart, onDone }) {
     autoT.current[q.id] = setTimeout(() => api.checkLessonAnswer(P.lesson.id, q.id, val ?? null, true).catch(() => {}), 700);
   };
   const tryAgain = (q) => { clickSound(); setChecks(c => { const n = { ...c }; delete n[q.id]; return n; }); setAns(a => { const n = { ...a }; delete n[q.id]; return n; }); };
-  const answeredCount = qs.filter(q => isAnswered(q, ans[q.id])).length;
+  const submitList = quiz ? all : scope;
+  const answeredCount = submitList.filter(q => isAnswered(q, ans[q.id])).length;
 
-  const go = (n) => {
-    clickSound();
-    setI(Math.max(0, Math.min(qs.length - 1, n)));
+  const scrollTop = () => {
     const top = topRef.current?.getBoundingClientRect().top;
     if (top !== undefined && top < 80) window.scrollBy({ top: top - 90, behavior: 'smooth' });
   };
+  const go = (n) => { clickSound(); setI(Math.max(0, Math.min(qs.length - 1, n))); scrollTop(); };
+  const pickGroup = (k) => { clickSound(); setWrongOnly(false); setGrp(k); setI(0); scrollTop(); };
+  const openSupport = () => { if (!stepQs.length) return; pickGroup('next'); };
+  const jumpTo = (q) => {
+    clickSound(); setWrongOnly(false);
+    const g = groups.find(x => x.list.some(y => y.id === q.id));
+    if (!g) return;
+    setGrp(g.k); setI(g.list.findIndex(y => y.id === q.id)); scrollTop();
+  };
   const submit = () => {
     if (busy) return;
-    const left = qs.length - answeredCount;
+    const left = submitList.length - answeredCount;
     if (left > 0 && !window.__lpConfirmed) {
       window.__lpConfirmed = true;
       return showToast(`باقي ${left} سؤال بدون إجابة — اضغط «سلّم» مرة ثانية للتسليم`, '📝');
     }
     window.__lpConfirmed = false;
     setBusy(true);
-    api.submitLessonTask(P.lesson.id, qs.map(x => ({ question_id: x.id, answer: ans[x.id] ?? null }))).then(r => {
-      setRes(r); setI(0);
-      onDone?.();
-      if ((r.correct_count ?? 0) > 0) markPartDone(P.lesson.id);
+    api.submitLessonTask(P.lesson.id, submitList.map(x => ({ question_id: x.id, answer: ans[x.id] ?? null })), quiz ? 'quiz' : undefined).then(r => {
+      setRes(r); setI(0); setWrongOnly(false);
+      if (r.reviews) setReviews(x => ({ ...x, ...r.reviews }));
+      if (!quiz) onDone?.();
+      if (!quiz && (r.correct_count ?? 0) > 0) markPartDone(P.lesson.id);
       setTimeout(() => finishRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 120);
       r.percentage >= 60 ? dingSound() : buzzSound();
       if (r.reward?.level_up) showToast(`مبروك! وصلت إلى المستوى ${r.reward.level}`, '🎉');
@@ -614,7 +686,7 @@ function PracticePanel({ P, next, nextPart, onDone }) {
       reloadHome();
     }, ex => showToast(ex.message, '⚠️')).finally(() => setBusy(false));
   };
-  const retry = () => { clickSound(); setRes(null); setAns({}); setChecks({}); setI(0); };
+  const retry = () => { clickSound(); setRes(null); setAns({}); setChecks({}); setI(0); setGrp('lesson'); setWrongOnly(false); if (quiz) setStarted(false); };
   const toggleCheck = (idx) => {
     clickSound();
     const next = checked.includes(idx) ? checked.filter(x => x !== idx) : [...checked, idx];
@@ -624,39 +696,98 @@ function PracticePanel({ P, next, nextPart, onDone }) {
   };
   useEffect(() => () => clearTimeout(saveTimer.current), []);
 
-  if (!qs.length && !P.self_check?.items?.length) return <Empty t="لا توجد أسئلة تدريب لهذا الدرس" e="No practice for this lesson" />;
-  const q = qs[i];
+  if (quiz) {
+    // «الاختبار القصير | Quiz»: يُفتح بعد أسئلة الجزء — شاشة بداية، ثم الأسئلة، ثم نتيجة مستقلة
+    const pts = all.reduce((a, q) => a + (Number(q.points) || 0), 0);
+    if (!started) return (
+      <div className="lp-panel">
+        <div className="lp-quiz-start">
+          <span className="ic" aria-hidden="true">📝</span>
+          <b>الاختبار القصير</b><small data-tr-en>Quiz</small>
+          <div className="lp-quiz-facts">
+            <span>{all.length} أسئلة <small data-tr-en>{all.length} questions</small></span>
+            {pts > 0 && <span>{pts} درجة <small data-tr-en>{pts} marks</small></span>}
+          </div>
+          <p>أجب عن كل الأسئلة ثم اضغط «سلّم الاختبار» — تظهر نتيجتك بعد التسليم.<small data-tr-en>Answer all the questions, then submit. Your result appears after you submit.</small></p>
+          {unlocked
+            ? <button className="lp-check-btn" onClick={() => { clickSound(); setStarted(true); }}>ابدأ الاختبار ←</button>
+            : <div className="lp-quiz-lock">🔒 يُفتح بعد إنهاء أسئلة «تدرّب» في هذا الجزء <small data-tr-en>Opens after you finish the practice questions of this part</small></div>}
+        </div>
+      </div>
+    );
+  }
+
+  if (!all.length && !P.self_check?.items?.length) return <Empty t="لا توجد أسئلة تدريب لهذا الدرس" e="No practice for this lesson" />;
+  const q = qs[Math.min(i, Math.max(0, qs.length - 1))];
+  const at = q ? qs.indexOf(q) : 0;
   const skill = q ? (skillNames.get(q.skill_id ?? null) ?? null) : null;
-  const pct = qs.length ? Math.round(((res ? qs.length : answeredCount) / qs.length) * 100) : 0;
+  const listDone = qs.filter(x => isAnswered(x, ans[x.id]) || verdict(x.id) !== undefined).length;
+  const pct = qs.length ? Math.round((listDone / qs.length) * 100) : 0;
   const v = q ? verdict(q.id) : undefined;
-  const last = i === qs.length - 1;
+  const last = at === qs.length - 1;
   const scored = res ? (res.correct_count ?? res.answers?.filter(a => a.is_correct).length ?? 0) : 0;   // لا «أحسنت» لو الدرجة صفر
   const partNo = P.part?.number || P.lesson?.number || 1;
+  // ملخّص بعد التسليم: أخطائي · بانتظار المعلم · الصحيحة
+  const sumWrong = scope.filter(x => verdict(x.id) === false);
+  const sumWait = scope.filter(x => verdict(x.id) === null);
+  const sumOk = scope.filter(x => verdict(x.id) === true);
+  const qLabel = (x) => { const g = groups.find(y => y.list.some(z => z.id === x.id)); return (g ? g.list.findIndex(z => z.id === x.id) : 0) + 1; };
+  const showSubmit = !res && (quiz || G.k === 'lesson') && !wrongOnly;
+  const lockedNext = !quiz && G.k === 'next' && G.locked;
 
   return (
     <div className="lp-panel" ref={topRef}>
-      {qs.length > 0 && (
+      {all.length > 0 && (
         <>
+          {!quiz && groups.length > 1 && !wrongOnly && (
+            <div className="lp-groups" role="tablist">
+              {groups.map((g, n) => {
+                const [ar, en, ico] = GROUP_LOOK[g.k];
+                const kind = g.k === 'next' && stepKind ? ROLE_LABEL[stepKind] : null;
+                const done = g.list.filter(x => verdict(x.id) !== undefined || isAnswered(x, ans[x.id])).length;
+                return (
+                  <button key={g.k} role="tab" aria-selected={G.k === g.k} className={'lp-group' + (G.k === g.k ? ' on' : '') + (g.locked ? ' locked' : '')} onClick={() => pickGroup(g.k)}>
+                    <span className="n">{n + 1}</span>
+                    <span className="tx"><b>{ico} {ar}{kind && <em> · {kind[0]}</em>}</b><small data-tr-en>{en}{kind ? ` · ${kind[1]}` : ''}</small></span>
+                    <span className="c">{g.locked ? '🔒' : `${done}/${g.list.length}`}</span>
+                    {!g.locked && <i className="bar"><i style={{ width: (g.list.length ? Math.round(done / g.list.length * 100) : 0) + '%' }} /></i>}
+                  </button>
+                );
+              })}
+            </div>
+          )}
           <div className="lp-quiz-top">
-            <div className="lp-quiz-title"><b><Bi text={task.title} /></b>{task.instruction && <small><Bi text={task.instruction} /></small>}</div>
+            <div className="lp-quiz-title">
+              {quiz ? <b>📝 الاختبار القصير <small data-tr-en>Quiz</small></b> : <b><Bi text={task.title} /></b>}
+              {!quiz && task.instruction && <small><Bi text={task.instruction} /></small>}
+            </div>
             <button className="lp-map-btn" onClick={() => { clickSound(); setMap(!map); }}>🗺️ خريطة الأسئلة {map ? '▲' : '▼'}</button>
           </div>
+          {wrongOnly && (
+            <div className="lp-wrong-bar">
+              <b>تراجع أخطاءك فقط ({wrongList.length}) <small data-tr-en>Reviewing my mistakes only</small></b>
+              <button className="lp-check-btn ghost" onClick={() => { clickSound(); setWrongOnly(false); setI(0); }}>عرض كل الأسئلة</button>
+            </div>
+          )}
           <div className="lp-quiz-bar"><i style={{ width: pct + '%' }} /></div>
-          <div className="lp-quiz-meta">
-            <span>{res ? 'مراجعة الإجابات' : `أجبت ${answeredCount} من ${qs.length}`}</span>
-            <span>سؤال <b>{i + 1}</b> من {qs.length}</span>
-          </div>
+          {qs.length > 0 && (
+            <div className="lp-quiz-meta">
+              <span>{res ? 'مراجعة الإجابات' : `أجبت ${listDone} من ${qs.length}`}</span>
+              <span>سؤال <b>{at + 1}</b> من {qs.length}</span>
+            </div>
+          )}
 
-          {res && (res.percentage ?? 0) < 75 && (() => {
-            const steps = [...new Map(qs.filter(x => verdict(x.id) === false && x.intervention?.text).map(x => [x.intervention.text, x.intervention])).values()];
+          {res && (res.percentage ?? 0) < 75 && !quiz && (() => {
+            const steps = [...new Map(scope.filter(x => verdict(x.id) === false && x.intervention?.text).map(x => [x.intervention.text, x.intervention])).values()];
             return steps.length > 0 && (
               <div className="lp-practice-list">
-                <b>🎯 خطوتي التالية <small>My next step</small></b>
+                <b>🎯 خطوتي التالية <small data-tr-en>My next step</small></b>
                 {steps.map((iv, k) => <PracticeThis key={k} iv={iv} bare />)}
+                {stepKind === 'support' && stepQs.length > 0 && <button type="button" className="lp-check-btn" onClick={openSupport}>▶ ابدأ أسئلة الدعم ({stepQs.length})</button>}
               </div>
             );
           })()}
-          {res && scored > 0 && (
+          {res && scored > 0 && !quiz && (
             <div className="lp-finish" ref={finishRef}>
               <span className="lp-done-ic big" aria-hidden="true"><DoneIcon /></span>
               <div className="tx">
@@ -668,10 +799,24 @@ function PracticePanel({ P, next, nextPart, onDone }) {
             </div>
           )}
           {res && (
-            <div className={'lp-score' + ((res.percentage ?? 0) >= 60 ? ' good' : '')} ref={scored > 0 ? undefined : finishRef}>
-              <span>{scored > 0 ? '' : '💪 استمر في التدريب! '}نتيجتك {res.correct_count ?? res.answers?.filter(a => a.is_correct).length} من {(res.questions_count ?? qs.length) - (res.answers?.filter(a => a.is_correct === null).length || 0)}{res.answers?.some(a => a.is_correct === null) && <small> · {res.answers.filter(a => a.is_correct === null).length} بانتظار تقييم المعلم</small>}</span>
+            <div className={'lp-score' + ((res.percentage ?? 0) >= 60 ? ' good' : '')} ref={scored > 0 && !quiz ? undefined : finishRef}>
+              <span>{quiz ? 'نتيجة الاختبار القصير: ' : scored > 0 ? '' : '💪 استمر في التدريب! '}{res.correct_count ?? res.answers?.filter(a => a.is_correct).length} من {(res.questions_count ?? all.length) - (res.answers?.filter(a => a.is_correct === null).length || 0)}{res.percentage != null && <> · <b dir="ltr">{res.percentage}%</b></>}{res.answers?.some(a => a.is_correct === null) && <small> · {res.answers.filter(a => a.is_correct === null).length} بانتظار تقييم المعلم</small>}</span>
               <button className="lp-retry" onClick={retry}>↻ حاول مرة أخرى</button>
-              {scored === 0 && nextPart && <button className="lp-next-btn" onClick={nextPart.go}><span className="tx"><b>{nextPart.ar}</b><small>{nextPart.en}</small></span><span className="a">←</span></button>}
+              {scored === 0 && nextPart && !quiz && <button className="lp-next-btn" onClick={nextPart.go}><span className="tx"><b>{nextPart.ar}</b><small>{nextPart.en}</small></span><span className="a">←</span></button>}
+            </div>
+          )}
+          {/* ملخّص بعد آخر سؤال: أخطائي (قائمة قابلة للنقر) · بانتظار المعلم · الصحيحة */}
+          {res && (
+            <div className="lp-summary">
+              <div className="lp-sum-box no">
+                <b>✗ أخطائي ({sumWrong.length}) <small data-tr-en>My mistakes</small></b>
+                {sumWrong.length > 0
+                  ? <div className="lp-sum-list">{sumWrong.map(x => <button key={x.id} type="button" onClick={() => jumpTo(x)}>سؤال {qLabel(x)}{ROLE_LABEL[roleOf(x)] ? ` · ${ROLE_LABEL[roleOf(x)][0]}` : ''}</button>)}</div>
+                  : <small>لا أخطاء 🎉</small>}
+              </div>
+              <div className="lp-sum-box wait"><b>📝 بانتظار المعلم ({sumWait.length}) <small data-tr-en>Waiting for the teacher</small></b></div>
+              <div className="lp-sum-box ok"><b>✓ الصحيحة ({sumOk.length}) <small data-tr-en>Correct</small></b></div>
+              {sumWrong.length > 0 && !wrongOnly && <button type="button" className="lp-check-btn" onClick={() => { clickSound(); setWrongOnly(true); setI(0); scrollTop(); }}>↺ راجع أخطائي فقط <small data-tr-en>Review my mistakes only</small></button>}
             </div>
           )}
 
@@ -679,9 +824,17 @@ function PracticePanel({ P, next, nextPart, onDone }) {
             <div className="lp-map">
               {qs.map((x, k) => {
                 const vv = verdict(x.id);
-                const cls = vv === true ? ' ok' : vv === false ? ' no' : isAnswered(x, ans[x.id]) ? ' done' : '';
-                return <button key={x.id} className={'lp-dotq' + cls + (k === i ? ' on' : '')} onClick={() => go(k)}>{k + 1}</button>;
+                // أخضر صحيح · أحمر خطأ · رمادي عند المعلم
+                const cls = vv === true ? ' ok' : vv === false ? ' no' : vv === null ? ' wait' : isAnswered(x, ans[x.id]) ? ' done' : '';
+                return <button key={x.id} className={'lp-dotq' + cls + (k === at ? ' on' : '')} onClick={() => go(k)}>{k + 1}</button>;
               })}
+            </div>
+          )}
+
+          {lockedNext && (
+            <div className="lp-next-lock">
+              <b>🔒 تُفتح «خطوتي التالية» بعد بطاقة الخروج <small data-tr-en>My next step opens after the exit ticket</small></b>
+              <p>أقل من 75% ← أسئلة الدعم · 75% فأكثر ← أسئلة التحدي<small data-tr-en>Below 75% → support questions · 75% or more → challenge questions</small></p>
             </div>
           )}
 
@@ -689,18 +842,21 @@ function PracticePanel({ P, next, nextPart, onDone }) {
             <div className={'lp-qcard' + (v === true ? ' correct' : v === false ? ' wrong' : '')} key={q.id}>
               <div className="lp-qcard-head">
                 <span className="lp-qlabel">سؤال</span>
-                <span className="n">{i + 1}</span>
+                <span className="n">{at + 1}</span>
+                {ROLE_LABEL[roleOf(q)] && <span className="lp-role">{ROLE_LABEL[roleOf(q)][0]} <small data-tr-en>{ROLE_LABEL[roleOf(q)][1]}</small></span>}
                 {skill && <span className="lp-skill">{skill}</span>}
                 {v === null ? <span className="lp-verdict wait">📝 بانتظار تقييم المعلم</span> : v !== undefined && <span className={'lp-verdict' + (v ? ' ok' : '')}>{v ? '✓ إجابة صحيحة' : '✗ إجابة غير صحيحة'}</span>}
               </div>
-              <div className="lp-qbody"><QuestionBody q={q} value={ans[q.id]} onChange={(val) => !res && v === undefined && answer(q, val)} readOnly={!!res || v !== undefined} /></div>
-              {res && v === false && <PracticeThis iv={q.intervention} />}
-              {!res && (
+              <div className="lp-qbody"><QuestionBody q={q} value={valueOf(q.id)} onChange={(val) => !resAns(q.id) && v === undefined && answer(q, val)} readOnly={!!resAns(q.id) || v !== undefined} model={v === true || v === false ? reviews[q.id]?.model || null : null} /></div>
+              <AnswerReview rv={reviews[q.id]} v={v} />
+              {resAns(q.id) && v === false && !quiz && <PracticeThis iv={q.intervention} onSupport={roleOf(q) !== 'support' && stepKind === 'support' && stepQs.length ? openSupport : null} />}
+              {!resAns(q.id) && (
                 <div className={'lp-check' + (v === true ? ' ok' : v === false ? ' no' : v === null ? ' wait' : '')}>
-                  {v === undefined && <button className="lp-check-btn" disabled={checking || !isAnswered(q, ans[q.id])} onClick={() => check(q)}>{checking ? '…' : 'تحقّق من إجابتي ✓'}</button>}
-                  {v === true && <><b>🎉 إجابة صحيحة! أحسنت</b>{!last && <button className="lp-check-btn" onClick={() => go(i + 1)}>السؤال التالي ←</button>}</>}
+                  {v === undefined && !quiz && <button className="lp-check-btn" disabled={checking || !isAnswered(q, ans[q.id])} onClick={() => check(q)}>{checking ? '…' : 'تحقّق من إجابتي ✓'}</button>}
+                  {v === undefined && quiz && <small>{isAnswered(q, ans[q.id]) ? '✓ حُفظت إجابتك — تظهر النتيجة بعد التسليم' : 'اختر إجابتك'}</small>}
+                  {v === true && <><b>🎉 إجابة صحيحة! أحسنت</b>{!last && <button className="lp-check-btn" onClick={() => go(at + 1)}>السؤال التالي ←</button>}</>}
                   {v === false && <><b>✗ إجابة غير صحيحة — حاول مرة أخرى</b><button className="lp-check-btn ghost" onClick={() => tryAgain(q)}>↻ أعد المحاولة</button></>}
-                  {v === false && <PracticeThis iv={q.intervention} />}
+                  {v === false && <PracticeThis iv={q.intervention} onSupport={roleOf(q) !== 'support' && stepKind === 'support' && stepQs.length ? openSupport : null} />}
                   {v === null && !(task.teacher_reviews?.[q.id]?.status === 'graded') && <b>📝 حُفظت إجابتك — يقيّمها معلمك</b>}
                 </div>
               )}
@@ -715,22 +871,25 @@ function PracticePanel({ P, next, nextPart, onDone }) {
             </div>
           )}
 
-          <div className="lp-quiz-nav">
-            <button className="lp-qbtn" disabled={i === 0} onClick={() => go(i - 1)}>→ السابق</button>
-            <div className="lp-mini">
-              {qs.slice(Math.max(0, i - 3), Math.max(0, i - 3) + 7).map((x, k) => {
-                const idx = Math.max(0, i - 3) + k;
-                return <i key={x.id} className={(idx === i ? 'on ' : '') + (isAnswered(x, ans[x.id]) || verdict(x.id) !== undefined ? 'done' : '')} />;
-              })}
+          {qs.length > 0 && (
+            <div className="lp-quiz-nav">
+              <button className="lp-qbtn" disabled={at === 0} onClick={() => go(at - 1)}>→ السابق</button>
+              <div className="lp-mini">
+                {qs.slice(Math.max(0, at - 3), Math.max(0, at - 3) + 7).map((x, k) => {
+                  const idx = Math.max(0, at - 3) + k;
+                  return <i key={x.id} className={(idx === at ? 'on ' : '') + (isAnswered(x, ans[x.id]) || verdict(x.id) !== undefined ? 'done' : '')} />;
+                })}
+              </div>
+              {!last && <button className="lp-qbtn primary" onClick={() => go(at + 1)}>التالي ←</button>}
+              {last && showSubmit && <button className="lp-qbtn submit" disabled={busy} onClick={submit}>{busy ? '…' : quiz ? 'سلّم الاختبار ✓' : 'سلّم إجاباتك ✓'}</button>}
+              {last && !showSubmit && !quiz && G.k === 'lesson' && hasNext && stepQs.length > 0 && !wrongOnly && <button className="lp-qbtn primary" onClick={() => pickGroup('next')}>خطوتي التالية ←</button>}
+              {last && !showSubmit && !(G.k === 'lesson' && hasNext && stepQs.length > 0 && !wrongOnly) && <button className="lp-qbtn primary" onClick={() => go(0)}>من البداية ↺</button>}
             </div>
-            {!last && <button className="lp-qbtn primary" onClick={() => go(i + 1)}>التالي ←</button>}
-            {last && !res && <button className="lp-qbtn submit" disabled={busy} onClick={submit}>{busy ? '…' : 'سلّم إجاباتك ✓'}</button>}
-            {last && res && <button className="lp-qbtn primary" onClick={() => go(0)}>من البداية ↺</button>}
-          </div>
+          )}
         </>
       )}
 
-      {P.self_check?.items?.length > 0 && (
+      {!quiz && P.self_check?.items?.length > 0 && (
         <div className="lp-selfcheck">
           <b>{P.self_check.title}</b>{!/[A-Za-z]/.test(P.self_check.title || "") && <small>Check yourself</small>}
           <div className="lp-checks">
@@ -770,6 +929,13 @@ function VocabCard({ v, on, play }) {
           {meaning && <b className="en" dir="ltr" data-tr-en>{meaning}</b>}
           {backAr && <small>{backAr}</small>}
           {!meaning && !backAr && <b>{v.front_text}</b>}
+          {(v.example_text || v.example_text_en) && (
+            <span className="tk-example" style={{ display: 'block', marginTop: 6, paddingTop: 6, borderTop: '1px dashed var(--line)', fontSize: 12, lineHeight: 1.6 }}>
+              <span style={{ display: 'block', fontSize: 10, color: 'var(--mute2)', fontWeight: 700 }}>مثال<span data-tr-en dir="ltr" style={{ marginInlineStart: 4 }}>Example</span></span>
+              {v.example_text && <span style={{ display: 'block', fontWeight: 700 }}>{v.example_text}</span>}
+              {v.example_text_en && <span data-tr-en dir="ltr" style={{ display: 'block', fontSize: 11, color: 'var(--mute2)' }}>{v.example_text_en}</span>}
+            </span>
+          )}
         </>
       )}
       <span className="tk-flip-hint" aria-hidden="true">↻</span>
@@ -867,24 +1033,29 @@ function StepNext({ next }) {
   );
 }
 
-function LessonBody({ P, onDone }) {
+function LessonBody({ P, onDone, finished }) {
+  const [sp] = useSearchParams();
+  const quizN = quizQuestions(P).length;
+  const practiceN = practiceQuestions(P).length;
   const nav = useNavigate();
   const pass = P.passage;
   const H = P.helpers || {};
   const hasTools = (H.phrases?.length || 0) + (H.vocabulary?.length || 0) + (H.pronunciation?.length || 0) > 0 || !!H.grammar || P.learning_outcomes?.length > 0;
   // الخطوات المرقّمة: 1 شاهد · 2 اقرأ واستمع · 3 تدرّب · 4 العب
   const steps = [
-    (P.videos?.length > 0 || showPics(P)) && { k: 'watch', ico: '🎬', t: 'شاهد', e: 'Watch', n: P.videos?.length || lessonPics(P).length },
-    (pass?.paragraphs?.length > 0 || pass?.audio) && { k: 'read', ico: '📖', t: 'اقرأ واستمع', e: 'Read and listen' },
-    (P.task?.questions?.length > 0 || P.self_check?.items?.length > 0) && { k: 'practice', ico: '✍️', t: 'تدرّب', e: 'Practise', n: P.task?.questions?.length },
-    P.journey?.length > 0 && { k: 'play', ico: '🧩', t: 'العب', e: 'Play', n: P.journey.length },
+    (P.videos?.length > 0 || showPics(P)) && { k: 'watch', ico: 'video', t: 'شاهد', e: 'Watch', n: P.videos?.length || lessonPics(P).length },
+    (pass?.paragraphs?.length > 0 || pass?.audio) && { k: 'read', ico: 'book', t: 'اقرأ واستمع', e: 'Read and listen' },
+    (practiceN > 0 || P.self_check?.items?.length > 0) && { k: 'practice', ico: 'pen', t: 'تدرّب', e: 'Practise', n: practiceN },
+    // «الاختبار القصير | Quiz»: خطوة مستقلة بعد أسئلة الجزء (أسئلة «سؤال اختبار قصير» في الإدارة)
+    quizN > 0 && { k: 'quiz', ico: 'quiz', t: 'الاختبار القصير', e: 'Quiz', n: quizN },
+    P.journey?.length > 0 && { k: 'play', ico: 'puzzle', t: 'العب', e: 'Play', n: P.journey.length },
   ].filter(Boolean).map((t, i) => ({ ...t, step: i + 1 }));
   const extras = [
-    hasTools && { k: 'tools', ico: '🧰', t: 'أدواتي', e: 'My Toolkit' },
-    P.stories?.length > 0 && { k: 'stories', ico: '📚', t: 'قصص', e: 'Stories', n: P.stories.length },
+    hasTools && { k: 'tools', ico: 'bag', t: 'أدواتي', e: 'My Toolkit' },
+    P.stories?.length > 0 && { k: 'stories', ico: 'book', t: 'قصص', e: 'Stories', n: P.stories.length },
   ].filter(Boolean);
   const tabs = [...steps, ...extras];
-  const [tab, setTab] = useState(tabs[0]?.k);
+  const [tab, setTab] = useState(() => (sp.get('quiz') && quizN ? 'quiz' : tabs[0]?.k));
   const barRef = useRef();
   useStuck(barRef);
   const pick = (k, toTop) => {
@@ -919,7 +1090,7 @@ function LessonBody({ P, onDone }) {
   const part = P.part?.total > 0 ? P.part : null;
   const stepTab = (t) => (
     <button key={t.k} className={'lp-tab' + (t.step ? ' step' : ' extra') + (tab === t.k ? ' on' : '')} onClick={() => pick(t.k)}>
-      {t.step ? <span className="lp-step-n">{t.step}</span> : <span className="i">{t.ico}</span>}
+      {t.step ? <span className="lp-step-n">{t.step}</span> : <span className="i"><Icon n={t.ico} size={20} /></span>}
       <span className="tx"><b>{t.t}</b><small>{t.e}</small></span>
       {t.n > 0 && <span className="c">{t.n}</span>}
     </button>
@@ -927,8 +1098,8 @@ function LessonBody({ P, onDone }) {
   return (
     <>
       <div className="lp-core-head" id="lesson-core">
-        <span className="ic">📘</span>
-        <div><b>خطوات الدرس الأساسية</b><small>{steps.map(s => `${s.step} ${s.t}`).join(' ← ') || 'ابدأ من هنا'}</small></div>
+        <span className="ic"><Icon n="book" size={22} /></span>
+        <div><b>خطوات الدرس الأساسية</b><small data-tr-en className="sec-en">Main lesson steps</small><small>{steps.map(s => `${s.step} ${s.t}`).join(' ← ') || 'ابدأ من هنا'}</small></div>
         {part ? <em className="lp-part-ind">الجزء {part.number} من {part.total} <small dir="ltr">Part {part.number} of {part.total}</small></em> : <em>أساسي</em>}
       </div>
       <div className="lp-tabs" ref={barRef}>
@@ -940,7 +1111,8 @@ function LessonBody({ P, onDone }) {
         <div className="lp-content" key={tab}>
           {tab === 'watch' && <WatchPanel videos={P.videos || []} poster={poster} pics={showPics(P) ? lessonPics(P) : []} next={tabs.filter(t => t.k !== 'watch')} onPick={pick} />}
           {tab === 'read' && <ReadPanel P={P} />}
-          {tab === 'practice' && <PracticePanel P={P} next={nextOf('practice')} nextPart={P.next_lesson ? nextPartOf() : null} onDone={onDone} />}
+          {tab === 'practice' && <PracticePanel P={P} next={nextOf('practice')} nextPart={quizN ? null : P.next_lesson ? nextPartOf() : null} onDone={onDone} />}
+          {tab === 'quiz' && <PracticePanel quiz P={P} unlocked={!!(P.task?.submitted || finished || !practiceN)} />}
           {tab === 'play' && <JourneyRoad P={P} />}
           {tab === 'tools' && <ToolsPanel P={P} />}
           {tab === 'stories' && (
@@ -975,7 +1147,6 @@ export default function Lesson() {
       <TrTip />
       <FocusBar P={P} />
       <div className="container">
-        {P && <Crumbs items={[{ label: 'مساري', to: '/path' }, { label: P.unit?.title, to: P.unit?.id ? '/unit?id=' + P.unit.id : '/path' }]} />}
         {/* صفحة الدرس مقفلة في المسار (403) → نعرض أنشطة الدرس من مكتبة المنصة (لا تُقفل) بدل رسالة القفل */}
         {error && error.status === 403 && (
           <div style={{ marginTop: 26 }}>
@@ -989,7 +1160,7 @@ export default function Lesson() {
         {error && error.status !== 403 && <Empty t={error.message} e="Could not load lesson" />}
         {P && <div key={P.lesson.id}>
           <LessonHero P={P} finished={finished} />
-          <LessonBody P={P} onDone={() => setFinished(true)} />
+          <LessonBody P={P} finished={finished} onDone={() => setFinished(true)} />
           <LessonNav P={P} />
         </div>}
       </div>

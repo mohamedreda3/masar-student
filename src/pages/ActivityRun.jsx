@@ -11,6 +11,7 @@ import { Picture, SoundButton } from '../media.jsx';
 import { GoalsIntro } from '../QuestionGoals.jsx';
 import QMap from '../QMap.jsx';
 import GamePlayer from '../games.jsx';
+import TeacherReviewBox from '../TeacherReviewBox.jsx';
 
 /* تشغيل نشاط من الباك اند داخل تصميم الاختبار القصير:
    أسئلة (mcq / tf / نصية) → submit · نطق (تسجيل لكل كلمة) → complete · بطاقات → complete */
@@ -136,7 +137,7 @@ export default function ActivityRun({ lessonId, activityId, assignment, library 
   const finish = async () => {
     setBusy(true);
     try {
-      let pct = 100, reward = null, correct = null, nextStep = null, unitId = null, interventions = [], cards = null;
+      let pct = 100, reward = null, correct = null, nextStep = null, unitId = null, interventions = [], cards = null, teacherReviews = [];
       const sec0 = Math.round((Date.now() - startedAt.current) / 1000);
       if (reviewIds.length && A.flashcards?.length) {
         // مراجعة الكلمات الباقية: نتيجة على الجهاز فقط
@@ -156,13 +157,15 @@ export default function ActivityRun({ lessonId, activityId, assignment, library 
         interventions = r.interventions || [];
         nextStep = r.next_step; unitId = r.lesson?.unit_id;
         correct = `${r.result?.correct_count ?? 0} من ${r.result?.questions_count ?? A.questions.length}`;
+        // answers the teacher grades by hand → shown on the result (pending now, graded later)
+        teacherReviews = Object.entries(r.teacher_reviews || {}).map(([qid, rv]) => ({ ...rv, question_id: Number(qid), question: A.questions.find(q => q.id === Number(qid))?.text || A.questions.find(q => q.id === Number(qid))?.question_text || null }));
       } else {
         let fd;
         if (A.flashcards?.length) fd = { flashcards: A.flashcards.map(c => ({ id: c.id, known: !!known[c.id] })) };
         if (A.games?.length) fd = { ...(fd || {}), games: A.games.map(g => ({ id: g.id, ...(gameRes[g.id] || { score: 0, max_score: 0, mistakes: 0, time_spent_seconds: 0 }) })) };
         if (A.pronunciations?.length) {
           fd = new FormData();
-          A.pronunciations.forEach(p => fd.append('audio_' + p.id, audios[p.id], `audio_${p.id}.webm`));
+          A.pronunciations.forEach(p => fd.append('audio_' + p.id, audios[p.id], `audio_${p.id}.${/mp4|m4a|aac/.test(audios[p.id]?.type || '') ? 'm4a' : /ogg/.test(audios[p.id]?.type || '') ? 'ogg' : /wav/.test(audios[p.id]?.type || '') ? 'wav' : 'webm'}`));
         }
         const r = await src.complete(fd);
         pct = Math.round(r?.result?.percentage ?? r?.percentage ?? 100);
@@ -182,7 +185,7 @@ export default function ActivityRun({ lessonId, activityId, assignment, library 
       const next = assignment || library ? back : na && nl ? activityLink(nl.id, na.activity_id) : '/unit?id=' + (nextStep?.unit?.id || unitId || data.unit?.id || '');
       const retry = activityLink(lessonId, activityId) + (assignment ? '&assignment=' + assignment : library ? '&library=1' : '');
       // inside a teacher task: back to the task to submit it (the task decides on retries — no retry / practice here)
-      nav('/result', { state: { pct, reward, correct, time, next, retry: assignment ? null : retry, inTask: !!assignment, interventions, cards, lessonId } });
+      nav('/result', { state: { pct, reward, correct, time, next, retry: assignment ? null : retry, inTask: !!assignment, interventions, cards, lessonId, teacherReviews } });
     } catch (ex) {
       showToast(ex.message, '⚠️');
       setBusy(false);
@@ -250,6 +253,8 @@ export default function ActivityRun({ lessonId, activityId, assignment, library 
           {it.kind === 'question' && (
             <>
               <QuestionBody q={it} value={ans} onChange={(v) => setAnswers(a => ({ ...a, [it.id]: v }))} />
+              {/* graded by the teacher inside this activity (GET activity → activity.teacher_reviews) */}
+              <TeacherReviewBox rv={A.teacher_reviews?.[it.id]} />
             </>
           )}
 
@@ -297,6 +302,13 @@ export default function ActivityRun({ lessonId, activityId, assignment, library 
                       <SoundButton src={it.back_audio} size="sm" label={it.back_text} className="fcard-snd" />
                       <div className="w">{it.back_text}</div>
                       {it.back_text_en && it.back_text_en !== it.front_text_en && <div className="e">{it.back_text_en}</div>}
+                      {(it.example_text || it.example_text_en) && (
+                        <div className="fcard-example" style={{ marginTop: 8, fontSize: 13, lineHeight: 1.6 }}>
+                          <span style={{ fontSize: 10, opacity: .7, fontWeight: 700 }}>مثال <span data-tr-en dir="ltr">Example</span></span>
+                          {it.example_text && <div style={{ fontWeight: 700 }}>{it.example_text}</div>}
+                          {it.example_text_en && <div data-tr-en dir="ltr" style={{ fontSize: 11, opacity: .75 }}>{it.example_text_en}</div>}
+                        </div>
+                      )}
                     </div>
                     <span className="fcard-hint">👆 اضغط للعودة للكلمة</span>
                   </div>

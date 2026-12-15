@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { StatsBar, Ring, SecHead, FooterStrip, Empty } from '../components.jsx';
+import { StatsBar, Empty } from '../components.jsx';
 import { Sparkline, SPARK_VARIANT } from '../Sparkline.jsx';
 import { SKILLS, skillFooters } from '../data.js';
 import api from '../api/client.js';
@@ -8,10 +8,12 @@ import { useApi, SKILL_KEY } from '../api/useApi.js';
 import { realImg } from '../QuestionBody.jsx';
 import { clickSound } from '../sounds.js';
 import { showToast } from '../toast.js';
+import { Icon } from '../icons.jsx';
+
+const SK_ICON = { reading: 'book', listening: 'listen', speaking: 'mic', writing: 'pen' };
 
 /* مركز المهارات — GET /skills?skill_id=&tab=&days=30 (بطاقات المهارات + الشارت + التبويبات + العناصر) */
 
-const ST_ICON = { completed: '✅', in_progress: '⏳', not_started: '⭕', locked: '🔒' };
 
 /* action.api (رابط الباك اند) → شاشة الفرونت المقابلة */
 function routeOf(apiUrl) {
@@ -67,31 +69,31 @@ export default function SkillsHub() {
   };
 
   return (
-    <div className="page">
+    <div className="page calm-page">
       <StatsBar />
-      <div className="container page-head">
-        <div>
-          <h1>{skills.length === 4 ? 'مهاراتي الأربع' : 'مهاراتي'}</h1>
-          <div className="en">My Skills</div>
-        </div>
-        <div className="tag">اختر مهارة لترى دروسها وتدريباتها وتحدياتها.</div>
-      </div>
-
       <div className="container">
-        {/* شريط المهارات: بطاقات صغيرة قابلة للاختيار */}
-        <div className="sk-tiles" style={{ '--n': Math.max(skills.length, 1) }}>
+        <header className="calm-head">
+          <span className="sec-ico"><Icon n="skills" size={22} /></span>
+          <div className="calm-title">
+            <h1>{skills.length === 4 ? 'مهاراتي الأربع' : 'مهاراتي'}</h1>
+            <div className="calm-en" data-tr-en>My Skills</div>
+          </div>
+          <p className="calm-sub">اختر مهارة لترى مهامها وأسئلتها واختباراتها.<small data-tr-en>Pick a skill to see its tasks, questions and tests.</small></p>
+        </header>
+
+        {/* شريط المهارات: صف واحد هادئ قابل للاختيار */}
+        <div className="skc-row" style={{ '--n': Math.max(skills.length, 1) }}>
           {skills.map(s => {
             const K = look(s);
             const has = s.score != null;
             return (
-              <button type="button" key={s.id} className={'sk-tile' + (s.is_selected ? ' on' : '') + (has ? '' : ' empty')} style={{ '--sc': K.color }}
+              <button type="button" key={s.id} className={'skc' + (s.is_selected ? ' on' : '')} style={{ '--sc': K.color }}
                 onClick={() => { clickSound(); setSkillId(s.id); setTab('all'); }}>
-                <img className="ic" src={K.ico} alt="" />
-                <div className="nm"><b>{s.name}</b><small>{K.en}</small></div>
-                <Ring pct={s.score ?? 0} size={64} stroke={7} color={K.color} track="var(--line2)">
-                  <span className="pc">{has ? Math.round(s.score) + '%' : '—'}</span>
-                </Ring>
-                <span className="lv">{has ? (s.level?.label || '') : 'لم تبدأ بعد'}</span>
+                <span className="ic"><Icon n={SK_ICON[K.key] || 'book'} size={22} /></span>
+                <span className="nm"><b>{s.name}</b><small data-tr-en>{K.en}</small></span>
+                <span className="pc">{has ? Math.round(s.score) + '%' : '—'}</span>
+                <span className="bar thin"><i style={{ width: (s.score ?? 0) + '%' }} /></span>
+                <span className="lv">{s.level?.label || 'لا توجد بيانات بعد'}</span>
               </button>
             );
           })}
@@ -103,71 +105,52 @@ export default function SkillsHub() {
           const data = pts.length > 1 ? pts : pts.length === 1 ? [pts[0], pts[0]] : [0, 0];
           const gained = sel.points_gained ?? 0;
           return (
-            <div className="sk-focus" style={{ '--sc': S.color }}>
-              <div className="sk-focus-side">
-                <img src={S.ico} alt="" />
-                <div><b>{sel.name}</b><small>{S.en}</small></div>
-                <div className="big">{sel.score != null ? Math.round(sel.score) + '%' : '—'}</div>
-                <span className="lvl">{sel.level?.label || 'ابدأ أول نشاط لتظهر نتيجتك'}</span>
-                <span className={'delta ' + (gained >= 0 ? 'up' : 'down')}>{gained >= 0 ? '▲' : '▼'} {Math.abs(gained)} نقطة هذا الشهر</span>
+            <div className="skc-focus" style={{ '--sc': S.color }}>
+              <div className="sum">
+                <b>{sel.name} <small data-tr-en>{S.en}</small></b>
+                <span>{sel.level?.label || 'ابدأ أول نشاط لتظهر نتيجتك'}</span>
+                <span className={'delta ' + (gained >= 0 ? 'up' : 'down')}>{gained >= 0 ? '▲' : '▼'} {Math.abs(gained)} نقطة هذا الشهر <small data-tr-en>points this month</small></span>
               </div>
-              <div className="sk-focus-chart">
-                <div className="lbl">تفاعلك اليومي · آخر {sel.chart?.days === 30 ? 'شهر' : `${sel.chart?.days ?? 30} يوماً`}</div>
+              <div className="chart">
                 {pts.length
-                  ? <Sparkline data={data} color={S.color} id={'hub-' + sel.id} variant={SPARK_VARIANT[S.key] || 'wave'} />
-                  : <div className="sk-empty"><span>📈</span><b>لا توجد نتائج في هذه المهارة بعد</b><small>أكمل درساً أو تدريباً من القائمة بالأسفل وسيظهر تقدّمك هنا.</small></div>}
+                  ? <><span className="lbl">تفاعلك اليومي · آخر {sel.chart?.days === 30 ? 'شهر' : `${sel.chart?.days ?? 30} يوماً`}</span><Sparkline data={data} color={S.color} id={'hub-' + sel.id} variant={SPARK_VARIANT[S.key] || 'wave'} /></>
+                  : <p className="calm-note"><Icon n="chart" size={18} /> لا توجد نتائج في هذه المهارة بعد — أكمل درساً أو تدريباً من القائمة. <small data-tr-en>No results in this skill yet</small></p>}
               </div>
             </div>
           );
         })()}
 
         {sel && <>
-          <SecHead ico={S.ico} ar={`أنشطتي ومهامي في مهارة ${sel.name}`} en={`My Activities & Tasks in ${S.en}`} link="عرض الكل" onLink={() => setTab('all')} />
-          <div className="sk-seg" style={{ '--sc': S.color }}>
+          <h2 className="calm-h2">أنشطتي ومهامي في مهارة {sel.name} <small data-tr-en>My activities &amp; tasks in {S.en}</small></h2>
+          <div className="calm-tabs" style={{ '--sc': S.color }}>
             {(D?.tabs || []).map(t => (
               <button key={t.key} className={tab === t.key ? 'on' : ''} onClick={() => { clickSound(); setTab(t.key); }}>
-                {t.label} <b>{t.count}</b>
+                <b>{t.label} <em>{t.count}</em></b>{t.label_en && <small data-tr-en>{t.label_en}</small>}
               </button>
             ))}
           </div>
 
-          {D && !D.items?.length && <Empty t="لا توجد عناصر هنا" e="Nothing here yet" />}
-          <div className="sk-grid" style={{ '--sc': S.color }}>
+          {D && !D.items?.length && <p className="calm-note">لا توجد عناصر هنا بعد. <small data-tr-en>Nothing here yet</small></p>}
+          <div className="skc-list" style={{ '--sc': S.color }}>
             {(D?.items || []).map(r => {
               const p = Math.round(r.progress_percentage || 0);
               const locked = r.status === 'locked';
               return (
-                <div key={r.kind + '-' + r.id} className={'sk-item st-' + r.status} onClick={() => open(r)}>
-                  <div className="cover">
-                    <img loading="lazy" decoding="async" src={realImg(r.image) || S.ico} alt="" />
-                    <span className="kind">{r.kind_label}</span>
-                    <span className="st">{ST_ICON[r.status] || '⭕'}</span>
-                  </div>
+                <div key={r.kind + '-' + r.id} className={'skc-item st-' + r.status} onClick={() => open(r)}>
+                  <img loading="lazy" decoding="async" src={realImg(r.image) || S.ico} alt="" />
                   <div className="bd">
-                    <h4>{r.title}</h4>
-                    {r.title_en && r.title_en !== r.title && <small className="en">{r.title_en}</small>}
-                    <div className="meta">{r.duration_minutes ? <span>⏱ {r.duration_minutes} دقيقة</span> : null}<span>{r.status_label}</span></div>
+                    <b className="nm-ar">{r.title}</b>
+                    {r.title_en && r.title_en !== r.title && <small className="nm-en" dir="ltr" data-tr-en>{r.title_en}</small>}
+                    <span className="meta">{r.kind_label}{r.duration_minutes ? <> · <Icon n="clock" size={14} /> {r.duration_minutes} دقيقة</> : null} · {r.status_label}</span>
+                    <span className="bdg-bar"><span className="bar thin"><i style={{ width: p + '%' }} /></span><em>{p}%</em></span>
                   </div>
-                  <div className="ft">
-                    <div className="bar"><i style={{ width: p + '%' }} /></div>
-                    <span className="pc">{p}%</span>
-                    <button className="go" onClick={(e) => { e.stopPropagation(); open(r); }}>{locked ? '🔒' : (r.action?.label || 'ابدأ') + ' ←'}</button>
-                  </div>
+                  <button className="go" onClick={(e) => { e.stopPropagation(); open(r); }}>{locked ? <Icon n="lock" size={16} /> : (r.action?.label || 'ابدأ') + ' ←'}</button>
                 </div>
               );
             })}
           </div>
-
-          <div className="tip-strip" style={{ marginTop: 26 }}>
-            <img src={S.ico} alt="" />
-            <div>
-              <div className="t">{foot.ar}</div>
-              <div className="e">{foot.en}</div>
-            </div>
-          </div>
         </>}
       </div>
-      <FooterStrip ar={foot.ar} en={foot.en} />
     </div>
   );
 }

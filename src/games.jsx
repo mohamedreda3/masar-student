@@ -347,8 +347,10 @@ function WordBuilder({ config, onDone }) {
   const clock = useClock(config.time_limit_seconds, () => finish({ score, max_score: words.length, mistakes, time_spent_seconds: clock.spent() }));
   const W = typeof words[i] === 'object' && words[i] ? words[i] : { word: words[i] };
   const w = String(W.word || '');
-  const letters = useMemo(() => shuffle([...w].map((ch, k) => ({ ch, k }))), [w, mix]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { setSlots([...w].map(() => null)); }, [w]);
+  /* بطاقة لكل حرف مع حركاته (الْهَوَاءُ = ا · لْ · هَ · وَ · ا · ءُ): الحركة لا تصير بطاقة مستقلة */
+  const units = useMemo(() => (w.match(/[^\u064B-\u065F\u0670\u06D6-\u06ED][\u064B-\u065F\u0670\u06D6-\u06ED]*|[\u064B-\u065F\u0670\u06D6-\u06ED]+/g) || []), [w]);
+  const letters = useMemo(() => shuffle(units.map((ch, k) => ({ ch, k }))), [units, mix]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setSlots(units.map(() => null)); }, [units]);
   const next = (ok) => {
     const sc = score + (ok ? 1 : 0);
     setScore(sc);
@@ -361,7 +363,7 @@ function WordBuilder({ config, onDone }) {
     clickSound();
     setSlots(s);
     if (s.length && s.every(x => x !== null)) {
-      const ok = norm(s.map(k => w[k]).join('')) === norm(w);
+      const ok = norm(s.map(k => units[k]).join('')) === norm(w);
       ok ? dingSound() : buzzSound();
       setState(ok ? 'ok' : 'bad');
       setTimeout(() => next(ok), 900);
@@ -399,15 +401,15 @@ function WordBuilder({ config, onDone }) {
       <Hud label="الكلمة" done={i} total={words.length} clock={clock} />
       {!res && <>
         <div className="wb-rack-wrap">
+          <div className="wb-hint"><Picture src={W.image} alt={W.hint || 'صورة الكلمة'} className="wb-img" /><SoundButton src={W.audio} size="sm" label={W.hint} />{W.hint ? <b>💡 {W.hint}</b> : null} {units.length} حروف</div>
           <div className={'g-slots wb-slots' + (state ? ' ' + state : '')} key={i}>
             {slots.map((k, pos) => (
               <div key={pos} data-slot={pos} className={'g-slot' + (k !== null ? ' filled' : '') + (drag?.over === pos ? ' hot' : '')}
                 onPointerDown={k !== null ? e => start(e, k, pos) : undefined} style={k !== null && drag?.k === k ? { opacity: 0.3 } : undefined}>
-                {k !== null ? w[k] : ''}
+                {k !== null ? units[k] : ''}
               </div>
             ))}
           </div>
-          <div className="wb-hint"><Picture src={W.image} alt={W.hint || 'صورة الكلمة'} className="wb-img" /><SoundButton src={W.audio} size="sm" label={W.hint} />{W.hint ? <b>💡 {W.hint}</b> : null} {[...w].length} حروف</div>
         </div>
         <div className="wb-rack">
           {letters.map((l, n) => {
@@ -417,13 +419,14 @@ function WordBuilder({ config, onDone }) {
           })}
         </div>
         <div style={{ display: 'flex', gap: 10, justifyContent: 'center', marginTop: 14, flexWrap: 'wrap' }}>
+          {!state && slots[0] !== 0 && <button className="hint-btn" onClick={() => { const s = slots.map(x => (x === 0 ? null : x)); s[0] = 0; commit(s); }}>💡 أرني الحرف الأول</button>}
           {!state && <button className="hint-btn" onClick={() => { clickSound(); setMix(m => m + 1); }}>🔀 اخلط</button>}
           {slots.some(x => x !== null) && !state && <button className="hint-btn" onClick={() => { clickSound(); setSlots(slots.map(() => null)); }}>↺ إعادة</button>}
           {!state && <button className="hint-btn" onClick={() => { buzzSound(); next(false); }}>تخطَّ ←</button>}
         </div>
       </>}
       {res && <DoneBox r={res} />}
-      {drag && <div className="wb-tile floating" style={{ position: 'fixed', left: drag.x - drag.dx, top: drag.y - drag.dy, width: drag.w, height: drag.h }}>{w[drag.k]}</div>}
+      {drag && <div className="wb-tile floating" style={{ position: 'fixed', left: drag.x - drag.dx, top: drag.y - drag.dy, width: drag.w, height: drag.h }}>{units[drag.k]}</div>}
     </>
   );
 }
@@ -440,12 +443,12 @@ export const GAMES = {
 /* لعبة واحدة: العنوان والتعليمات + المكوّن المناسب */
 export default function GamePlayer({ game, onDone, shell = false, hideTitle = false }) {
   const G = GAMES[game.game_type];
-  if (shell) return G ? <ShellCtx.Provider value><G config={game.config || {}} onDone={onDone} /></ShellCtx.Provider> : null;
+  if (shell) return G ? <ShellCtx.Provider value><div className="g-voweled"><G config={game.config || {}} onDone={onDone} /></div></ShellCtx.Provider> : null;
   return (
     <>
       {!hideTitle && <div className="q-title">🧩 {game.title || 'لعبة'}</div>}
       {(game.instructions || game.description) && <div className="q-en">{game.instructions || game.description}</div>}
-      {G ? <G config={game.config || {}} onDone={onDone} />
+      {G ? <div className="g-voweled"><G config={game.config || {}} onDone={onDone} /></div>
         : <div className="explain-box" style={{ marginTop: 14 }}><div>نوع اللعبة «{game.game_type}» غير مدعوم بعد.
             <button className="btn btn-ghost" style={{ marginTop: 10 }} onClick={() => onDone({ score: 0, max_score: 0, mistakes: 0, time_spent_seconds: 0 })}>تخطَّ</button></div></div>}
     </>

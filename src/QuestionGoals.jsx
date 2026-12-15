@@ -40,7 +40,8 @@ const critText = (c, lv) => c?.level_descriptions?.[lv.name] ?? c?.level_descrip
 /* ما الذي يحمله هذا السؤال فعلاً؟ */
 export function goalsOf(q) {
   const objectives = (q?.objectives || []).filter(o => o && (objItems(o).length || o.content));
-  const outcomes = (q?.learning_outcomes || []).filter(o => o?.title);
+  // ناتج هذا السؤال فقط (المربوط به في الإدارة) — لا قائمة نواتج المستوى كلها
+  const outcomes = (q?.learning_outcomes || []).filter(o => o?.title).slice(0, 1);
   const scale = q?.rating_scale?.levels?.length || q?.rating_scale?.criteria?.length ? q.rating_scale : null;
   return { objectives, outcomes, scale, any: !!(objectives.length || outcomes.length || scale) };
 }
@@ -75,8 +76,9 @@ export default function QuestionGoals({ question, timed = false }) {
   return (
     <>
       <div className={'qg-strip' + (fresh ? ' fresh' : '')}>
-        {G.objectives.length > 0 && chip('obj', '🎯', 'أهدافي', G.objectives.length, `أهداف هذا السؤال: ${G.objectives.length}`)}
-        {G.outcomes.length > 0 && chip('out', '🧩', 'ما أتعلمه', G.outcomes.length, `ما أتعلمه في هذا السؤال: ${G.outcomes.length}`)}
+        {/* بلا أرقام: «أهدافي 2 / ما أتعلمه 24» لم تكن مفهومة للطالب */}
+        {G.objectives.length > 0 && chip('obj', '🎯', 'أهدافي', null, 'أهداف هذا السؤال')}
+        {G.outcomes.length > 0 && chip('out', '🧩', 'ما أتعلمه', null, 'ما أتعلمه في هذا السؤال')}
         {G.scale && chip('rate', '⭐', 'كيف أُقيَّم', null, 'كيف تُقيَّم إجابتي')}
         {fresh && <span className="qg-spark" aria-hidden="true">✨</span>}
       </div>
@@ -181,7 +183,7 @@ function Outcomes({ list }) {
         return (
           <div className="qg-card qg-out" key={o.id}>
             {o.skill && <span className="qg-skill sm" style={{ background: tint(c), color: c }}><SkillIcon skill={o.skill} />{o.skill.name}</span>}
-            <div className="qg-out-t">{o.title}{o.title_en && <small className="qg-en" dir="ltr" style={{ textAlign: 'right', marginTop: 4 }}>{o.title_en}</small>}</div>
+            <div className="qg-out-t">{o.title}{o.title_en && <small className="qg-en" dir="ltr" data-tr-en style={{ textAlign: 'right', marginTop: 4 }}>{o.title_en}</small>}</div>
           </div>
         );
       })}

@@ -4,6 +4,7 @@ import { TopBar } from './components.jsx';
 import { initFx } from './fx.js';
 import { swooshSound } from './sounds.js';
 import Home from './pages/Home.jsx';
+import LiveQuiz from './pages/LiveQuiz.jsx';
 import Path from './pages/Path.jsx';
 import Activities from './pages/Activities.jsx';
 import Reports from './pages/Reports.jsx';
@@ -72,6 +73,7 @@ function Shell() {
       <div className="route-fx" key={pathname}>
       <Routes>
         <Route path="/" element={<Home />} />
+        <Route path="/live-quiz" element={<LiveQuiz />} />
         <Route path="/path" element={<Path />} />
         <Route path="/activities" element={<Activities mode="activities" />} />
         <Route path="/assignment" element={<Assignment />} />

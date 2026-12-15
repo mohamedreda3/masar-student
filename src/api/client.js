@@ -202,7 +202,7 @@ export const api = {
   /* تقييمات المعايير (rubric) — المعتمدة من المعلم فقط */
   rubricEvaluations: (params = {}) => http('/rubric-evaluations' + qstr(params)),
   rubricEvaluation:  (id) => http(`/rubric-evaluations/${id}`),
-  submitLessonTask: (lessonId, answers) => http(`/path/lessons/${lessonId}/page/task`, { method: 'POST', body: { answers } }),
+  submitLessonTask: (lessonId, answers, scope) => http(`/path/lessons/${lessonId}/page/task`, { method: 'POST', body: scope ? { answers, scope } : { answers } }),
   checkLessonAnswer: (lessonId, question_id, answer, save_only = false) => http(`/path/lessons/${lessonId}/page/task/check`, { method: 'POST', body: { question_id, answer, save_only } }),
   saveSelfCheck:    (lessonId, checked) => http(`/path/lessons/${lessonId}/page/self-check`, { method: 'POST', body: { checked } }),
 

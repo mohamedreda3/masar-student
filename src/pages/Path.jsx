@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { splitArEn, studyYear } from '../icons.jsx';
 import { StatsBar, Ring, SecHead, FooterStrip } from '../components.jsx';
 import { Empty } from '../components.jsx';
 import { showToast } from '../toast.js';
@@ -10,60 +11,26 @@ import { useApi, useHome, ST, activityLink, unitArt, lessonArt } from '../api/us
 const toStation = (u) => {
   const status = ST(u.status);
   return {
-    id: u.id, ar: u.title, en: u.title_en, img: unitArt(u.title, u.image), mapBg: u.map_background || null, status, pct: Math.round(u.progress_percentage || 0),
-    meta: status === 'done' ? 'أتقنت كل الدروس' : status === 'current' ? `أنجزت ${u.lessons_completed} من ${u.lessons_count} دروس` : 'بتكليف من معلمك',
+    id: u.id, ar: splitArEn(u.title).ar, en: u.title_en || splitArEn(u.title).en, img: unitArt(u.title, u.image), mapBg: u.map_background || null, status, pct: Math.round(u.progress_percentage || 0),
+    meta: status === 'done' ? 'أتقنت كل الدروس' : status === 'current' || status === 'open' ? `أنجزت ${u.lessons_completed} من ${u.lessons_count} دروس` : 'بتكليف من معلمك',
   };
 };
 
-const MARK = { done: '✓', current: '!', locked: '🔒' };
+const MARK = { done: '✓', current: '!', open: '▶', locked: '🔒' };
 
 /* الهيرو المدمج: مساري + مجموعتي + الاختصارات — كتلة واحدة بلا تشتت */
 function Hero({ P }) {
-  const t = P.tier || {};
+  const y = studyYear(P.tier);
+  const pct = Math.round(P.summary?.progress_percentage || 0);
   return (
     <div className="container">
-      <div className="hero" style={{ padding: '30px 40px', flexWrap: 'wrap' }}>
-        <div className="hero-img" style={{ maxWidth: 280, width: '100%' }}>
-          <img src="/img/scene-journey.png" alt="" />
+      <div className="page-head path-head">
+        <div>
+          <h1>مساري</h1>
+          <div className="en" data-tr-en>My Path</div>
         </div>
-        <div className="hero-txt">
-          <h1 style={{ marginTop: 0 }}>مساري</h1>
-          <div className="en-sub">My Path</div>
-          <p>رحلتك في اللغة العربية – محطة بعد محطة، وكل محطة تفتح التي بعدها.</p>
-          <div className="unit-meta-chips" style={{ marginTop: 12 }}>
-            <span className="chip">سنوات دراستك للعربية: {t.arabic_years_now}</span>
-            <span className="chip">{t.label}</span>
-          </div>
-        </div>
-        <div className="level-card current" style={{ width: 190, flexShrink: 0, background: 'var(--surface)' }}>
-          <div className="n">★</div>
-          <h4>{t.name_ar}</h4>
-          <div className="en">{t.name_en}</div>
-          <div className="st">تقدمك في المجموعة</div>
-          <div className="bar thin"><i style={{ width: Math.round(P.summary?.progress_percentage || 0) + '%' }} /></div>
-        </div>
-        <div className="toolkit-items" style={{ gridTemplateColumns: 'repeat(5, 1fr)', marginTop: 6, width: '100%' }}>
-          <Link to="/reports" className="toolkit-item">
-            <img src="/img/clipboard.png" alt="" />
-            <div><div className="t">تقدمي</div><div className="e">My Progress</div></div>
-          </Link>
-          <Link to="/badges" className="toolkit-item">
-            <img src="/img/medal.png" alt="" />
-            <div><div className="t">شاراتي</div><div className="e">My Badges</div></div>
-          </Link>
-          <Link to="/library" className="toolkit-item">
-            <img src="/img/book.png" alt="" />
-            <div><div className="t">مكتبة القصص</div><div className="e">Story Library</div></div>
-          </Link>
-          <Link to="/support" className="toolkit-item">
-            <img src="/img/bulb.png" alt="" />
-            <div><div className="t">أحتاج مساعدة</div><div className="e">Support</div></div>
-          </Link>
-          <Link to="/challenges" className="toolkit-item">
-            <img src="/img/puzzle.png" alt="" />
-            <div><div className="t">التحديات والألعاب</div><div className="e">Challenges &amp; Games</div></div>
-          </Link>
-        </div>
+        {y && <div className="year-pill"><b>{y.ar}</b><small data-tr-en>{y.en}</small></div>}
+        <div className="path-prog"><span>تقدمك<small data-tr-en>Your progress</small></span><div className="bar thin"><i style={{ width: pct + '%' }} /></div><b dir="ltr">{pct}%</b></div>
       </div>
     </div>
   );
@@ -78,6 +45,7 @@ const FILTER_ITEMS = [
 
 /* التبويبات من filters[] (الاسم والعدد من الـAPI) — مفتاح completed يقابل done في التصميم */
 const FILTER_KEY = { completed: 'done' };
+
 function Filters({ value, onChange, apiFilters }) {
   const items = apiFilters?.length
     ? apiFilters.map(f => { const k = FILTER_KEY[f.key] || f.key; const base = FILTER_ITEMS.find(x => x.key === k) || {}; return { key: k, ar: `${f.label} (${f.count})`, en: f.label_en, ico: base.ico }; })
@@ -87,10 +55,9 @@ function Filters({ value, onChange, apiFilters }) {
       <div className="filters">
         {items.map(f => (
           <button key={f.key} className={'filter' + (value === f.key ? ' active' : '')} onClick={() => onChange(f.key)}>
-            <span>{f.ico}</span>
             <span>
               {f.ar}
-              <span className="en">{f.en}</span>
+              <span className="en" data-tr-en>{f.en}</span>
             </span>
           </button>
         ))}
@@ -170,7 +137,7 @@ function JourneyMap({ filter = 'all', P, stations }) {
   return (
     <div className="container">
       <div className={'card map-card map-theme-' + theme.key + (bg ? ' has-bg' : '')} style={{ marginTop: 20, ...(bg ? { '--map-bg': `url("${bg}")` } : null) }}>
-        {!bg && <div className="map-themes" role="radiogroup" aria-label="شكل الخريطة">
+        {false && <div className="map-themes" role="radiogroup" aria-label="شكل الخريطة">
           {MAP_THEMES.map(t => (
             <button key={t.key} type="button" role="radio" aria-checked={t.key === theme.key} className={'map-theme-btn' + (t.key === theme.key ? ' on' : '')} onClick={() => pickTheme(t.key)}>
               <span>{t.ico}</span> {t.ar}
@@ -179,9 +146,9 @@ function JourneyMap({ filter = 'all', P, stations }) {
         </div>}
         {!bg && theme.deco.map((d, i) => <span key={i} className={'map-deco d' + i} aria-hidden="true">{d}</span>)}
         <div className="sec-title" style={{ justifyContent: 'flex-start' }}>
-          <span>وحدات مستواك — {P.tier?.name_ar}</span>
+          <span>وحدات مستواك{studyYear(P.tier) ? ' — ' + studyYear(P.tier).ar : ''}</span>
         </div>
-        <div className="sec-en">{P.tier?.name_en} Units</div>
+        <div className="sec-en" data-tr-en>{studyYear(P.tier) ? studyYear(P.tier).en + ' — ' : ''}Units</div>
         <div className="map-note">
           أنجزت {S.units_completed} محطة من {S.units_total}
           <div className="bar thin"><i style={{ width: Math.round(S.progress_percentage || 0) + '%' }} /></div>
@@ -207,7 +174,7 @@ function JourneyMap({ filter = 'all', P, stations }) {
                   <div className="e">{s.en}</div>
                 </>
               );
-              const st = { marginTop: i % 2 ? 46 : 0, opacity: filter === 'all' || s.status === filter ? 1 : 0.25, transition: 'opacity 0.2s' };
+              const st = { marginTop: i % 2 ? 46 : 0, opacity: filter === 'all' || s.status === filter || (filter === 'current' && s.status === 'open') ? 1 : 0.25, transition: 'opacity 0.2s' };
               return s.status === 'locked'
                 ? <div key={s.id} className={'station ' + s.status} style={st} title="بتكليف من معلمك">{body}</div>
                 : (
@@ -230,7 +197,7 @@ function CurrentStation({ P }) {
   if (!cu) return null;
   const S = P.summary || {};
   const U = {
-    ar: cu.title, en: cu.title_en, img: unitArt(cu.title, cu.image), desc: cu.description, descEn: cu.description_en,
+    ar: splitArEn(cu.title).ar, en: cu.title_en || splitArEn(cu.title).en, img: unitArt(cu.title, cu.image), desc: cu.description, descEn: cu.description_en,
     stage: unit?.grade?.year_code || cu.level?.code, grade: unit?.grade?.name || cu.level?.name,
     lessons: (cu.lessons || []).map(l => ({ id: l.id, n: l.number, ar: l.name, en: l.description, status: ST(l.status), pct: Math.round(l.progress_percentage || 0), img: lessonArt(l.thumbnail, l.id), why: l.locked_reason_label })),
   };
@@ -276,11 +243,11 @@ function CurrentStation({ P }) {
                 <div style={{ display: 'flex', gap: 20, textAlign: 'center' }}>
                   <div>
                     <div style={{ fontSize: 19, fontWeight: 900 }}>{S.units_completed}</div>
-                    <div style={{ fontSize: 11, fontWeight: 700 }}>محطات مكتملة</div>
+                    <div style={{ fontSize: 14, fontWeight: 700 }}>محطات مكتملة</div>
                   </div>
                   <div>
                     <div style={{ fontSize: 19, fontWeight: 900 }}>{S.lessons_completed}</div>
-                    <div style={{ fontSize: 11, fontWeight: 700 }}>دروس أنهيتها</div>
+                    <div style={{ fontSize: 14, fontWeight: 700 }}>دروس أنهيتها</div>
                   </div>
                 </div>
               </div>
@@ -288,10 +255,10 @@ function CurrentStation({ P }) {
           </div>
           <div className="body">
             <h3>{U.ar}</h3>
-            <div className="en">{U.en}</div>
+            {U.en && <div className="en" data-tr-en>{U.en}</div>}
             <div className="unit-meta-chips">
               <span className="chip">{U.grade}</span>
-              <span className="chip">المستوى: {P.tier?.name_ar}</span>
+              
             </div>
             <p>{U.desc}<br />
               <span style={{ color: 'var(--mute)', fontSize: 11.5 }}>{U.descEn}</span>
@@ -349,10 +316,10 @@ function CurrentStation({ P }) {
 }
 
 function AllStations({ filter = 'all', stations }) {
-  const ST_AR = { done: 'مكتملة', current: 'الحالية', locked: 'مقفلة' };
+  const ST_AR = { done: 'مكتملة', current: 'الحالية', open: 'مفتوحة', locked: 'مقفلة' };
   const [showAll, setShowAll] = useState(false);
   const list = stations;
-  const shown = list.filter(s => filter === 'all' || s.status === filter);
+  const shown = list.filter(s => filter === 'all' || s.status === filter || (filter === 'current' && s.status === 'open'));
   return (
     <div className="container">
       <SecHead ico="/img/book.png" ar="كل وحدات المستوى" en="All Units"
@@ -379,7 +346,7 @@ function AllStations({ filter = 'all', stations }) {
               <div className="cta">
                 {s.status === 'locked'
                   ? <button className="off" disabled>مقفلة</button>
-                  : <Link to={'/unit?id=' + s.id}><button className={s.status === 'current' ? 'continue' : 'go'} style={{ width: '100%' }}>{s.status === 'current' ? 'تابع' : 'راجع'}</button></Link>}
+                  : <Link to={'/unit?id=' + s.id}><button className={s.status === 'current' ? 'continue' : 'go'} style={{ width: '100%' }}>{s.status === 'current' ? 'تابع' : s.status === 'open' ? 'ابدأ' : 'راجع'}</button></Link>}
               </div>
             </div>
           </div>
@@ -460,9 +427,7 @@ export default function Path() {
       <Filters value={filter} onChange={setFilter} apiFilters={P.filters} />
       <JourneyMap filter={filter} P={P} stations={stations} />
       <CurrentStation P={P} />
-      <MyTasksStrip />
       <AllStations filter={filter} stations={stations} />
-      <NextStep P={P} />
       <FooterStrip
         ar="كل محطة تقطعها تقرّبك خطوة من إتقان العربية – واصل رحلتك"
         en="Every station you pass brings you closer to mastering Arabic — keep going!"

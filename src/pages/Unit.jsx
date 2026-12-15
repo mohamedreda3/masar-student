@@ -8,6 +8,7 @@ import api from '../api/client.js';
 import { useApi, ST as toStatus, activityLink, unitArt, lessonArt, usePageTitle } from '../api/useApi.js';
 import { clickSound } from '../sounds.js';
 import { MAP_THEMES, THEME_KEY } from './Path.jsx';
+import { Icon, splitArEn, studyYear } from '../icons.jsx';
 import { LessonVideo, groupBySkill, SkillTabs, useStuck, DoneIcon, partDoneIds } from './Lesson.jsx';
 
 /* مودال الفيديو التمهيدي — فيديو الوحدة (مولّد بستايل مسار)، يُدار لاحقاً من لوحة المعلم */
@@ -49,7 +50,7 @@ function VideoModal({ onClose, poster, src, U, title }) {
           ? <iframe src={embedUrl(src)} title={title || 'video'} referrerPolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen style={{ width: '100%', aspectRatio: '16 / 9', maxHeight: '68vh', display: 'block', border: 0, borderRadius: 14, background: '#000' }} />
           : <video src={src || DEMO_VIDEO} poster={poster} controls autoPlay playsInline style={{ width: '100%', aspectRatio: '16 / 9', maxHeight: '68vh', display: 'block', borderRadius: 14, background: '#000' }} />}
         <div className="modal-foot">
-          🍿 شاهد ثم ابدأ درسك — <b>ستعرف بالضبط ماذا ستتعلم!</b>
+          شاهد ثم ابدأ درسك — <b>ستعرف بالضبط ماذا ستتعلم!</b> <small data-tr-en>Watch, then start your lesson</small>
         </div>
       </div>
     </div>,
@@ -81,7 +82,7 @@ export default function Unit() {
   if (!u) return <div className="page"><StatsBar /></div>;
 
   const U = {
-    ar: u.title, en: u.title_en, img: unitArt(u.title, u.image), mapBg: u.map_background || null, desc: u.description,
+    ar: splitArEn(u.title).ar, en: u.title_en || splitArEn(u.title).en, img: unitArt(u.title, u.image), mapBg: u.map_background || null, mapSt: Array.isArray(u.map_stations) ? u.map_stations : [], desc: u.description,
     stage: u.grade?.year_code || u.level?.code, grade: u.grade?.name || u.level?.name,
     lessons: (u.lessons || []).map(l => ({ id: l.id, n: l.number, ar: l.name, en: l.description, status: toStatus(l.status), pct: Math.round(l.progress_percentage || 0), img: lessonArt(l.thumbnail, l.id), done: l.activities_completed, of: l.activities_count, why: l.locked_reason_label })),
   };
@@ -91,7 +92,7 @@ export default function Unit() {
     const en = o.items?.items_en || [];
     return it.map((ar, i) => ({ ar, en: en[i] || '' }));
   });
-  const myOutcomes = (u.learning_outcomes || []).map(o => ({ id: o.id, ar: o.title, en: o.title_en || '', done: !!o.is_achieved, skill_id: o.skill_id, skill_name: o.skill_name, skill_color: o.skill_color }));
+  const myOutcomes = (u.learning_outcomes || []).map(o => ({ id: o.id, ar: o.can_do || o.title, en: o.can_do_en || o.title_en || '', done: !!o.is_achieved, skill_id: o.skill_id, skill_name: o.skill_name, skill_color: o.skill_color }));
   const unitResources = (u.resources || []).map(r => ({ id: r.id, ar: r.title ?? r.name, en: r.title_en ?? r.type ?? '', d: r.description ?? '', url: r.file_url ?? r.url ?? r.file }));
   const exam = u.summative_exam;   // يظهر فقط لو المعلم كلّف به
   const lessonBars = (u.lessons_progress || []).map(l => ({ id: l.id, ar: l.name, pct: Math.round(l.progress_percentage || 0), status: toStatus(l.status) }));
@@ -109,7 +110,7 @@ export default function Unit() {
   const reviewMode = !curRow && U.lessons.some(l => l.status === 'done');
   const openLessonRow = curRow || (reviewMode ? U.lessons.find(l => l.status !== 'locked') : null);
   const resume = openLessonRow ? '/lesson?id=' + openLessonRow.id : null;
-  const ST = { current: 'الدرس الجاري', locked: 'يُفتح لاحقاً', done: 'مكتمل' };
+  const ST = { current: 'الدرس الجاري', open: 'متاح', locked: 'يُفتح لاحقاً', done: 'مكتمل' };
 
   const totalPct = U.lessons.length ? Math.round(U.lessons.reduce((t, l) => t + l.pct, 0) / U.lessons.length) : 0;
   const doneLessons = U.lessons.filter(l => l.status === 'done').length;
@@ -118,11 +119,10 @@ export default function Unit() {
   const ocCur = ocGroups.find(g => g.id === ocSkill) || ocGroups[0] || { id: 0, items: [] };
   const R = 34, C = 2 * Math.PI * R;
   const tabs = [
-    vids.length > 0 && { k: 'videos', ico: '🎬', t: 'الفيديوهات', e: 'Videos', n: vids.length },
-    (unitObjectives.length > 0 || myOutcomes.length > 0) && { k: 'goals', ico: '🎯', t: 'الأهداف والنواتج', e: 'Goals', n: myOutcomes.length || unitObjectives.length },
-    lessonBars.length > 0 && { k: 'progress', ico: '📈', t: 'تقدمي', e: 'My Progress' },
-    exam && { k: 'exam', ico: '📝', t: 'اختبار الوحدة', e: 'Unit Exam' },
-    unitResources.length > 0 && { k: 'res', ico: '🖨️', t: 'المصادر', e: 'Resources', n: unitResources.length },
+    vids.length > 0 && { k: 'videos', ico: 'video', t: 'الفيديوهات', e: 'Videos', n: vids.length },
+    (unitObjectives.length > 0 || myOutcomes.length > 0) && { k: 'goals', ico: 'target', t: 'الأهداف والنواتج', e: 'Goals', n: myOutcomes.length || unitObjectives.length },
+    exam && { k: 'exam', ico: 'quiz', t: 'اختبار الوحدة', e: 'Unit Exam' },
+    unitResources.length > 0 && { k: 'res', ico: 'printer', t: 'المصادر', e: 'Resources', n: unitResources.length },
   ].filter(Boolean);
   const tab = tabs.some(t => t.k === uTab) ? uTab : tabs[0]?.k;
   const theme = MAP_THEMES.find(t => t.key === themeKey) || MAP_THEMES[0];
@@ -131,31 +131,30 @@ export default function Unit() {
   const W = Math.max(U.lessons.length * 150 + 160, 760);
 
   return (
-    <div className="page lp-page">
+    <div className="page lp-page unit-page">
       <StatsBar />
       <div className="container">
-        <Crumbs items={[{ label: 'مساري', to: '/path' }, { label: u.level?.name || u.grade?.name, to: '/path' }, { label: U.ar }]} />
+        <Crumbs items={[{ label: 'مساري', to: '/path' }, { label: studyYear(u.tier)?.ar, to: '/path' }, { label: U.ar }]} />
 
         <section className="lp-hero">
           <div className="lp-hero-bg" aria-hidden="true"><i /><i /><i /></div>
           <div className="lp-hero-main">
-            <div className="lp-hero-badge">📚 الوحدة · {[u.grade?.display_name, u.tier?.label].filter(Boolean).join(' · ')}</div>
+            <div className="lp-hero-badge">الوحدة {u.number || ''}{studyYear(u.tier) && <> · {studyYear(u.tier).ar}</>}<small data-tr-en>Unit {u.number || ''}{studyYear(u.tier) && <> · {studyYear(u.tier).en}</>}</small></div>
             <h1>{U.ar}</h1>
-            {U.en && <div className="lp-hero-en">{U.en}</div>}
+            {U.en && <div className="lp-hero-en" dir="ltr" data-tr-en>{U.en}</div>}
             {U.desc && <p className="lp-hero-desc">{U.desc}</p>}
             <div className="lp-hero-chips">
-              <span>📖 {U.lessons.length} دروس</span>
-              <span>✅ أنجزت {doneLessons}</span>
-              {vids.length > 0 && <span>🎬 {vids.length} فيديو</span>}
-              {myOutcomes.length > 0 && <span>🎯 {achieved}/{myOutcomes.length} نواتج</span>}
+              <span><Icon n="book" size={18} /> {doneLessons}/{U.lessons.length} دروس <small data-tr-en>Lessons</small></span>
+              {vids.length > 0 && <span><Icon n="video" size={18} /> {vids.length} فيديو <small data-tr-en>Videos</small></span>}
+              {myOutcomes.length > 0 && <span><Icon n="target" size={18} /> {achieved}/{myOutcomes.length} نواتج <small data-tr-en>Outcomes</small></span>}
             </div>
             {resume ? (
               <Link to={resume} className="lp-cta" onClick={() => clickSound()}>
-                {reviewMode ? '↺ راجع الوحدة' : 'تابع'}: {openLessonRow.ar} <span>←</span>
+                {reviewMode ? 'راجع الوحدة' : 'تابع'}: {openLessonRow.ar} <small data-tr-en>{reviewMode ? 'Review the unit' : 'Continue'}</small> <span>←</span>
               </Link>
             ) : (
               <button className="lp-cta" style={{ opacity: .7 }} onClick={() => showToast(u.has_content ? 'دروس هذه الوحدة تُفتح بتكليف من معلمك' : 'محتوى هذه الوحدة لم يُضف بعد — سنخبرك فور جاهزيته', '🔒')}>
-                🔒 {u.has_content ? 'بتكليف من معلمك' : 'المحتوى قيد الإعداد'}
+                <Icon n="lock" size={18} /> {u.has_content ? 'بتكليف من معلمك' : 'المحتوى قيد الإعداد'} <small data-tr-en>{u.has_content ? 'Assigned by your teacher' : 'Coming soon'}</small>
               </button>
             )}
           </div>
@@ -170,7 +169,7 @@ export default function Unit() {
 
         {/* دروس الوحدة — خريطة مغامرة */}
         <div className={'card map-card lp-map-card map-theme-' + theme.key + (U.mapBg ? ' has-bg' : '')} style={U.mapBg ? { '--map-bg': `url("${U.mapBg}")` } : undefined}>
-          {!U.mapBg && <div className="map-themes" role="radiogroup" aria-label="شكل الخريطة">
+          {false && <div className="map-themes" role="radiogroup" aria-label="شكل الخريطة">
             {MAP_THEMES.map(t => (
               <button key={t.key} type="button" role="radio" aria-checked={t.key === theme.key} className={'map-theme-btn' + (t.key === theme.key ? ' on' : '')} onClick={() => pickTheme(t.key)}>
                 <span>{t.ico}</span> {t.ar}
@@ -184,7 +183,27 @@ export default function Unit() {
             أنجزت {doneLessons} درس من {U.lessons.length}
             <div className="bar thin"><i style={{ width: totalPct + '%' }} /></div>
           </div>
-          <div className="lp-map-scroll">
+          {/* صورة خريطة الوحدة مع أماكن المحطات التي حددها المسؤول (map_stations: x / y بالنسبة المئوية) */}
+          <div className={'lp-map-scroll' + (U.mapBg && U.mapSt.length ? ' map-placed' : '')}>
+            {U.mapBg && U.mapSt.length > 0 ? (
+            <div className="map-placed-box">
+              <img className="map-placed-img" src={U.mapBg} alt="" aria-hidden="true" />
+              {U.lessons.map((l, i) => {
+                const p = U.mapSt[i] || { x: Math.min(95, 8 + (84 / Math.max(1, U.lessons.length - 1)) * i), y: 88 };
+                const body = (
+                  <>
+                    <span className="mark">{l.status === 'done' ? '✓' : l.status === 'locked' ? <Icon n="lock" size={14} /> : l.n}</span>
+                    <div className="t">{lessonTitle(l)}</div>
+                    <div className="e">{l.status === 'locked' ? (l.why || 'يُفتح لاحقاً') : `${l.pct}٪ · ${ST[l.status]}`}</div>
+                  </>
+                );
+                const st = { left: p.x + '%', top: p.y + '%' };
+                return l.status === 'locked'
+                  ? <div key={l.id} className="map-pt locked" style={st} title={l.why || 'لم يفتح معلمك هذا الدرس بعد'}>{body}</div>
+                  : <button key={l.id} type="button" className={'map-pt ' + l.status} style={st} onClick={() => openLesson(l.id)}>{body}</button>;
+              })}
+            </div>
+            ) : (
             <div className="map-track" style={{ minWidth: W }}>
               <svg className="map-svg" viewBox="0 0 1200 150" preserveAspectRatio="none" aria-hidden="true">
                 <path className="map-wave-base" d="M1155 45 C 1080 45, 1010 95, 935 95 S 790 45, 715 45 S 570 95, 495 95 S 350 45, 275 45 S 130 95, 55 95" />
@@ -193,7 +212,7 @@ export default function Unit() {
                 const body = (
                   <>
                     <div className="pin"><img loading="lazy" decoding="async" src={l.img} alt="" /></div>
-                    <span className="mark">{l.status === 'done' ? '✓' : l.status === 'locked' ? '🔒' : l.n}</span>
+                    <span className="mark">{l.status === 'done' ? '✓' : l.status === 'locked' ? <Icon n="lock" size={14} /> : l.n}</span>
                     {(l.status === 'done' || partDoneIds().includes(String(l.id))) && <span className="part-done" title="مكتمل | Completed"><DoneIcon /> مكتمل <small>Completed</small></span>}
                     {i === here && theme.key !== 'classic' && <span className="map-walker" aria-hidden="true">🧒</span>}
                     <div className="t">{lessonTitle(l)}</div>
@@ -205,8 +224,9 @@ export default function Unit() {
                   ? <div key={l.id} className={'station locked'} style={st} title={l.why || 'لم يفتح معلمك هذا الدرس بعد'}>{body}</div>
                   : <button key={l.id} type="button" className="station-link lp-station-btn" onClick={() => openLesson(l.id)}><div className={'station ' + l.status} style={st}>{body}</div></button>;
               })}
-              {theme.key !== 'classic' && U.lessons.length > 0 && <div className="station map-goal" aria-label="نهاية الوحدة"><div className="pin">{theme.goal}</div><div className="t">نهاية الوحدة</div></div>}
+              {theme.key !== 'classic' && U.lessons.length > 0 && <div className="station map-goal" aria-label="نهاية الوحدة"><div className="pin"><Icon n="flag" size={26} /></div><div className="t">نهاية الوحدة<small data-tr-en className="goal-en">End of unit</small></div></div>}
             </div>
+            )}
           </div>
         </div>
 
@@ -214,8 +234,8 @@ export default function Unit() {
           <div className="lp-tabs" ref={tabsRef}>
             {tabs.map(t => (
               <button key={t.k} className={'lp-tab' + (tab === t.k ? ' on' : '')} onClick={() => { clickSound(); setUTab(t.k); }}>
-                <span className="i">{t.ico}</span>
-                <span className="tx"><b>{t.t}</b><small>{t.e}</small></span>
+                <span className="i"><Icon n={t.ico} size={20} /></span>
+                <span className="tx"><b>{t.t}</b><small data-tr-en>{t.e}</small></span>
                 {t.n > 0 && <span className="c">{t.n}</span>}
               </button>
             ))}
@@ -226,68 +246,41 @@ export default function Unit() {
                 <div className={'lp-watch-main lp-vgrid' + (vids.length === 1 ? ' one' : '')}>
                   {vids.map((v, vi) => <LessonVideo key={v.id ?? vi} v={{ url: v.url, name: /^[\w.\-]+$/.test(String(v.title || '').trim()) ? (v.intro ? 'شاهد قبل أن تبدأ' : null) : (v.intro ? `شاهد قبل أن تبدأ: ${v.title}` : v.title), description: v.desc, duration: v.duration }} poster={v.thumb || U.img} />)}
                 </div>
-                <aside className="lp-watch-side">
-                  <div className="hd"><span>🧭</span><div><b>بعد المشاهدة</b><small>ابدأ رحلة الوحدة</small></div></div>
-                  <ol>
-                    {resume && <li><button onClick={() => openLesson(openLessonRow.id)}><span className="n">1</span><span className="ic">🚀</span><span className="tx"><b>{reviewMode ? 'راجع الدروس' : 'ابدأ الدرس'}</b><small>{openLessonRow.ar || openLessonRow.name || ''}</small></span><span className="go">←</span></button></li>}
-                    {tabs.filter(t => t.k !== 'videos').map((t, i) => (
-                      <li key={t.k}><button onClick={() => { clickSound(); setUTab(t.k); }}>
-                        <span className="n">{i + (resume ? 2 : 1)}</span><span className="ic">{t.ico}</span>
-                        <span className="tx"><b>{t.t}</b><small>{t.e}</small></span>
-                        {t.n ? <em>{t.n}</em> : null}<span className="go">←</span>
-                      </button></li>
-                    ))}
-                  </ol>
-                </aside>
               </div>
             )}
             {tab === 'goals' && (
-              <div className="lp-goals">
+              <div className="lp-goals u-goals">
                 {unitObjectives.length > 0 && (
-                  <div className="lp-panel">
-                    <div className="lp-bag-head"><span className="lp-bag">🧭</span><div><b>الأهداف المحورية</b><small>ما ستحققه في هذه الوحدة</small></div></div>
-                    <div className="lp-obj-cards">{unitObjectives.map((o, i) => (
-                      <div key={i} className="lp-obj"><span className="no">{i + 1}</span><div><p>{o.ar}</p>{o.en && <small>{o.en}</small>}</div></div>
-                    ))}</div>
+                  <div className="lp-panel u-panel">
+                    <div className="u-head"><span className="sec-ico"><Icon n="compass" size={20} /></span><div><b>الأهداف المحورية</b><small data-tr-en>Key goals of this unit</small></div></div>
+                    <ol className="u-obj">{unitObjectives.map((o, i) => (
+                      <li key={i}><span className="no">{i + 1}</span><div><p>{o.ar}</p>{o.en && <small data-tr-en dir="ltr">{o.en}</small>}</div></li>
+                    ))}</ol>
                   </div>
                 )}
                 {myOutcomes.length > 0 && (
-                  <div className="lp-panel">
-                    <div className="lp-bag-head"><span className="lp-bag">🏅</span><div><b>نواتج تعلمي</b><small>حققت {achieved} من {myOutcomes.length} — «أنا أستطيع أن…»</small></div></div>
+                  <details className="lp-panel u-panel u-fold">
+                    <summary>
+                      <span className="sec-ico"><Icon n="target" size={20} /></span>
+                      <div><b>نواتج تعلمي — حققت {achieved} من {myOutcomes.length}</b><small data-tr-en>My learning outcomes — {achieved} of {myOutcomes.length} achieved</small></div>
+                      <em className="u-show">عرض<small data-tr-en>Show</small></em>
+                    </summary>
                     <SkillTabs groups={ocGroups} cur={ocCur.id} setCur={setOcSkill} doneOf={o => o.done} />
-                    <div className="lp-oc-sum" style={{ '--sk': ocCur.color || '#6366f1' }}>
-                      <b>{ocCur.name}</b>
-                      <div className="tr"><i style={{ width: (ocCur.items.length ? Math.round(ocCur.items.filter(o => o.done).length / ocCur.items.length * 100) : 0) + '%' }} /></div>
-                      <small>حققت {ocCur.items.filter(o => o.done).length} من {ocCur.items.length}</small>
-                    </div>
-                    <div className="lp-oc-cards" style={{ '--sk': ocCur.color || '#6366f1' }}>
+                    <ul className="u-oc" style={{ '--sk': ocCur.color || '#6366f1' }}>
                       {ocCur.items.map((o, i) => (
-                        <div key={o.id} className={'lp-occ' + (o.done ? ' done' : '')} title={o.en || ''}>
-                          <span className="no">{o.done ? '✓' : i + 1}</span>
-                          <p>{o.ar}</p>
-                        </div>
+                        <li key={o.id} className={o.done ? 'done' : ''}>
+                          <span className="no">{o.done ? <Icon n="check" size={14} /> : i + 1}</span>
+                          <p>{o.ar}{o.en && <small className="oc-en" data-tr-en dir="ltr">{o.en}</small>}</p>
+                        </li>
                       ))}
-                    </div>
-                  </div>
+                    </ul>
+                  </details>
                 )}
-              </div>
-            )}
-            {tab === 'progress' && (
-              <div className="lp-panel">
-                <div className="lp-prog">
-                  {lessonBars.map(l => (
-                    <div key={l.id} className={'lp-prog-row ' + l.status}>
-                      <span className="nm">{l.ar}</span>
-                      <div className="tr"><i style={{ width: Math.max(l.pct, l.pct ? 3 : 0) + '%' }} /></div>
-                      <b>{l.pct}٪</b>
-                    </div>
-                  ))}
-                </div>
               </div>
             )}
             {tab === 'exam' && (
               <div className="lp-panel lp-exam">
-                <span className="lp-exam-ico">📜</span>
+                <span className="lp-exam-ico"><Icon n="quiz" size={30} /></span>
                 <div className="b">
                   <b>{exam.title || 'التقييم الختامي'}</b>
                   <small>{exam.title_en || 'Summative Assessment'}</small>
@@ -309,9 +302,9 @@ export default function Unit() {
               <div className="lp-panel lp-res">
                 {unitResources.map(r => (
                   <div className="lp-res-row" key={r.id}>
-                    <span className="i">📄</span>
+                    <span className="i"><Icon n="file" size={22} /></span>
                     <div className="b"><b>{r.ar}</b>{r.en && <small>{r.en}</small>}{r.d && <p>{r.d}</p>}</div>
-                    <button className="lp-qbtn" onClick={() => { clickSound(); r.url ? openFile({ url: r.url, name: r.ar }) : window.print(); }}>{r.url ? '👁 فتح / طباعة' : '🖨 طباعة'}</button>
+                    <button className="lp-qbtn" onClick={() => { clickSound(); r.url ? openFile({ url: r.url, name: r.ar }) : window.print(); }}>{r.url ? <><Icon n="eye" size={16} /> فتح / طباعة <small data-tr-en>Open / Print</small></> : <><Icon n="printer" size={16} /> طباعة <small data-tr-en>Print</small></>}</button>
                   </div>
                 ))}
               </div>

@@ -70,6 +70,9 @@ export function shuffleQ(q) {
   return out;
 }
 
+/* المراجعة (model = الإجابة الصحيحة): الصحيح بالأخضر، واختيار الطالب الخطأ بالأحمر */
+const markOf = (right, id, chosen) => (!Array.isArray(right) ? '' : right.map(String).includes(String(id)) ? ' correct' : chosen ? ' wrong' : '');
+
 /* رموز الخيارات أرقام (1 · 2 · 3) — الحروف أ/ب/ج كانت تختلط بالخيار حين يكون حرفًا */
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8'];
 /* خيار من حرف أو حرفين (بلا الحركات) → خط كبير: الطالب يتعلّم شكل الحرف */
@@ -80,8 +83,11 @@ export default function QuestionBody({ q: rawQ, value, onChange, readOnly = fals
   const set = (v) => { if (readOnly) return; clickSound(); onChange(v); };
   useStopAudio([q.id]);
   const NT = NEW_TYPES[q.type];
-  const titled = (!OWN_TITLE.includes(q.type) || missingData(q)) && !!q.text;
-  const en = q.text_en && !(q.type === 'highlight' && !missingData(q));
+  /* التظليل / الإكمال المنسدل: نصّ q.text هو الفقرة؛ صياغة السؤال العربية في q.prompt (تظهر في الفقاعة كبقية الأنواع) */
+  const ownTitle = OWN_TITLE.includes(q.type) && !missingData(q);
+  const ask = ownTitle ? (q.prompt && q.prompt !== q.text ? q.prompt : '') : q.text;
+  const titled = !!ask;
+  const en = q.text_en && !(q.type === 'highlight' && ownTitle && !ask);
   const host = useRef(null);
   return (
     <div className="duo-q" ref={host}>
@@ -105,10 +111,10 @@ export default function QuestionBody({ q: rawQ, value, onChange, readOnly = fals
         <div className="duo-ask">
           <img src="/img/owl.png" alt="" className="duo-owl" />
           <div className="duo-bubble">
-            {!OWN_AUDIO.includes(q.type) && <SoundButton src={q.audio} size="md" label={q.text} className="duo-snd" maxPlays={q.max_plays ?? undefined} playKey={'q' + q.id} />}
+            {!OWN_AUDIO.includes(q.type) && <SoundButton src={q.audio} size="md" label={ask} className="duo-snd" maxPlays={q.max_plays ?? undefined} playKey={'q' + q.id} />}
             <div>
-              <div className="q-title">{splitBi(q.text)[0]}</div>
-              {(en || splitBi(q.text)[1]) && <div className="q-en">{en ? q.text_en : splitBi(q.text)[1]}</div>}
+              <div className="q-title">{splitBi(ask)[0]}</div>
+              {(en || splitBi(ask)[1]) && <div className="q-en">{en ? q.text_en : splitBi(ask)[1]}</div>}
             </div>
           </div>
         </div>
@@ -116,11 +122,21 @@ export default function QuestionBody({ q: rawQ, value, onChange, readOnly = fals
 
       {/* ماذا أتعلم هنا؟ — شريط هادئ تحت السؤال وقبل الإجابات */}
       <QuestionGoals question={q} timed={timed} />
+      {/* فنّ الكتابة المرتبط بالمهمة: النموذج والدليل والمقياس */}
+      {q.writing_genre && (
+        <details className="wg-box">
+          <summary>✍️ فنّ الكتابة: <b>{q.writing_genre.name}</b>{q.writing_genre.name_en ? <small dir="ltr"> · {q.writing_genre.name_en}</small> : null} — اعرض النموذج والدليل</summary>
+          {q.writing_genre.description && <p>{q.writing_genre.description}</p>}
+          {q.writing_genre.guide && <><h4>دليل الكتابة</h4><p className="wg-pre">{q.writing_genre.guide}</p></>}
+          {q.writing_genre.model_text && <><h4>النموذج</h4><p className="wg-pre wg-model">{q.writing_genre.model_text}</p></>}
+          {q.writing_genre.rubric?.criteria?.length > 0 && <><h4>المقياس: {q.writing_genre.rubric.name}</h4><ul>{q.writing_genre.rubric.criteria.map((c, i) => <li key={i}><b>{c.name}</b>{c.description ? ` — ${c.description}` : ''}</li>)}</ul></>}
+        </details>
+      )}
 
       {q.type === 'mcq' && (
         <div className={'options' + ((q.options || []).some(o => o.image) ? ' pics' : '')}>
           {(q.options || []).map((o, oi) => (
-            <button key={o.id} className={'option' + (value === o.id ? ' selected' : '') + (isMediaOnly(o) ? ' media-only' : '') + (isShortOpt(o.text) && !o.image ? ' short' : '')} disabled={readOnly} onClick={() => set(o.id)}>
+            <button key={o.id} className={'option' + (value === o.id ? ' selected' : '') + markOf(model?.option_ids, o.id, value === o.id) + (isMediaOnly(o) ? ' media-only' : '') + (isShortOpt(o.text) && !o.image ? ' short' : '')} disabled={readOnly} onClick={() => set(o.id)}>
               <span className="key">{KEYS[oi]}</span>
               <Picture src={o.image} alt={o.text || 'صورة الخيار'} zoom={false} ratio={o.image ? '1 / 1' : undefined} className="opt-pic" />
               {o.text && <span className="opt-t">{o.text}</span>}
@@ -133,7 +149,7 @@ export default function QuestionBody({ q: rawQ, value, onChange, readOnly = fals
       {q.type === 'tf' && (
         <div className="options">
           {(q.options || []).map((o, oi) => (
-            <button key={o.value} className={'option' + (value === o.value ? ' selected' : '')} disabled={readOnly} onClick={() => set(o.value)}>
+            <button key={o.value} className={'option' + (value === o.value ? ' selected' : '') + markOf(model?.value ? [model.value] : null, o.value, value === o.value)} disabled={readOnly} onClick={() => set(o.value)}>
               <span className="key">{KEYS[oi]}</span>
               {o.label}
             </button>

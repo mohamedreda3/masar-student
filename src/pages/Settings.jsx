@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
+import { MAP_THEMES, THEME_KEY } from './Path.jsx';
 import { StatsBar, FooterStrip, Empty } from '../components.jsx';
 import api from '../api/client.js';
 import { useApi, useHome } from '../api/useApi.js';
@@ -195,6 +196,8 @@ export default function Settings() {
           <div className="setting-card">
             <h3><img src="/img/bulb.png" alt="" />المظهر</h3>
             <div className="en">Appearance</div>
+            {/* شكل خريطة الرحلة — نُقل من صفحات الدرس والوحدة والمسار (نقطة 11) */}
+            <MapThemePicker />
             <div style={{ padding: '10px 0', borderBottom: '1px solid var(--line2)' }}>
               <div style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--ink2)', marginBottom: 4 }}>تدرجات ألوان منصتك ✨</div>
               <div className="theme-swatches">
@@ -250,6 +253,24 @@ export default function Settings() {
       />
       {modal === 'password' && <PasswordModal onClose={() => setModal(null)} />}
       {modal === 'profile' && <ProfileModal profile={P} onClose={() => setModal(null)} onSaved={() => { reload(); reloadProf(); reloadHome(); }} />}
+    </div>
+  );
+}
+
+function MapThemePicker() {
+  const [k, setK] = useState(() => { try { return localStorage.getItem(THEME_KEY) || 'desert'; } catch { return 'desert'; } });
+  const pick = (x) => { clickSound(); setK(x); try { localStorage.setItem(THEME_KEY, x); } catch { /* private mode */ } };
+  const EN = { classic: 'Path', desert: 'Desert trip', treasure: 'Treasure map', city: 'City adventure' };
+  return (
+    <div style={{ padding: '10px 0', borderBottom: '1px solid var(--line2)' }}>
+      <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--ink)' }}>شكل خريطة الرحلة<small data-tr-en style={{ display: 'block', fontSize: 14, color: 'var(--ink2)', fontWeight: 600 }}>Journey map style</small></div>
+      <div className="map-themes" role="radiogroup" aria-label="شكل الخريطة" style={{ position: 'static', marginTop: 8, flexWrap: 'wrap' }}>
+        {MAP_THEMES.map(t => (
+          <button key={t.key} type="button" role="radio" aria-checked={t.key === k} className={'map-theme-btn' + (t.key === k ? ' on' : '')} onClick={() => pick(t.key)}>
+            <span className="bi-btn">{t.ar}<small data-tr-en>{EN[t.key]}</small></span>
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
