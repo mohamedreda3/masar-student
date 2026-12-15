@@ -11,7 +11,7 @@ import { Picture, SoundButton } from './media.jsx';
    ============================================================ */
 
 /* بطاقة النص كاملة */
-function PassageCard({ p, pos }) {
+export function PassageCard({ p, pos }) {
   return (
     <div className="qp-card">
       {p.instructions && (

@@ -202,7 +202,7 @@ const EV_CHIP = { ongoing: 'جارية', upcoming: 'قادمة', waiting: 'جا�
 
 function Tasks() {
   const tasks = (useHome().home?.today_tasks || []).map((t, i) => ({
-    ...TASK_LOOK[i % 3], ar: t.title, en: t.type_label, d: t.description || (t.remaining_days != null ? `متبقٍ ${t.remaining_days} يوم · ${t.duration_minutes} دقيقة` : ''),
+    ...TASK_LOOK[i % 3], ar: t.title, en: t.type_label, d: t.description || (t.remaining_days != null ? `متبقٍ ${t.remaining_days} يوم${t.duration_minutes ? ` · ${t.duration_minutes} دقيقة` : ''}` : ''),
     done: t.completed_count, of: t.total_count, pct: Math.round(t.progress || 0), cta: t.status === 'not_started' ? 'ابدأ' : 'تابع',
     to: t.type === 'activity' ? '/activities' : '/assignments',
   }));

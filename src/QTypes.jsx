@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Bi } from './bi.jsx';
 import { playClip, clickSound, stopAudio } from './sounds.js';
 import { uploadFiles, absUrl } from './api/client.js';
 import { openFile } from './FileViewer.jsx';
@@ -191,7 +192,7 @@ function MultiSelect({ q, value, onChange, readOnly, model }) {
               style={{ '--c': MS_COLORS[k % MS_COLORS.length], animationDelay: k * 0.05 + 's' }}>
               <span className="ms-tick">✓</span>
               <Picture src={o.image} alt={o.text || 'صورة الخيار'} zoom={false} />
-              <span className="ms-t">{o.text}</span>
+              <span className="ms-t"><Bi text={o.text} /></span>
               {o.text_en && <span className="ms-en">{o.text_en}</span>}
               <SoundButton src={o.audio} size="sm" label={o.text} className="qt-spk" />
             </button>
@@ -634,7 +635,7 @@ function DrawingFree({ q, value, onChange, readOnly }) {
   );
   return (
     <>
-      {q.instructions && <div className="dr-note">💡 {q.instructions}</div>}
+      {q.instructions && <div className="dr-note">💡 <Bi text={q.instructions} /></div>}
       <div className={'dr-book p-' + paper}>
         <div className="dr-tools">
           <button type="button" title="قلم" className={tool === 'pen' ? 'on' : ''} onClick={() => setTool('pen')}>✏️</button>
@@ -762,7 +763,7 @@ function Listening({ q, value, onChange, readOnly, model }) {
             return (
               <button key={o.id} type="button" className={'option' + (on ? ' selected' : '') + (model ? (right.includes(s(o.id)) ? ' correct' : on ? ' wrong' : '') : '')} disabled={readOnly}
                 onClick={() => { clickSound(); onChange(s(o.id)); }}>
-                <Picture src={o.image} alt={o.text || 'صورة الخيار'} zoom={false} className="qt-opt-img" /><span style={{ flex: 1 }}>{o.text}</span>
+                <Picture src={o.image} alt={o.text || 'صورة الخيار'} zoom={false} className="qt-opt-img" /><span style={{ flex: 1 }}><Bi text={o.text} /></span>
                 <SoundButton src={o.audio} size="sm" label={o.text} className="qt-spk" />
               </button>
             );
@@ -779,7 +780,7 @@ function Listening({ q, value, onChange, readOnly, model }) {
 function SpeakingRecord({ q, value, onChange, readOnly }) {
   return (
     <>
-      {q.prompt && <div className="qt-src"><span className="l">🎤 تحدّث عن</span><div className="t">{q.prompt}</div></div>}
+      {q.prompt && <div className="qt-src"><span className="l">🎤 تحدّث عن</span><div className="t"><Bi text={q.prompt} en={q.prompt_en} /></div></div>}
       <Recorder value={value} onChange={onChange} readOnly={readOnly} maxSeconds={q.max_seconds || 120} minSeconds={q.min_seconds} />
     </>
   );
@@ -827,7 +828,7 @@ function MediaResponse({ q, value, onChange, readOnly, model }) {
               return (
                 <button key={o.id} type="button" disabled={readOnly} className={'option' + (on ? ' selected' : '') + (model ? (right.includes(s(o.id)) ? ' correct' : on ? ' wrong' : '') : '')}
                   onClick={() => { clickSound(); onChange(s(o.id)); }}>
-                  <Picture src={o.image} alt={o.text || 'صورة الخيار'} zoom={false} className="qt-opt-img" /><span style={{ flex: 1 }}>{o.text}</span>
+                  <Picture src={o.image} alt={o.text || 'صورة الخيار'} zoom={false} className="qt-opt-img" /><span style={{ flex: 1 }}><Bi text={o.text} /></span>
                   <SoundButton src={o.audio} size="sm" label={o.text} />
                 </button>
               );
@@ -869,7 +870,7 @@ function FileUploadQ({ q, value, onChange, readOnly }) {
     <>
       {/* ورقة/ملف المعلم المطلوب حلّه (إن أرسله الباك اند) */}
       {[q.attachment, q.worksheet, q.file, ...(q.attachments || [])].filter(Boolean).map((f, i) => { const u = typeof f === 'string' ? f : f.url; return u && <button key={i} type="button" className="fu-sheet" onClick={() => openFile({ url: u, name: f.name })}>📄 <span><b>{f.name || 'ورقة العمل'}</b><small>اضغط لفتحها وحلّها</small></span></button>; })}
-      {q.instructions && <div className="qt-guide">{q.instructions}</div>}
+      {q.instructions && <div className="qt-guide"><Bi text={q.instructions} /></div>}
       <div className="qt-files">
         {urls.map(u => (
           <div key={u} className="qt-file"><FileAnswer url={u} name={names[u]} />
@@ -1032,7 +1033,7 @@ function TraceLetter({ q, value, onChange, readOnly }) {
   );
   return (
     <>
-      {q.instructions && <div className="dr-note">💡 {q.instructions}</div>}
+      {q.instructions && <div className="dr-note">💡 <Bi text={q.instructions} /></div>}
       <div className="tr-book" ref={box}>
         {q.audio && <button type="button" className="duo-spk tr-spk" onClick={() => playClip(q.audio)}>🔊</button>}
         <div className="tr-sheet" style={q.guide_image ? { backgroundImage: `url("${q.guide_image}")` } : undefined}>
@@ -1069,7 +1070,7 @@ function Composite({ q, value, onChange, readOnly, model }) {
   if (!st) return null;
   return (
     <>
-      {q.intro && <div className="qt-guide">{q.intro}</div>}
+      {q.intro && <div className="qt-guide"><Bi text={q.intro} /></div>}
       <div className="cp-tabs">
         {steps.map((x, i) => (
           <button key={x.id} type="button" className={'cp-tab' + (i === k ? ' cur' : '') + (done(x) ? ' done' : '')} onClick={() => { clickSound(); stopAudio(); setK(i); }}>

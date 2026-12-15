@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Picture } from '../media.jsx';
 import { Logo, Empty, Crumbs } from '../components.jsx';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../api/client.js';
 import { useApi, useHome, activityLink, ST, photoOnly, usePageTitle } from '../api/useApi.js';
-import { playClip, dingSound, buzzSound, clickSound } from '../sounds.js';
+import { playClip, dingSound, buzzSound, clickSound, onAudio, stopAudio } from '../sounds.js';
+import { Bi } from '../bi.jsx';
 import { showToast } from '../toast.js';
 import QuestionGoals from '../QuestionGoals.jsx';
 import QuestionPassage from '../QuestionPassage.jsx';
@@ -111,6 +113,7 @@ function ToolsPanel({ P }) {
     H.phrases?.length > 0 && { k: 'phrases', ico: '💬', t: 'العبارات', n: H.phrases.length },
     H.pronunciation?.length > 0 && { k: 'pron', ico: '🎤', t: 'النطق', n: H.pronunciation.length },
     H.grammar && { k: 'grammar', ico: '📐', t: 'القاعدة' },
+    P.learning_outcomes?.length > 0 && { k: 'outcomes', ico: '🎯', t: 'ماذا ستتعلم؟' },
   ].filter(Boolean);
   const [k, setK] = useState(kinds[0]?.k);
   return (
@@ -123,7 +126,7 @@ function ToolsPanel({ P }) {
           </button>
         ))}
       </div>
-      <div className="lp-tool-one" key={k}><Tools P={{ ...P, mascot: null }} only={k} /></div>
+      <div className="lp-tool-one" key={k}>{k === 'outcomes' ? <Outcomes list={P.learning_outcomes} bare /> : <Tools P={{ ...P, mascot: null }} only={k} />}</div>
     </div>
   );
 }
@@ -265,20 +268,27 @@ export function SkillTabs({ groups, cur, setCur, doneOf }) {
   );
 }
 
-/* نواتج التعلم — مقسّمة حسب المهارة */
-function Outcomes({ list }) {
+/* نواتج التعلم — نواتج هذا الدرس فقط، مقسّمة حسب المهارة: 3 لكل مهارة والباقي تحت «عرض الكل»
+   الترجمة الإنجليزية تحت كل ناتج بخط صغير، وتظهر أيضاً عند المرور بالماوس */
+const OUTCOMES_PER_SKILL = 3;
+function Outcomes({ list, bare }) {
   const groups = groupBySkill(list);
   const [cur, setCur] = useState(null);
   const [all, setAll] = useState(false);
   if (!groups.length) return null;
   const g = groups.find(x => x.id === cur) || groups[0];
-  const shown = all ? g.items : g.items.slice(0, 4);
+  const shown = all ? g.items : g.items.slice(0, OUTCOMES_PER_SKILL);
   return (
-    <div className="lp-outcomes">
+    <div className={'lp-outcomes' + (bare ? ' bare' : '')}>
       <div className="lp-outcomes-head"><img src="/img/target2.png" alt="" /><div><b>ماذا ستتعلم؟</b><small>Learning Outcomes</small></div></div>
       <SkillTabs groups={groups} cur={g.id} setCur={(id) => { setCur(id); setAll(false); }} />
-      <ul>{shown.map(o => <li key={o.id}>{o.title}</li>)}</ul>
-      {g.items.length > 4 && <button className="lp-more" onClick={() => setAll(!all)}>{all ? 'عرض أقل ▲' : `عرض الكل (${g.items.length}) ▼`}</button>}
+      <ul>{shown.map(o => (
+        <li key={o.id}>
+          {o.title_en ? <span className="tr-hover lp-oc-t" data-tr={o.title_en}>{o.title}</span> : o.title}
+          {o.title_en && <small className="lp-oc-en" dir="ltr">{o.title_en}</small>}
+        </li>
+      ))}</ul>
+      {g.items.length > OUTCOMES_PER_SKILL && <button className="lp-more" onClick={() => setAll(!all)}>{all ? 'عرض أقل ▲ | Show less' : `عرض الكل (${g.items.length}) ▼ | Show all`}</button>}
     </div>
   );
 }
@@ -320,42 +330,183 @@ function WatchPanel({ videos, poster, next = [], onPick }) {
   );
 }
 
-/* تبويب «اقرأ»: الحوار + الصوت */
+/* ترجمة الجمل عند المرور — بالون واحد بموضع ثابت (fixed) يُحسب من مكان السطر:
+   فوق السطر، أو تحته لو لا توجد مساحة فوقه، ولا يخرج أبداً عن حدود الصفحة (بدل ::after الذي كان يُقص في أول/آخر سطر) */
+function TrTip() {
+  const [t, setT] = useState(null);
+  const [pos, setPos] = useState(null);
+  const ref = useRef();
+  useEffect(() => {
+    const over = (e) => {
+      const el = e.target.closest?.('.tr-hover');
+      if (el?.dataset.tr) setT(c => (c?.el === el ? c : { el, text: el.dataset.tr, y: e.clientY }));
+    };
+    const out = (e) => { const el = e.target.closest?.('.tr-hover'); if (el && !el.contains(e.relatedTarget)) setT(null); };
+    const hide = () => setT(null);
+    document.addEventListener('mouseover', over);
+    document.addEventListener('mouseout', out);
+    window.addEventListener('scroll', hide, true);
+    return () => { document.removeEventListener('mouseover', over); document.removeEventListener('mouseout', out); window.removeEventListener('scroll', hide, true); };
+  }, []);
+  useLayoutEffect(() => {
+    if (!t || !ref.current) { setPos(null); return; }
+    const rects = [...t.el.getClientRects()];
+    const r = rects.find(x => t.y >= x.top - 3 && t.y <= x.bottom + 3) || t.el.getBoundingClientRect();   // السطر تحت الماوس
+    const w = ref.current.offsetWidth, h = ref.current.offsetHeight, gap = 10, m = 8;
+    // شريط الخطوات اللاصق أعلى الشاشة لا يغطي البالون
+    const bar = document.querySelector('.lp-tabs')?.getBoundingClientRect();
+    const minTop = bar && bar.top <= 4 && bar.bottom < r.top ? bar.bottom + 4 : m;
+    const vw = document.documentElement.clientWidth, vh = window.innerHeight;
+    const roomUp = r.top - gap - minTop, roomDown = vh - r.bottom - gap - m;
+    const below = roomUp < h && roomDown > roomUp;
+    const top = below ? Math.min(r.bottom + gap, vh - h - m) : Math.max(minTop, r.top - h - gap);
+    const cx = r.left + r.width / 2;
+    const left = Math.max(m, Math.min(vw - w - m, cx - w / 2));
+    setPos({ top, left, below, ax: Math.max(14, Math.min(w - 14, cx - left)) });
+  }, [t]);
+  if (!t) return null;
+  return createPortal(
+    <div ref={ref} className={'tr-tip' + (pos?.below ? ' below' : '')} dir="ltr" role="tooltip"
+      style={pos ? { top: pos.top, left: pos.left, '--ax': pos.ax + 'px' } : { top: 0, left: 0, visibility: 'hidden' }}>{t.text}</div>,
+    document.body,
+  );
+}
+
+/* تشغيل أصوات الجمل بالتتابع (لو لا يوجد صوت واحد للنص كاملاً) */
+function playSequence(list, rate, onIdx) {
+  let i = 0, started = false, stopped = false;
+  const stop = () => { if (stopped) return; stopped = true; off(); onIdx(null); };
+  const next = () => {
+    if (stopped) return;
+    if (i >= list.length) return stop();
+    onIdx(list[i].idx); started = false;
+    playClip(list[i++].src, rate);
+  };
+  const off = onAudio((src) => {
+    if (stopped) return;
+    if (src) { if (src !== list[i - 1]?.src) stop(); else started = true; }
+    else if (started) { started = false; setTimeout(next, 250); }
+  });
+  next();
+  return () => { stop(); stopAudio(); };
+}
+
+const PASSAGE_FORM_LABEL = { paragraph: ['فقرة', 'Paragraph'], dialogue: ['حوار', 'Dialogue'], letter: ['رسالة', 'Letter'], email: ['بريد إلكتروني', 'Email'], list: ['قائمة', 'List'] };
+const Tr = ({ ar, en, className = '' }) => (en ? <span className={'tr-hover ' + className} data-tr={en}>{ar}</span> : <span className={className}>{ar}</span>);
+
+/* النص كاملاً — فقرات مبنية من أسطر النص (يبدأ سطر «بداية فقرة جديدة» فقرة جديدة)، بشكل النص المختار في الإدارة */
+function PassageWhole({ pass, cur }) {
+  const ps = pass.paragraphs || [];
+  const form = pass.form || 'dialogue';
+  const M = pass.meta || {};
+  const flagged = ps.some(p => p.new_paragraph);
+  const blocks = [];
+  ps.forEach((p, i) => {
+    const fresh = i === 0 || (flagged && p.new_paragraph);
+    if (fresh) blocks.push([]);
+    blocks[blocks.length - 1].push(p);
+  });
+  const sentence = (p) => (
+    <span key={p.index} className={'lp-sent' + (cur === p.index ? ' on' : '')}>
+      {form === 'dialogue' && p.speaker && <b className="lp-who-in">{p.icon ? p.icon + ' ' : ''}{p.speaker}: </b>}
+      <Tr ar={p.text} en={p.text_en} />{' '}
+    </span>
+  );
+  const body = blocks.map((b, k) => <p key={k} className="lp-par">{b.map(sentence)}</p>);
+  if (form === 'list') return (
+    <ol className="lp-whole lp-list">{ps.map(p => <li key={p.index} className={cur === p.index ? 'on' : ''}><Tr ar={p.text} en={p.text_en} /></li>)}</ol>
+  );
+  if (form === 'letter') return (
+    <div className="lp-whole lp-letter">
+      {M.greeting && <p className="lp-l-greet"><Tr ar={M.greeting} en={M.greeting_en} /></p>}
+      {body}
+      {(M.closing || M.signature) && (
+        <div className="lp-l-end">
+          {M.closing && <span><Tr ar={M.closing} en={M.closing_en} /></span>}
+          {M.signature && <b><Tr ar={M.signature} en={M.signature_en} /></b>}
+        </div>
+      )}
+    </div>
+  );
+  if (form === 'email') return (
+    <div className="lp-whole lp-email">
+      <div className="lp-mail-head">
+        {[['from', 'من', 'From'], ['to', 'إلى', 'To'], ['subject', 'الموضوع', 'Subject']].filter(([k]) => M[k]).map(([k, ar, en]) => (
+          <div key={k} className="row"><span className="l">{ar} <small>{en}</small></span><span className="v"><Tr ar={M[k]} en={M[k + '_en']} /></span></div>
+        ))}
+      </div>
+      <div className="lp-mail-body">{body}</div>
+    </div>
+  );
+  return <div className={'lp-whole lp-form-' + form}>{body}</div>;
+}
+
+/* تبويب «اقرأ واستمع»: النص كاملاً (فقرات + تشغيل صوت النص كاملاً) · «جملة جملة» (العرض السابق) */
 function ReadPanel({ P }) {
   const [speed, setSpeed] = useState('1.0x');
+  const [view, setView] = useState('whole');
+  const [cur, setCur] = useState(null);
+  const stopSeq = useRef(null);
+  useEffect(() => () => stopSeq.current?.(), []);
   const pass = P.passage;
   if (!pass?.paragraphs?.length && !pass?.audio && !pass?.instruction) return <Empty t="لا يوجد نص قرائي لهذا الدرس" e="No reading for this lesson" />;
+  const form = pass.form || 'dialogue';
+  const clips = (pass.paragraphs || []).filter(p => p.audio).map(p => ({ src: p.audio, idx: p.index }));
+  const playAll = () => {
+    if (stopSeq.current) { stopSeq.current(); stopSeq.current = null; return; }
+    if (pass.audio) return playClip(pass.audio, parseFloat(speed));
+    if (clips.length) stopSeq.current = playSequence(clips, parseFloat(speed), (i) => { setCur(i); if (i === null) stopSeq.current = null; });
+  };
+  const fl = PASSAGE_FORM_LABEL[form] || PASSAGE_FORM_LABEL.dialogue;
   return (
     <div className="lp-panel">
       {pass?.instruction && <p className="lp-note">💡 {pass.instruction} مرّر الماوس فوق أي جملة لترى ترجمتها.</p>}
-      {(pass?.audio || pass?.paragraphs?.length > 0) && (
+      {(pass?.audio || clips.length > 0) && (
         <div className="lp-audio">
-          <button className="lp-audio-play" onClick={() => pass.audio ? playClip(pass.audio, parseFloat(speed)) : playClip(pass.paragraphs[0].audio, parseFloat(speed))}>▶</button>
-          <div className="lp-audio-txt"><b>استمع للحوار كاملاً</b><small>Listen to the whole dialogue</small></div>
+          <button className="lp-audio-play" onClick={playAll} aria-label="استمع للنص كاملاً">{cur !== null ? '■' : '▶'}</button>
+          <div className="lp-audio-txt"><b>{form === 'dialogue' ? 'استمع للحوار كاملاً' : 'استمع للنص كاملاً'}</b><small>{form === 'dialogue' ? 'Listen to the whole dialogue' : 'Listen to the whole text'}</small></div>
           <div className="speed-pills">
             {['0.75x', '1.0x', '1.25x'].map(s => <button key={s} className={'speed-pill' + (speed === s ? ' active' : '')} onClick={() => setSpeed(s)}>{s}</button>)}
           </div>
         </div>
       )}
       {pass?.paragraphs?.length > 0 && (
-        <div className="lp-chat">
-          {pass.paragraphs.map((p, i) => (
-            <div className={'lp-msg' + (i % 2 ? ' alt' : '')} key={p.index}>
-              <span className="av">{p.icon}</span>
-              <div className="body">
-                <div className="who">{p.speaker}{p.audio && <button className="sound-btn" onClick={() => playClip(p.audio, parseFloat(speed))} aria-label={'استمع: ' + p.speaker}>🔊</button>}</div>
-                <div className="bubble"><span className="tr-hover" data-tr={p.text_en}>{p.text}</span></div>
-              </div>
+        <>
+          <div className="lp-subtabs lp-readtabs">
+            <button className={'lp-subtab' + (view === 'whole' ? ' on' : '')} onClick={() => { clickSound(); setView('whole'); }}><span>📄</span>النص كاملاً <small>{fl[1]}</small></button>
+            <button className={'lp-subtab' + (view === 'lines' ? ' on' : '')} onClick={() => { clickSound(); setView('lines'); }}><span>☰</span>جملة جملة <small>Line by line</small></button>
+          </div>
+          {pass.title && <h3 className="lp-pass-title"><Tr ar={pass.title} en={pass.title_en} /></h3>}
+          {view === 'whole' && <PassageWhole pass={pass} cur={cur} />}
+          {view === 'lines' && (
+            <div className="lp-chat">
+              {pass.paragraphs.map((p, i) => (
+                <div className={'lp-msg' + (i % 2 && form === 'dialogue' ? ' alt' : '') + (!p.speaker && !p.icon ? ' plain' : '') + (cur === p.index ? ' on' : '')} key={p.index}>
+                  {(p.speaker || p.icon) && <span className="av">{p.icon}</span>}
+                  <div className="body">
+                    {(p.speaker || p.audio) && <div className="who">{p.speaker}{p.audio && <button className="sound-btn" onClick={() => playClip(p.audio, parseFloat(speed))} aria-label={'استمع: ' + (p.speaker || p.text)}>🔊</button>}</div>}
+                    <div className="bubble"><span className="tr-hover" data-tr={p.text_en}>{p.text}</span></div>
+                  </div>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
+          )}
+        </>
       )}
     </div>
   );
 }
 
+/* علامة «مكتمل» (دائرة بداخلها صح) + حفظ إنهاء الجزء ليظهر على بطاقة الجزء في صفحة الوحدة */
+export const DoneIcon = () => (
+  <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="currentColor" /><path d="M7 12.5l3.2 3.2L17 9" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
+);
+export const PART_DONE_KEY = 'masar-part-done';
+export const partDoneIds = () => { try { return JSON.parse(localStorage.getItem(PART_DONE_KEY) || '[]').map(String); } catch { return []; } };
+const markPartDone = (id) => { try { const l = partDoneIds(); if (!l.includes(String(id))) localStorage.setItem(PART_DONE_KEY, JSON.stringify([...l, String(id)].slice(-500))); } catch { /* private mode */ } };
+
 /* تبويب «تدرّب»: سؤال واحد في المرة (كل الأنواع) + خريطة الأسئلة + تحقق من نفسك */
-function PracticePanel({ P }) {
+function PracticePanel({ P, next }) {
   const { reload: reloadHome } = useHome();
   const task = P.task;
   const qs = task?.questions || [];
@@ -370,6 +521,7 @@ function PracticePanel({ P }) {
   const [res, setRes] = useState(task?.result || null);
   const [checked, setChecked] = useState(() => (P.self_check?.items || []).filter(x => x.checked).map(x => x.index));
   const saveTimer = useRef();
+  const finishRef = useRef();
   const topRef = useRef();
   const verdict = (id) => (res ? res.answers?.find(a => a.question_id === id)?.is_correct : checks[id]);
   // تحقق فوري من سؤال واحد (يُحفظ كمسودة على الخادم — لا يضيع عند الخروج)
@@ -408,6 +560,8 @@ function PracticePanel({ P }) {
     setBusy(true);
     api.submitLessonTask(P.lesson.id, qs.map(x => ({ question_id: x.id, answer: ans[x.id] ?? null }))).then(r => {
       setRes(r); setI(0);
+      if ((r.correct_count ?? 0) > 0) markPartDone(P.lesson.id);
+      setTimeout(() => finishRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 120);
       r.percentage >= 60 ? dingSound() : buzzSound();
       if (r.reward?.level_up) showToast(`مبروك! وصلت إلى المستوى ${r.reward.level}`, '🎉');
       else if (r.reward?.points_earned) showToast(`+${r.reward.points_earned} نقطة! أُضيفت لرصيدك`, '⭐');
@@ -431,13 +585,15 @@ function PracticePanel({ P }) {
   const pct = qs.length ? Math.round(((res ? qs.length : answeredCount) / qs.length) * 100) : 0;
   const v = q ? verdict(q.id) : undefined;
   const last = i === qs.length - 1;
+  const scored = res ? (res.correct_count ?? res.answers?.filter(a => a.is_correct).length ?? 0) : 0;   // لا «أحسنت» لو الدرجة صفر
+  const partNo = P.part?.number || P.lesson?.number || 1;
 
   return (
     <div className="lp-panel" ref={topRef}>
       {qs.length > 0 && (
         <>
           <div className="lp-quiz-top">
-            <div className="lp-quiz-title"><b>{task.title}</b>{task.instruction && <small>{task.instruction}</small>}</div>
+            <div className="lp-quiz-title"><b><Bi text={task.title} /></b>{task.instruction && <small><Bi text={task.instruction} /></small>}</div>
             <button className="lp-map-btn" onClick={() => { clickSound(); setMap(!map); }}>🗺️ خريطة الأسئلة {map ? '▲' : '▼'}</button>
           </div>
           <div className="lp-quiz-bar"><i style={{ width: pct + '%' }} /></div>
@@ -455,9 +611,20 @@ function PracticePanel({ P }) {
               </div>
             );
           })()}
+          {res && scored > 0 && (
+            <div className="lp-finish" ref={finishRef}>
+              <span className="lp-done-ic big" aria-hidden="true"><DoneIcon /></span>
+              <div className="tx">
+                <b>أحسنت! أنهيت الجزء {partNo}</b>
+                <small dir="ltr">Well done! You have finished Part {partNo}</small>
+                <span className="lp-done-chip"><DoneIcon /> مكتمل <small>Completed</small></span>
+              </div>
+              {next && <button className="lp-next-btn" onClick={next.go}><span className="tx"><b>{next.ar}</b><small>{next.en}</small></span><span className="a">←</span></button>}
+            </div>
+          )}
           {res && (
-            <div className={'lp-score' + ((res.percentage ?? 0) >= 60 ? ' good' : '')}>
-              <span>{(res.percentage ?? 0) >= 60 ? '🎉 أحسنت!' : '💪 استمر في التدريب!'} نتيجتك {res.correct_count ?? res.answers?.filter(a => a.is_correct).length} من {res.questions_count ?? qs.length}</span>
+            <div className={'lp-score' + ((res.percentage ?? 0) >= 60 ? ' good' : '')} ref={scored > 0 ? undefined : finishRef}>
+              <span>{scored > 0 ? '' : '💪 استمر في التدريب! '}نتيجتك {res.correct_count ?? res.answers?.filter(a => a.is_correct).length} من {res.questions_count ?? qs.length}</span>
               <button className="lp-retry" onClick={retry}>↻ حاول مرة أخرى</button>
             </div>
           )}
@@ -516,7 +683,7 @@ function PracticePanel({ P }) {
             {P.self_check.items.map(c => (
               <label key={c.index} className={checked.includes(c.index) ? 'on' : ''}>
                 <input type="checkbox" checked={checked.includes(c.index)} onChange={() => toggleCheck(c.index)} />
-                <span className="box">✓</span>{c.text}
+                <span className="box">✓</span><span><Bi text={c.text} en={c.text_en} /></span>
               </label>
             ))}
           </div>
@@ -613,47 +780,83 @@ function LessonNav({ P }) {
 }
 
 
+/* زر «التالي» الكبير في نهاية كل خطوة — وفي نهاية آخر خطوة «الجزء التالي» باسم الجزء */
+function StepNext({ next }) {
+  if (!next) return null;
+  return (
+    <div className="lp-stepnext">
+      <button className={'lp-next-btn' + (next.part ? ' part' : '')} onClick={next.go}>
+        <span className="tx"><b>{next.ar}</b><small>{next.en}</small></span><span className="a">←</span>
+      </button>
+    </div>
+  );
+}
+
 function LessonBody({ P }) {
+  const nav = useNavigate();
   const pass = P.passage;
   const H = P.helpers || {};
-  const hasTools = (H.phrases?.length || 0) + (H.vocabulary?.length || 0) + (H.pronunciation?.length || 0) > 0 || !!H.grammar;
-  const tabs = [
+  const hasTools = (H.phrases?.length || 0) + (H.vocabulary?.length || 0) + (H.pronunciation?.length || 0) > 0 || !!H.grammar || P.learning_outcomes?.length > 0;
+  // الخطوات المرقّمة: 1 شاهد · 2 اقرأ واستمع · 3 تدرّب · 4 العب
+  const steps = [
     P.videos?.length > 0 && { k: 'watch', ico: '🎬', t: 'شاهد', e: 'Watch', n: P.videos.length },
-    (pass?.paragraphs?.length > 0 || pass?.audio) && { k: 'read', ico: '📖', t: 'اقرأ واستمع', e: 'Read & Listen' },
-    (P.task?.questions?.length > 0 || P.self_check?.items?.length > 0) && { k: 'practice', ico: '✍️', t: 'تدرّب', e: 'Practice', n: P.task?.questions?.length },
+    (pass?.paragraphs?.length > 0 || pass?.audio) && { k: 'read', ico: '📖', t: 'اقرأ واستمع', e: 'Read and listen' },
+    (P.task?.questions?.length > 0 || P.self_check?.items?.length > 0) && { k: 'practice', ico: '✍️', t: 'تدرّب', e: 'Practise', n: P.task?.questions?.length },
+    P.journey?.length > 0 && { k: 'play', ico: '🧩', t: 'العب', e: 'Play', n: P.journey.length },
+  ].filter(Boolean).map((t, i) => ({ ...t, step: i + 1 }));
+  const extras = [
     hasTools && { k: 'tools', ico: '🧰', t: 'أدواتي', e: 'My Toolkit' },
     P.stories?.length > 0 && { k: 'stories', ico: '📚', t: 'قصص', e: 'Stories', n: P.stories.length },
   ].filter(Boolean);
+  const tabs = [...steps, ...extras];
   const [tab, setTab] = useState(tabs[0]?.k);
   const barRef = useRef();
   useStuck(barRef);
-  const pick = (k) => {
+  const pick = (k, toTop) => {
     clickSound(); setTab(k);
     const y = barRef.current?.getBoundingClientRect().top + window.scrollY - 70;
-    if (barRef.current && barRef.current.getBoundingClientRect().top < 60) window.scrollTo({ top: y, behavior: 'smooth' });
+    if (barRef.current && (toTop || barRef.current.getBoundingClientRect().top < 60)) window.scrollTo({ top: y, behavior: 'smooth' });
+  };
+  // ما بعد الخطوة k: الخطوة التالية، أو بعد آخر خطوة الجزء التالي (الدرس التالي في الوحدة)
+  const nextOf = (k) => {
+    const at = steps.findIndex(s => s.k === k);
+    if (at < 0) return null;
+    const ns = steps[at + 1];
+    if (ns) return { ar: `التالي: ${ns.t}`, en: `Next: ${ns.e}`, go: () => pick(ns.k, true) };
+    const nl = P.next_lesson;
+    if (nl) return {
+      part: true, ar: `الجزء التالي: ${nl.name}`, en: 'Next part',
+      go: () => { clickSound(); if (nl.is_locked) return showToast(`«${nl.name}» يُفتح بعد إنهاء هذا الجزء`, '🔒'); nav('/lesson?id=' + nl.id); window.scrollTo({ top: 0 }); },
+    };
+    return P.unit?.id ? { part: true, ar: 'العودة إلى الوحدة', en: 'Back to the unit', go: () => { clickSound(); nav('/unit?id=' + P.unit.id); } } : null;
   };
   const poster = realImg(P.gallery?.[0]?.url);
+  const part = P.part?.total > 0 ? P.part : null;
+  const stepTab = (t) => (
+    <button key={t.k} className={'lp-tab' + (t.step ? ' step' : ' extra') + (tab === t.k ? ' on' : '')} onClick={() => pick(t.k)}>
+      {t.step ? <span className="lp-step-n">{t.step}</span> : <span className="i">{t.ico}</span>}
+      <span className="tx"><b>{t.t}</b><small>{t.e}</small></span>
+      {t.n > 0 && <span className="c">{t.n}</span>}
+    </button>
+  );
   return (
     <>
       <div className="lp-core-head" id="lesson-core">
         <span className="ic">📘</span>
-        <div><b>خطوات الدرس الأساسية</b><small>ابدأ من هنا: شاهد ← اقرأ واستمع ← تدرّب على أسئلة الدرس</small></div>
-        <em>أساسي</em>
+        <div><b>خطوات الدرس الأساسية</b><small>{steps.map(s => `${s.step} ${s.t}`).join(' ← ') || 'ابدأ من هنا'}</small></div>
+        {part ? <em className="lp-part-ind">الجزء {part.number} من {part.total} <small dir="ltr">Part {part.number} of {part.total}</small></em> : <em>أساسي</em>}
       </div>
       <div className="lp-tabs" ref={barRef}>
-        {tabs.map(t => (
-          <button key={t.k} className={'lp-tab' + (tab === t.k ? ' on' : '')} onClick={() => pick(t.k)}>
-            <span className="i">{t.ico}</span>
-            <span className="tx"><b>{t.t}</b><small>{t.e}</small></span>
-            {t.n > 0 && <span className="c">{t.n}</span>}
-          </button>
-        ))}
+        {steps.map(stepTab)}
+        {extras.length > 0 && steps.length > 0 && <span className="lp-tabs-sep" aria-hidden="true" />}
+        {extras.map(stepTab)}
       </div>
       <div className="lp-layout">
         <div className="lp-content" key={tab}>
           {tab === 'watch' && <WatchPanel videos={P.videos} poster={poster} next={tabs.filter(t => t.k !== 'watch')} onPick={pick} />}
           {tab === 'read' && <ReadPanel P={P} />}
-          {tab === 'practice' && <PracticePanel P={P} />}
+          {tab === 'practice' && <PracticePanel P={P} next={nextOf('practice')} />}
+          {tab === 'play' && <JourneyRoad P={P} />}
           {tab === 'tools' && <ToolsPanel P={P} />}
           {tab === 'stories' && (
             <div className="lp-panel">
@@ -661,6 +864,7 @@ function LessonBody({ P }) {
               <Link to="/library" className="lp-more" style={{ display: 'inline-block', marginTop: 14 }}>مكتبة القصص ←</Link>
             </div>
           )}
+          <StepNext next={nextOf(tab)} />
           {!tabs.length && <Empty t="محتوى الدرس قيد الإعداد" e="Lesson content coming soon" />}
         </div>
         <aside className="lp-aside">
@@ -680,7 +884,8 @@ export default function Lesson() {
   usePageTitle(P?.lesson?.name, P?.unit?.title);
   if (!id) return <Navigate to="/path" replace />;
   return (
-    <div className="page lp-page">
+    <div className="page lp-page tr-js">
+      <TrTip />
       <FocusBar P={P} />
       <div className="container">
         {P && <Crumbs items={[{ label: 'مساري', to: '/path' }, { label: P.unit?.title, to: P.unit?.id ? '/unit?id=' + P.unit.id : '/path' }]} />}
@@ -698,7 +903,6 @@ export default function Lesson() {
         {P && <div key={P.lesson.id}>
           <LessonHero P={P} />
           <LessonBody P={P} />
-          <JourneyRoad P={P} />
           <LessonNav P={P} />
         </div>}
       </div>

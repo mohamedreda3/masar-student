@@ -8,7 +8,7 @@ import api from '../api/client.js';
 import { useApi, ST as toStatus, activityLink, unitArt, lessonArt, usePageTitle } from '../api/useApi.js';
 import { clickSound } from '../sounds.js';
 import { MAP_THEMES, THEME_KEY } from './Path.jsx';
-import { LessonVideo, groupBySkill, SkillTabs, useStuck } from './Lesson.jsx';
+import { LessonVideo, groupBySkill, SkillTabs, useStuck, DoneIcon, partDoneIds } from './Lesson.jsx';
 
 /* مودال الفيديو التمهيدي — فيديو الوحدة (مولّد بستايل مسار)، يُدار لاحقاً من لوحة المعلم */
 const DEMO_VIDEO = '/media/unit-intro.mp4';
@@ -194,6 +194,7 @@ export default function Unit() {
                   <>
                     <div className="pin"><img loading="lazy" decoding="async" src={l.img} alt="" /></div>
                     <span className="mark">{l.status === 'done' ? '✓' : l.status === 'locked' ? '🔒' : l.n}</span>
+                    {(l.status === 'done' || partDoneIds().includes(String(l.id))) && <span className="part-done" title="مكتمل | Completed"><DoneIcon /> مكتمل <small>Completed</small></span>}
                     {i === here && theme.key !== 'classic' && <span className="map-walker" aria-hidden="true">🧒</span>}
                     <div className="t">{lessonTitle(l)}</div>
                     <div className="e">{l.status === 'locked' ? (l.why || 'يُفتح لاحقاً') : `${l.pct}٪ · ${ST[l.status]}`}</div>
@@ -290,11 +291,14 @@ export default function Unit() {
                 <div className="b">
                   <b>{exam.title || 'التقييم الختامي'}</b>
                   <small>{exam.title_en || 'Summative Assessment'}</small>
-                  {exam.sections?.length > 0 && <div className="lp-hero-chips">{exam.sections.map(s => <span key={s.id} style={{ background: 'var(--lav-soft)' }}>{s.title} · {s.questions_count}</span>)}</div>}
+                  {exam.sections?.length > 0 && <div className="lp-hero-chips">{exam.sections.map(s => <span key={s.id} style={{ background: 'var(--lav-soft)' }}>{s.title} · {s.questions_count}{s.duration_minutes ? ` · ${s.duration_minutes} دقيقة | ${s.duration_minutes} min` : ''}</span>)}</div>}
                   <p>{[
                     exam.state === 'ended' ? 'انتهى الاختبار — يمكنك مراجعة نتيجتك' : 'بتكليف من معلمك',
                     exam.questions_count && exam.questions_count + ' سؤالاً',
-                    exam.estimated_minutes && (exam.estimated_minutes.from && exam.estimated_minutes.to ? `${exam.estimated_minutes.from}–${exam.estimated_minutes.to} دقيقة` : (exam.estimated_minutes.from || exam.estimated_minutes.to) + ' دقيقة'),
+                    /* المدة: مدة الأقسام التي حددها المشرف، وإلا المدة التقريبية — لا شيء إن لم تُحدَّد */
+                    exam.duration_minutes ? `${exam.duration_minutes} دقيقة | ${exam.duration_minutes} min`
+                      : exam.estimated_minutes?.from && exam.estimated_minutes?.to ? `${exam.estimated_minutes.from}–${exam.estimated_minutes.to} دقيقة`
+                      : (exam.estimated_minutes?.from || exam.estimated_minutes?.to) ? `${exam.estimated_minutes.from || exam.estimated_minutes.to} دقيقة` : null,
                     exam.due_at && 'آخر موعد: ' + new Date(exam.due_at).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'long' }),
                   ].filter(Boolean).join(' · ')}</p>
                 </div>

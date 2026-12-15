@@ -1,4 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { splitBi } from './bi.jsx';
 import { clickSound } from './sounds.js';
 import { Picture, SoundButton, useStopAudio, isMediaOnly, useCutout } from './media.jsx';
 
@@ -70,7 +71,7 @@ export function shuffleQ(q) {
 
 const KEYS = ['أ', 'ب', 'ج', 'د', 'هـ', 'و'];
 
-export default function QuestionBody({ q: rawQ, value, onChange, readOnly = false, showImage = true, model, timed = false }) {
+export default function QuestionBody({ q: rawQ, value, onChange, readOnly = false, showImage = true, model, timed = false, hidePassage = false }) {
   const q = useMemo(() => shuffleQ(rawQ), [rawQ]);
   const set = (v) => { if (readOnly) return; clickSound(); onChange(v); };
   useStopAudio([q.id]);
@@ -80,7 +81,7 @@ export default function QuestionBody({ q: rawQ, value, onChange, readOnly = fals
   return (
     <div className="duo-q">
       {/* النص القرائي: التعليمات ← النص ← أسئلته (كاملاً على أول سؤال، وزر «اقرأ النص» على بقية أسئلته) */}
-      <QuestionPassage q={q} timed={timed} />
+      {!hidePassage && <QuestionPassage q={q} timed={timed} />}
       {NT && (q.type_label || q.auto_graded === false) && (
         <div className="qt-head">
           {q.type_label && <span className="chip qt-type">{q.type_label}</span>}
@@ -101,8 +102,8 @@ export default function QuestionBody({ q: rawQ, value, onChange, readOnly = fals
           <div className="duo-bubble">
             {!OWN_AUDIO.includes(q.type) && <SoundButton src={q.audio} size="md" label={q.text} className="duo-snd" maxPlays={q.max_plays ?? undefined} playKey={'q' + q.id} />}
             <div>
-              <div className="q-title">{q.text}</div>
-              {en && <div className="q-en">{q.text_en}</div>}
+              <div className="q-title">{splitBi(q.text)[0]}</div>
+              {(en || splitBi(q.text)[1]) && <div className="q-en">{en ? q.text_en : splitBi(q.text)[1]}</div>}
             </div>
           </div>
         </div>

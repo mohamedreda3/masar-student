@@ -4733,3 +4733,117 @@ a.jr-card:hover { transform:translateY(-2px); box-shadow:0 8px 20px rgba(15,58,1
   .exam-sec .exam-q { padding: 14px 12px 16px; border-radius: 16px; }
   .exam-sec .options.pics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 }
+
+/* شرائح معلومات بطاقات التقييمات (التاريخ | الوقت | الدرجة) */
+.info-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.info-chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; background: var(--bg2, #f3f4f6); border: 1px solid rgba(0,0,0,.06); font-size: 11.5px; color: var(--ink2); white-space: nowrap; }
+.info-chip .i { font-size: 12px; }
+.info-chip .lb b { font-weight: 700; }
+.info-chip .sep { opacity: .4; margin: 0 3px; }
+.info-chip .e { font-size: 10px; color: var(--mute); }
+.info-chip .v { font-weight: 800; color: var(--ink); }
+
+/* اختبار الوحدة — الفقرة: النص مرة واحدة، والأسئلة بجانبه (ثابت) على الشاشات الواسعة */
+.exam-sec .exam-pg { margin-top: 16px; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 18px; align-items: start; }
+.exam-sec .exam-pg-text { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto; background: #fff; border: 2px solid color-mix(in srgb, var(--brand) 25%, transparent); border-radius: 20px; padding: 12px 14px; }
+.exam-sec .exam-pg-toggle { display: none; }
+.exam-sec .exam-pg-body .qp-card { margin: 0; border: 0; box-shadow: none; padding: 4px; }
+.exam-sec .exam-pg-qs > .exam-q:first-child { margin-top: 0; }
+@media (max-width: 900px) {
+  .exam-sec .exam-pg { display: block; }
+  .exam-sec .exam-pg-text { top: 6px; z-index: 5; max-height: 45vh; padding: 8px 12px; box-shadow: 0 6px 18px rgba(15, 40, 30, .08); }
+  .exam-sec .exam-pg-toggle { display: flex; width: 100%; justify-content: space-between; align-items: center; background: none; border: 0; font: inherit; font-weight: 800; font-size: 13.5px; color: var(--ink); padding: 4px 0; cursor: pointer; }
+  .exam-sec .exam-pg-caret { font-size: 11.5px; color: var(--mute); }
+  .exam-sec .exam-pg.closed .exam-pg-body { display: none; }
+  .exam-sec .exam-pg-qs > .exam-q:first-child { margin-top: 16px; }
+}
+
+/* نص «عربي | English» — الإنجليزي تحت العربي بخط صغير رمادي (bi.jsx) */
+.bi-en { display: block; font-size: 12px; font-weight: 500; color: var(--mute); margin-top: 2px; line-height: 1.5; }
+html.ar-only .bi-en { display: none !important; }
+
+/* ===== صفحة الدرس: بالون الترجمة (TrTip — موضع ثابت داخل حدود الشاشة دائماً) ===== */
+.tr-js .tr-hover:hover::after, .tr-js .tr-hover:hover::before { display: none; }
+.tr-tip {
+  position: fixed; z-index: 9999; pointer-events: none;
+  background: var(--ink); color: #fff;
+  font-size: 13.5px; font-weight: 600; line-height: 1.6; text-align: center;
+  padding: 10px 16px; border-radius: 12px;
+  width: max-content; max-width: min(420px, calc(100vw - 16px)); white-space: normal;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+  animation: tr-tip-pop 0.16s ease-out;
+}
+.tr-tip::after { content: ''; position: absolute; left: var(--ax, 50%); top: 100%; transform: translateX(-50%); border: 6px solid transparent; border-top-color: var(--ink); }
+.tr-tip.below::after { top: auto; bottom: 100%; border-top-color: transparent; border-bottom-color: var(--ink); }
+[data-mode="dark"] .tr-tip { background: var(--lav2); color: #0b1424; }
+[data-mode="dark"] .tr-tip::after { border-top-color: var(--lav2); }
+[data-mode="dark"] .tr-tip.below::after { border-top-color: transparent; border-bottom-color: var(--lav2); }
+@keyframes tr-tip-pop { from { opacity: 0; } to { opacity: 1; } }
+
+/* الخطوات المرقّمة + مؤشر الجزء */
+.lp-tab .lp-step-n { width: 28px; height: 28px; flex-shrink: 0; border-radius: 50%; display: grid; place-items: center; font-weight: 900; font-size: 14px; background: var(--lav-soft); color: var(--brand); border: 2px solid var(--lav2); }
+.lp-tab.on .lp-step-n { background: #fff; color: var(--brand); border-color: #fff; }
+.lp-tab.extra { flex: 0 0 auto; }
+.lp-tabs-sep { width: 1px; align-self: stretch; margin: 6px 2px; background: var(--line); flex-shrink: 0; }
+.lp-core-head .lp-part-ind { display: flex; flex-direction: column; align-items: center; line-height: 1.25; font-style: normal; }
+.lp-core-head .lp-part-ind small { font-size: 10.5px; font-weight: 600; opacity: .85; color: inherit; }
+
+/* زر «التالي» الكبير في نهاية كل خطوة */
+.lp-stepnext { display: flex; justify-content: flex-end; margin-top: 18px; }
+.lp-next-btn { display: inline-flex; align-items: center; gap: 14px; border: 0; cursor: pointer; font: inherit; background: var(--brand); color: #fff; border-radius: 18px; padding: 14px 26px; min-width: 240px; justify-content: space-between; box-shadow: 0 8px 18px rgba(29,111,224,.3); transition: transform .15s, box-shadow .15s; }
+.lp-next-btn:hover { transform: translateY(-2px); box-shadow: 0 12px 24px rgba(29,111,224,.35); }
+.lp-next-btn .tx { display: flex; flex-direction: column; text-align: right; line-height: 1.3; }
+.lp-next-btn b { font-size: 17px; }
+.lp-next-btn small { font-size: 11.5px; opacity: .85; direction: ltr; text-align: right; }
+.lp-next-btn .a { font-size: 22px; font-weight: 900; }
+.lp-next-btn.part { background: var(--green, #10B981); box-shadow: 0 8px 18px rgba(16,185,129,.3); }
+
+/* «أحسنت! أنهيت الجزء» + علامة «مكتمل» */
+.lp-done-ic { color: var(--green, #10B981); display: inline-grid; place-items: center; }
+.lp-done-ic.big { font-size: 56px; flex-shrink: 0; }
+.lp-finish { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; background: var(--green-soft, #ecfdf5); border: 2px solid #bbf7d0; border-radius: 20px; padding: 16px 20px; margin: 12px 0; }
+.lp-finish > .tx { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 2px; }
+.lp-finish > .tx > b { font-size: 19px; color: var(--green-deep, #047857); }
+.lp-finish > .tx > small { color: var(--mute); font-size: 12.5px; }
+.lp-done-chip { display: inline-flex; align-items: center; gap: 5px; width: fit-content; margin-top: 4px; font-size: 12.5px; font-weight: 800; color: var(--green-deep, #047857); background: #fff; border: 1px solid #bbf7d0; border-radius: 999px; padding: 3px 10px; }
+.lp-done-chip svg { color: var(--green, #10B981); font-size: 15px; }
+.lp-done-chip small { font-weight: 600; opacity: .75; }
+
+/* نواتج التعلم: الترجمة تحت كل ناتج */
+.lp-outcomes .lp-oc-en { display: block; font-size: 11.5px; color: var(--mute); line-height: 1.45; direction: ltr; text-align: right; }
+.lp-outcomes.bare { box-shadow: none; border: 0; padding: 0; }
+
+/* «اقرأ واستمع»: النص كاملاً بأشكاله */
+.lp-readtabs { margin-bottom: 14px; }
+.lp-readtabs small { font-size: 10.5px; opacity: .7; margin-inline-start: 4px; }
+.lp-pass-title { margin: 0 0 12px; font-size: 19px; color: var(--ink); }
+.lp-whole { font-size: 18px; line-height: 2.1; color: var(--ink); }
+.lp-whole .lp-par { margin: 0 0 14px; text-align: justify; }
+.lp-whole .lp-sent.on .tr-hover, .lp-list li.on { background: color-mix(in srgb, var(--brand) 14%, transparent); border-radius: 6px; }
+.lp-whole .lp-who-in { color: var(--brand-deep); font-weight: 800; }
+.lp-letter { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 20px 24px; box-shadow: var(--shadow-sm); }
+.lp-letter .lp-l-greet { margin: 0 0 10px; font-weight: 800; }
+.lp-letter .lp-l-end { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; margin-top: 8px; }
+.lp-email { border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
+.lp-mail-head { background: var(--lav-soft); padding: 10px 18px; font-size: 15px; line-height: 1.8; }
+.lp-mail-head .row { display: flex; gap: 10px; border-bottom: 1px dashed var(--lav2); padding: 4px 0; }
+.lp-mail-head .row:last-child { border-bottom: 0; }
+.lp-mail-head .l { min-width: 96px; color: var(--mute); font-weight: 800; font-size: 13.5px; }
+.lp-mail-head .l small { font-weight: 600; font-size: 10.5px; }
+.lp-mail-body { padding: 16px 20px; }
+.lp-list { margin: 0; padding-inline-start: 26px; }
+.lp-list li { padding: 2px 4px; }
+.lp-msg.plain { max-width: 100%; }
+.lp-msg.on .bubble { outline: 2px solid var(--brand); }
+@media (max-width: 640px) {
+  .lp-next-btn { width: 100%; min-width: 0; }
+  .lp-whole { font-size: 16.5px; }
+  .lp-tab .lp-step-n { width: 24px; height: 24px; font-size: 12.5px; }
+}
+
+/* بطاقة الجزء في صفحة الوحدة: علامة «مكتمل | Completed» */
+.station .part-done { display: inline-flex; align-items: center; gap: 4px; margin: 4px auto 0; width: fit-content; font-size: 11.5px; font-weight: 800; color: var(--green-deep, #047857); background: var(--green-soft, #ecfdf5); border: 1px solid #bbf7d0; border-radius: 999px; padding: 2px 9px; line-height: 1.4; }
+.station .part-done svg { color: var(--green, #10B981); font-size: 14px; }
+.station .part-done small { font-weight: 600; opacity: .75; font-size: 10px; }
+/* overflow-x: hidden على html/body يكسر position: sticky — clip يمنع التمرير الأفقي دون إنشاء حاوية تمرير */
+@media (max-width: 900px) { html:has(.exam-pg), html:has(.exam-pg) body { overflow-x: clip; } }

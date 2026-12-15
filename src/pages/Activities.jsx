@@ -41,7 +41,7 @@ const MODES = {
   },
 };
 
-const fmtDue = (d) => (d ? new Date(d).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'long' }) : '');
+const fmtDue = (d) => (d ? new Date(d).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' }) : '');
 /* شارة الحالة (كلاسات st-chip الموجودة) + نسبة الشريط */
 const ST_LOOK = { pending: ['قادمة', 0], in_progress: ['جارية', 50], submitted: ['جارية', 90], graded: ['مكتملة', 100], missed: ['مقفلة', 0] };
 
@@ -50,18 +50,34 @@ function toRow(t) {
   const left = t.due_at ? Math.ceil((new Date(t.due_at) - Date.now()) / 86400000) : null;
   return {
     key: t.type + '-' + t.id, id: t.id, kind: KIND[t.type] || (t.is_exam ? KIND.exam : KIND.activity), type: t.type,
-    ar: t.title, en: [t.type_label, t.teacher?.name && 'أ. ' + t.teacher.name].filter(Boolean).join(' · '),
-    d: [
-      t.description,
-      t.due_at && 'آخر موعد: ' + fmtDue(t.due_at),
-      left != null && left >= 0 && t.status === 'pending' && `متبقٍ ${left} يوم`,
-      t.duration_minutes && t.duration_minutes + ' دقيقة',
-      t.total_grade != null && 'الدرجة: ' + t.total_grade,
-    ].filter(Boolean).join(' · '),
-    status: t.status, label: t.status_label, chip, pct,
+    ar: t.title, typeAr: t.type_label || '', teacher: t.teacher?.name ? 'أ. ' + t.teacher.name : '',
+    d: t.description || '',
+    // شرائح المعلومات: أيقونة + عربي | English + القيمة
+    info: [
+      t.due_at && { ico: '📅', ar: 'التاريخ', en: 'Due date', v: fmtDue(t.due_at), ven: fmtDueEn(t.due_at) },
+      left != null && left >= 0 && t.status === 'pending' && { ico: '⏳', ar: 'متبقٍ', en: 'Remaining', v: `${left} يوم`, ven: `${left} day${left === 1 ? '' : 's'}` },
+      t.duration_minutes && { ico: '⏱️', ar: 'الوقت', en: 'Time', v: `${t.duration_minutes} دقيقة`, ven: `${t.duration_minutes} min` },
+      t.total_grade != null && { ico: '🏅', ar: 'الدرجة', en: 'Marks', v: String(t.total_grade), ven: String(t.total_grade) },
+    ].filter(Boolean),
+    status: t.status, label: t.status_label, labelEn: ST_EN[t.status] || '', chip, pct,
     score: t.submission?.score,
     cta: t.status === 'graded' || t.status === 'submitted' ? 'راجع' : t.status === 'in_progress' ? 'تابع' : t.status === 'missed' ? 'عرض' : 'ابدأ',
   };
+}
+
+const fmtDueEn = (d) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const ST_EN = { pending: 'Required', in_progress: 'In progress', submitted: 'Awaiting grading', graded: 'Graded', missed: 'Missed' };
+const CTA_EN = { 'ابدأ': 'Start', 'تابع': 'Continue', 'راجع': 'Review', 'عرض': 'View' };
+const TYPE_EN = { 'اختبار': 'Exam', 'اختبار الوحدة': 'Unit Exam', 'نشاط': 'Activity', 'مهمة منزلية': 'Homework task', 'مهمة ورقية': 'Paper task' };
+
+/* كلمة عربية + ترجمة إنجليزية صغيرة تحتها + title عند المرور */
+function Bi({ ar, en, style }) {
+  if (!en) return <span style={style}>{ar}</span>;
+  return (
+    <span title={en} style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'center', lineHeight: 1.15, ...style }}>
+      <span>{ar}</span><span style={{ fontSize: '0.68em', fontWeight: 500, opacity: 0.75 }}>{en}</span>
+    </span>
+  );
 }
 
 function PageHead({ M }) {
@@ -93,7 +109,8 @@ export default function Activities({ mode = 'activities' }) {
           : api.assignments({ kind: 'work', type: 'activity' })), [tab]);
   const [filter, setFilter] = useState('all');
 
-  const all = (data?.items || []).filter(tab === 'exams' ? () => true : M.match).map(toRow);
+  const all = (data?.items || []).filter(tab === 'exams' ? () => true : M.match).map(toRow)
+    .map(r => ({ ...r, labelEn: (data?.statuses || []).find(s => s.key === r.status)?.label_en || r.labelEn }));
   const statuses = [{ key: 'all', label: 'الكل', label_en: 'All' }, ...(data?.statuses || [])];
   const shown = all.filter(a => filter === 'all' || a.status === filter);
   const doneCount = all.filter(a => a.status === 'graded' || a.status === 'submitted').length;
@@ -138,16 +155,31 @@ export default function Activities({ mode = 'activities' }) {
                   <div className="ico" style={{ background: a.kind.color + '18' }}><img src={a.kind.ico} alt="" /></div>
                   <div className="body">
                     <h4>{a.ar}</h4>
-                    <div className="en">{a.en}</div>
-                    <div className="d">{a.d}</div>
+                    <div className="en" style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+                      {a.typeAr && <Bi ar={a.typeAr} en={TYPE_EN[a.typeAr]} style={{ fontSize: 11.5, color: 'var(--ink2)', fontWeight: 700 }} />}
+                      {a.typeAr && a.teacher && <span>·</span>}
+                      {a.teacher && <span>{a.teacher}</span>}
+                    </div>
+                    {a.d && <div className="d">{a.d}</div>}
+                    {a.info.length > 0 && (
+                      <div className="info-chips">
+                        {a.info.map(c => (
+                          <span className="info-chip" key={c.en} title={`${c.en}: ${c.ven}`}>
+                            <span className="i" aria-hidden>{c.ico}</span>
+                            <span className="lb"><b>{c.ar}</b><span className="sep">|</span><span className="e">{c.en}</span>:</span>
+                            <span className="v">{c.v}</span>
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                  <span className={'st-chip ' + a.chip}>{a.label}</span>
+                  <span className={'st-chip ' + a.chip} title={a.labelEn}><Bi ar={a.label} en={a.labelEn} /></span>
                   <div className="prog">
-                    <div className="lab">{a.score != null ? `الدرجة: ${a.score}` : a.label}</div>
+                    {a.score != null && <div className="lab"><Bi ar={`الدرجة: ${a.score}`} en={`Score: ${a.score}`} /></div>}
                     <div className="bar thin"><i style={{ width: a.pct + '%', background: a.kind.color }} /></div>
                   </div>
                   <div className="act" style={{ minWidth: 84, textAlign: 'center' }}>
-                    <button className={'btn-sm' + (a.cta === 'ابدأ' ? ' pink' : '')} onClick={() => open(a)}>{a.cta}</button>
+                    <button className={'btn-sm' + (a.cta === 'ابدأ' ? ' pink' : '')} onClick={() => open(a)} title={CTA_EN[a.cta]}><Bi ar={a.cta} en={CTA_EN[a.cta]} /></button>
                   </div>
                 </div>
               ))}

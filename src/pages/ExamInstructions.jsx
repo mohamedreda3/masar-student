@@ -116,6 +116,7 @@ export default function ExamInstructions({ unitId }) {
                 {s.title_en && <div style={{ fontSize: 10.5, color: 'var(--mute)' }}>{s.title_en}</div>}
                 {s.description && <div style={{ fontSize: 12.5, color: 'var(--ink2)', marginTop: 8, lineHeight: 1.7 }}>{s.description}</div>}
                 <div style={{ fontSize: 11.5, color: 'var(--mute)', marginTop: 6 }}>{s.questions_count} أسئلة{s.answered_count ? ` · أجبت ${s.answered_count}` : ''}</div>
+                {s.duration_minutes > 0 && <div style={{ fontSize: 11.5, color: 'var(--mute)', marginTop: 4 }}>⏱ {s.duration_minutes} دقيقة | {s.duration_minutes} min</div>}
                 <div className="bar thin" style={{ marginTop: 12 }}>
                   <i style={{ width: pct + '%', background: Lk.color }} />
                 </div>
@@ -170,7 +171,11 @@ export default function ExamInstructions({ unitId }) {
               {D.next_section && canAnswer
                 ? <button className="btn btn-primary" onClick={() => open(D.next_section)} style={{ fontSize: 17, padding: '15px 44px' }}>{startLabel}</button>
                 : allDone && <div style={{ fontWeight: 900, color: 'var(--green-deep)' }}>✓ أكملت كل أقسام الاختبار</div>}
-              {est && (
+              {X.duration_minutes > 0 ? (
+                <div style={{ fontSize: 12, color: 'var(--mute)', marginTop: 10 }}>
+                  ⏱ المدة: {X.duration_minutes} دقيقة | {X.duration_minutes} min
+                </div>
+              ) : est && (
                 <div style={{ fontSize: 12, color: 'var(--mute)', marginTop: 10 }}>
                   ⏱ المدة التقريبية: {est} دقيقة · Estimated time: {est} minutes
                 </div>
