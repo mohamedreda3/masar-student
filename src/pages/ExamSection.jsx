@@ -129,7 +129,7 @@ export default function ExamSection({ unitId, sectionId }) {
   const res = result || (S.status === 'completed' && S.score != null ? { score: S.score, max_score: S.max_score, pending_review: S.pending_review } : null);
 
   return (
-    <div className="page" style={{ background: 'var(--wash)' }}>
+    <div className="page exam-sec" style={{ background: 'var(--wash)' }}>
       <FocusBar title={`${X?.exam?.title || 'اختبار الوحدة الختامي'} — ${S.title}`} unitId={unitId} onLeave={flush} />
       <div className="container" style={{ maxWidth: 1060 }}>
         {/* شريط الأقسام */}
@@ -175,9 +175,9 @@ export default function ExamSection({ unitId, sectionId }) {
           {qs.map((q, qi) => {
             const v = verdict(q);
             return (
-              <div key={q.id} style={{ borderTop: qi ? '1px dashed var(--line)' : 0, paddingTop: qi ? 22 : 6, marginTop: qi ? 22 : 0 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, justifyContent: 'space-between' }}>
-                  <span style={{ fontSize: 12.5, fontWeight: 800, color: 'var(--mute)' }}>السؤال {qi + 1} · {q.points} درجة</span>
+              <div key={q.id} className={'exam-q' + (v === true ? ' ok' : v === false ? ' no' : '')}>
+                <div className="exam-q-head">
+                  <span className="exam-q-num"><b>{qi + 1}</b> السؤال {qi + 1} من {qs.length} · {q.points} {q.points == 1 ? 'درجة' : 'درجات'}</span>
                   <span style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                     {v === true && <span style={{ color: 'var(--green-deep)', fontWeight: 900 }}>✓ صحيحة</span>}
                     {v === false && <span style={{ color: 'var(--danger)', fontWeight: 900 }}>✗ خاطئة</span>}

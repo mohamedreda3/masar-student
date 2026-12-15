@@ -4711,3 +4711,25 @@ a.jr-card:hover { transform:translateY(-2px); box-shadow:0 8px 20px rgba(15,58,1
 .top-mini .tm { line-height: 1.15; padding: 4px 10px; }
 .top-mini .tm .tm-l { font-size: 9px; opacity: .9; text-align: center; }
 .top-mini .tm .tm-l small { display: block; font-size: 8px; opacity: .8; }
+
+
+/* ===== اختبار الوحدة — صفحة القسم (exam-sec): كل سؤال بطاقة، صور أصغر، خيارات متوازنة ===== */
+.exam-sec .activity-card { background: transparent; box-shadow: none; border: 0; padding: 0; }
+.exam-sec .exam-q { background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 18px 20px 20px; margin-top: 16px; box-shadow: 0 2px 10px rgba(15, 40, 30, .04); }
+.exam-sec .exam-q.ok { border-color: color-mix(in srgb, var(--green) 45%, transparent); }
+.exam-sec .exam-q.no { border-color: color-mix(in srgb, var(--danger) 40%, transparent); }
+.exam-sec .exam-q-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.exam-sec .exam-q-num { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 800; color: var(--mute); }
+.exam-sec .exam-q-num b { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; background: var(--brand); color: #fff; font-size: 13px; }
+/* صورة السؤال (مثل سماعة الاستماع) صغيرة بدل صندوق كبير */
+.exam-sec .q-img { max-width: 150px !important; max-height: 110px; margin: 4px auto 10px !important; border-radius: 14px; }
+.exam-sec .q-img img { max-height: 110px; object-fit: contain; }
+/* خيارات الصور: شبكة متوازنة بعرض ثابت — لا خيار وحيد بعرض نصف الصفحة */
+.exam-sec .options.pics { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(140px, 190px)); justify-content: center; gap: 14px; }
+.exam-sec .options.pics .option { padding: 8px; border-radius: 16px; }
+.exam-sec .options.pics .opt-pic { max-height: 170px; }
+.exam-sec .options:not(.pics) { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+@media (max-width: 560px) {
+  .exam-sec .exam-q { padding: 14px 12px 16px; border-radius: 16px; }
+  .exam-sec .options.pics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+}
