@@ -25,19 +25,19 @@ const MODES = {
     tabs: [{ key: 'library', ar: 'كل أنشطة الدروس', en: 'All lesson activities' }, { key: 'teacher', ar: 'أنشطة المعلم', en: "Teacher's" }],
     load: () => api.assignments({ kind: 'work', type: 'activity' }),
     match: (t) => t.type === 'activity',
-    title: 'أنشطتي', en: 'My Activities', tag: 'كل أنشطة دروسك، والأنشطة التي يكلّفك بها معلمك.', tagEn: 'All your lesson activities, and the ones your teacher assigns you.',
+    title: 'أنشطتي', en: 'My Activities', tag: 'كل أنشطة دروسك، والأنشطة التي يكلّفك بها معلمك.',
     sec: 'أنشطة المعلم', secEn: "Teacher's Activities",
     empty: 'لا توجد أنشطة من معلمك الآن', emptyEn: 'No activities from your teacher',
-    other: { to: '/assignments', label: 'تقييماتي وأنشطتي', en: 'My Assessments & Tasks' },
+    other: { to: '/assignments', label: '📝 تقييماتي وأنشطتي' },
     footer: ['كل نشاط تنجزه خطوة أقرب نحو إتقان العربية – واصل التقدّم', 'Every activity you complete brings you closer to mastering Arabic!'],
   },
   assignments: {
     tabs: [{ key: 'work', ar: 'أنشطتي', en: 'My Tasks' }, { key: 'exams', ar: 'تقييماتي', en: 'My Assessments' }],
     match: (t) => t.type !== 'activity',   // واجبات + اختبارات (exam / unit_exam / is_exam)
-    title: 'تقييماتي وأنشطتي', en: 'My Assessments & Tasks', tag: 'المهام والاختبارات التي كلّفك بها معلمك.', tagEn: 'Tasks and exams your teacher assigned you.',
+    title: 'تقييماتي وأنشطتي', en: 'My Assessments & Tasks', tag: 'المهام والاختبارات التي كلّفك بها معلمك.',
     sec: 'مهام واختبارات المعلم', secEn: 'Tasks & Exams',
     empty: 'لا توجد مهام أو اختبارات الآن', emptyEn: 'No tasks or exams right now',
-    other: { to: '/activities', label: 'أنشطتي', en: 'My Activities' },
+    other: { to: '/activities', label: '✏️ أنشطتي' },
     footer: ['التزامك بمهامك واختباراتك يصنع تقدّمك – أنت تستطيع', 'Keeping up with tasks and exams builds your progress!'],
   },
 };
@@ -86,11 +86,11 @@ function PageHead({ M }) {
     <div className="container page-head">
       <div>
         <h1>{M.title}</h1>
-        <div className="en" data-tr-en>{M.en}</div>
+        <div className="en">{M.en}</div>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
-        <span className="tag">{M.tag}<small className="tag-en" data-tr-en>{M.tagEn}</small></span>
-        <Link to={M.other.to} className="btn btn-ghost btn-col" style={{ padding: '9px 20px' }}><span>{M.other.label}</span><span className="sub" data-tr-en>{M.other.en}</span></Link>
+        <span className="tag">{M.tag}</span>
+        <Link to={M.other.to} className="btn btn-ghost" style={{ padding: '9px 20px', fontSize: 13.5 }}>{M.other.label}</Link>
       </div>
     </div>
   );
@@ -128,7 +128,7 @@ export default function Activities({ mode = 'activities' }) {
           {M.tabs.map(t => (
             <button key={t.key} className="btn btn-ghost" onClick={() => setTab(t.key)}
               style={{ padding: '9px 22px', fontSize: 14.5, ...(tab === t.key ? { background: 'var(--brand)', color: '#fff', borderColor: 'var(--brand)' } : {}) }}>
-              <span className="bi-btn">{t.ar}<small data-tr-en>{t.en}</small></span>
+              {t.ar} <span style={{ fontSize: 10.5, opacity: 0.8 }}>· {t.en}</span>
             </button>
           ))}
         </div>
@@ -136,7 +136,7 @@ export default function Activities({ mode = 'activities' }) {
           <div className="filters">
             {statuses.map(f => (
               <button key={f.key} className={'filter' + (filter === f.key ? ' active' : '')} onClick={() => setFilter(f.key)}>
-                <span>{f.label} ({f.key === 'all' ? all.length : all.filter(a => a.status === f.key).length})<span className="en" data-tr-en>{f.label_en}</span></span>
+                <span>{f.label} ({f.key === 'all' ? all.length : all.filter(a => a.status === f.key).length})<span className="en">{f.label_en}</span></span>
               </button>
             ))}
           </div>

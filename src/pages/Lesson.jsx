@@ -16,7 +16,6 @@ import ActivityLibrary from './ActivityLibrary.jsx';
 import { StoryCard } from './Library.jsx';
 import { embedUrl } from './Unit.jsx';
 import { MAP_THEMES, THEME_KEY } from './Path.jsx';
-import { Icon, splitArEn } from '../icons.jsx';
 import QuestionBody, { isAnswered } from '../QuestionBody.jsx';
 
 /* صفحة الدرس (المحتوى الدراسي) — GET /path/lessons/:id/page
@@ -40,21 +39,23 @@ const gotoStep = (k) => window.dispatchEvent(new CustomEvent('lp-goto', { detail
 const lessonPct = (P) => { const st = P?.journey || []; return st.length ? Math.round(st.filter(a => a.status === 'completed').length / st.length * 100) : 0; };
 /* شريط الجلسة المركّز — بلا نقاط ولا شارات (قاعدة العميل: لا مشتتات داخل التمرين) */
 function FocusBar({ P }) {
-  const u = splitArEn(P?.unit?.title);
-  const l = splitArEn(P?.lesson?.name);
   return (
-    <div className="focus-bar thin-bar">
+    <div className="focus-bar">
       <div className="container in">
-        {/* سطر واحد صغير: «الوحدة ‹ الجزء» + الخروج (نقطة 4) */}
-        <div className="fb-crumb">{u.ar}{l.ar && <> <span aria-hidden="true">‹</span> {l.ar}</>}</div>
-        <Link to={P?.unit?.id ? '/unit?id=' + P.unit.id : '/path'} className="focus-exit"><Icon n="logout" size={16} /> خروج <small data-tr-en>Exit</small></Link>
+        <Logo h={50} />
+        {/* الشريط للخروج والتقدّم فقط — عنوان الدرس يظهر مرة واحدة في الهيرو */}
+        <div className="title fb-prog" title="تقدمك في الدرس">
+          <div className="bar thin"><i style={{ width: lessonPct(P) + '%' }} /></div>
+          <div className="e"><span dir="ltr">{lessonPct(P)}%</span> تقدمك · Progress</div>
+        </div>
+        <Link to={P?.unit?.id ? '/unit?id=' + P.unit.id : '/path'} className="focus-exit">خروج من الدرس ⎋</Link>
       </div>
     </div>
   );
 }
 
 /* محطات الدرس — خريطة مغامرة بنفس ثيمات صفحة المسار (الصحراء / الكنز / المدينة) */
-const TYPE_ICON = { flashcard: 'layers', game: 'puzzle', pronunciation: 'mic', exercise: 'pen', quiz: 'quiz', story: 'book', video: 'video' };
+const TYPE_ICON = { flashcard: '🃏', game: '🧩', pronunciation: '🎤', exercise: '✏️', quiz: '📝', story: '📖', video: '🎬' };
 const TYPE_TINT = { flashcard: '#fde68a', game: '#ddd6fe', pronunciation: '#fbcfe8', exercise: '#bfdbfe', quiz: '#bbf7d0' };
 function JourneyRoad({ P }) {
   const [allStops, setAllStops] = useState(false);
@@ -71,7 +72,7 @@ function JourneyRoad({ P }) {
   const here = steps.findIndex(s => s.status !== 'done' && !s.locked);   // الطالب يقف عند أول محطة لم تكتمل
   return (
     <div className={'card map-card lp-map-card map-theme-' + theme.key + (P.unit?.map_background ? ' has-bg' : '')} style={P.unit?.map_background ? { '--map-bg': `url("${P.unit?.map_background}")` } : undefined}>
-      {false && <div className="map-themes" role="radiogroup" aria-label="شكل الخريطة">
+      {!P.unit?.map_background && <div className="map-themes" role="radiogroup" aria-label="شكل الخريطة">
         {MAP_THEMES.map(t => (
           <button key={t.key} type="button" role="radio" aria-checked={t.key === theme.key} className={'map-theme-btn' + (t.key === theme.key ? ' on' : '')} onClick={() => pickTheme(t.key)}>
             <span>{t.ico}</span> {t.ar}
@@ -81,7 +82,7 @@ function JourneyRoad({ P }) {
       {!P.unit?.map_background && theme.deco.map((d, i) => <span key={i} className={'map-deco d' + i} aria-hidden="true">{d}</span>)}
       <div className="jr-head">
         <div className="jr-title">
-          <b><Icon n="puzzle" size={20} /> أنشطة وألعاب إضافية <small data-tr-en>Extra activities and games</small> <em className="lp-extra-tag">إثرائي</em></b>
+          <b>🧩 أنشطة وألعاب إضافية <em className="lp-extra-tag">إثرائي</em></b>
           <small>بعد إنهاء خطوات الدرس الأساسية، العب وتدرّب أكثر <span dir="ltr">· Extra activities</span></small>
         </div>
         <div className="jr-progress">
@@ -100,7 +101,7 @@ function JourneyRoad({ P }) {
           const body = (
             <>
               <span className="jr-n">{s.status === 'done' ? '✓' : s.n}</span>
-              <span className="jr-ic" style={{ background: TYPE_TINT[s.type] || '#e0f2fe' }}><Icon n={TYPE_ICON[s.type] || 'star'} size={20} /></span>
+              <span className="jr-ic" style={{ background: TYPE_TINT[s.type] || '#e0f2fe' }}>{TYPE_ICON[s.type] || '⭐'}</span>
               <span className="jr-tx"><b title={s.ar}>{s.ar}</b><small><span className="jr-chip">{chip}</span>{s.en}</small></span>
             </>
           );
@@ -123,20 +124,20 @@ function JourneyRoad({ P }) {
 function ToolsPanel({ P }) {
   const H = P.helpers || {};
   const kinds = [
-    H.vocabulary?.length > 0 && { k: 'vocab', ico: 'layers', t: 'المفردات', e: 'Vocabulary', n: H.vocabulary.length },
-    H.phrases?.length > 0 && { k: 'phrases', ico: 'chat', t: 'العبارات', e: 'Phrases', n: H.phrases.length },
-    H.pronunciation?.length > 0 && { k: 'pron', ico: 'mic', t: 'النطق', e: 'Pronunciation', n: H.pronunciation.length },
-    H.grammar && { k: 'grammar', ico: 'ruler', t: 'القاعدة', e: 'Grammar' },
-    P.learning_outcomes?.length > 0 && { k: 'outcomes', ico: 'target', t: 'ماذا ستتعلم؟', e: 'What you will learn' },
+    H.vocabulary?.length > 0 && { k: 'vocab', ico: '🃏', t: 'المفردات', n: H.vocabulary.length },
+    H.phrases?.length > 0 && { k: 'phrases', ico: '💬', t: 'العبارات', n: H.phrases.length },
+    H.pronunciation?.length > 0 && { k: 'pron', ico: '🎤', t: 'النطق', n: H.pronunciation.length },
+    H.grammar && { k: 'grammar', ico: '📐', t: 'القاعدة' },
+    P.learning_outcomes?.length > 0 && { k: 'outcomes', ico: '🎯', t: 'ماذا ستتعلم؟' },
   ].filter(Boolean);
   const [k, setK] = useState(kinds[0]?.k);
   return (
     <div className="lp-panel lp-tools">
-      <div className="lp-bag-head"><span className="lp-bag"><Icon n="bag" size={24} /></span><div><b>حقيبة أدواتك <small data-tr-en className="sec-en">My toolkit</small></b><small>كل ما تحتاجه لهذا الدرس في مكان واحد</small></div></div>
+      <div className="lp-bag-head"><span className="lp-bag">🎒</span><div><b>حقيبة أدواتك</b><small>كل ما تحتاجه لهذا الدرس في مكان واحد</small></div></div>
       <div className="lp-subtabs">
         {kinds.map(x => (
           <button key={x.k} className={'lp-subtab' + (k === x.k ? ' on' : '')} onClick={() => { clickSound(); setK(x.k); }}>
-            <Icon n={x.ico} size={18} />{x.t}{x.e && <small data-tr-en className="sub-en">{x.e}</small>}{x.n ? <em>{x.n}</em> : null}
+            <span>{x.ico}</span>{x.t}{x.n ? <em>{x.n}</em> : null}
           </button>
         ))}
       </div>
@@ -165,18 +166,17 @@ function LessonHero({ P, finished }) {
     <section className="lp-hero">
       <div className="lp-hero-bg" aria-hidden="true"><i /><i /><i /></div>
       <div className="lp-hero-main">
-        {(() => { const t = splitArEn(P.lesson.name || P.passage?.title); const en = P.lesson.name_en || t.en; return <>
-          <h1>{t.ar}</h1>
-          {en && <div className="lp-hero-en" dir="ltr" data-tr-en>{en}</div>}
-        </>; })()}
+        <div className="lp-hero-badge">{P.unit?.title}</div>
+        <h1>{P.lesson.name || P.passage?.title}</h1>
+        {(P.lesson.name_en || P.passage?.title_en) && <div className="lp-hero-en">{P.lesson.name_en || P.passage?.title_en}</div>}
         {desc.ar && <p className="lp-hero-desc">{desc.ar}</p>}
-        {descEn && <p className="lp-hero-desc-en" dir="ltr" data-tr-en>{descEn}</p>}
+        {descEn && <p className="lp-hero-desc-en" dir="ltr">{descEn}</p>}
         {/* كل بطاقة تنقل إلى جزئها في الدرس */}
         <div className="lp-hero-chips">
-          {P.videos?.length > 0 && hasWatch && <button type="button" onClick={() => gotoStep('watch')}><Icon n="video" size={18} /> {P.videos.length} فيديو <small data-tr-en>Video</small></button>}
-          {P.task?.questions?.length > 0 && <button type="button" onClick={() => gotoStep('practice')}><Icon n="pen" size={18} /> {P.task.questions.length} سؤال <small data-tr-en>Questions</small></button>}
-          {steps.length > 0 && <button type="button" onClick={() => gotoStep('play')}><Icon n="puzzle" size={18} /> {steps.length} أنشطة إضافية <small data-tr-en>Extra activities</small></button>}
-          {P.stories?.length > 0 && <button type="button" onClick={() => gotoStep('stories')}><Icon n="book" size={18} /> {P.stories.length} قصة <small data-tr-en>Stories</small></button>}
+          {P.videos?.length > 0 && hasWatch && <button type="button" onClick={() => gotoStep('watch')}>🎬 {P.videos.length} فيديو <small data-tr-en>Video</small></button>}
+          {P.task?.questions?.length > 0 && <button type="button" onClick={() => gotoStep('practice')}>✍️ {P.task.questions.length} سؤال <small data-tr-en>Questions</small></button>}
+          {steps.length > 0 && <button type="button" onClick={() => gotoStep('play')}>🧩 {steps.length} أنشطة إضافية <small data-tr-en>Extra activities</small></button>}
+          {P.stories?.length > 0 && <button type="button" onClick={() => gotoStep('stories')}>📚 {P.stories.length} قصة <small data-tr-en>Stories</small></button>}
         </div>
         <div className="lp-hero-ctas">
           {showNextPart && (
@@ -189,7 +189,7 @@ function LessonHero({ P, finished }) {
           </button>
           {nextAct && (
             <button className="lp-cta ghost" onClick={() => { clickSound(); nav(activityLink(P.lesson.id, nextAct.activity_id)); }}>
-              <Icon n="puzzle" size={18} /> نشاط إضافي: {nextAct.title || nextAct.type_label} <small data-tr-en>Extra activity</small>
+              🧩 نشاط إضافي: {nextAct.title || nextAct.type_label}
             </button>
           )}
         </div>
@@ -197,7 +197,7 @@ function LessonHero({ P, finished }) {
       <div className="lp-hero-side">
         {img
           ? <button type="button" className="lp-hero-img zoomable" title="اضغط لتكبير الصورة" onClick={() => openFile({ url: img, name: P.lesson.name || 'صورة الدرس', file_type: 'image' })}><img src={img} alt="" /></button>
-          : <div className="lp-hero-img ph"><Icon n="book" size={56} /></div>}
+          : <div className="lp-hero-img ph">📘</div>}
         <div className="lp-ring" title="تقدمك في الدرس">
           <svg viewBox="0 0 80 80"><circle cx="40" cy="40" r={R} className="bg" /><circle cx="40" cy="40" r={R} className="fg" strokeDasharray={C} strokeDashoffset={C - (C * pct) / 100} /></svg>
           <div><b>{pct}%</b><small>تقدمك</small></div>
@@ -332,7 +332,7 @@ function Outcomes({ list, bare }) {
   const shown = all ? g.items : g.items.slice(0, OUTCOMES_PER_SKILL);
   return (
     <div className={'lp-outcomes' + (bare ? ' bare' : '')}>
-      <div className="lp-outcomes-head"><img src="/img/target2.png" alt="" /><div><b>ماذا ستتعلم؟</b><small data-tr-en>Learning Outcomes</small></div></div>
+      <div className="lp-outcomes-head"><img src="/img/target2.png" alt="" /><div><b>ماذا ستتعلم؟</b><small>Learning Outcomes</small></div></div>
       <SkillTabs groups={groups} cur={g.id} setCur={(id) => { setCur(id); setAll(false); }} />
       <ul>{shown.map(o => (
         <li key={o.id}>
@@ -347,9 +347,9 @@ function Outcomes({ list, bare }) {
 
 /* فيديوهات الدرس مقسّمة: القراءة / النحو / أخرى */
 const VIDEO_GROUPS = [
-  { k: 'reading', ico: 'book', t: 'فيديو القراءة', e: 'Reading' },
-  { k: 'grammar', ico: 'ruler', t: 'فيديو النحو', e: 'Grammar' },
-  { k: null, ico: 'video', t: 'فيديوهات الدرس', e: 'Lesson videos' },
+  { k: 'reading', ico: '📖', t: 'فيديو القراءة', e: 'Reading' },
+  { k: 'grammar', ico: '📐', t: 'فيديو النحو', e: 'Grammar' },
+  { k: null, ico: '🎬', t: 'فيديوهات الدرس', e: 'Lesson videos' },
 ];
 function WatchPanel({ videos, poster, pics = [], next = [], onPick }) {
   const groups = VIDEO_GROUPS.map(g => ({ ...g, list: videos.filter(v => (v.category || null) === g.k) })).filter(g => g.list.length);
@@ -359,13 +359,13 @@ function WatchPanel({ videos, poster, pics = [], next = [], onPick }) {
       <div className="lp-watch-main">
         {groups.map(g => (
           <section key={g.k || 'other'} className="lp-vsec">
-            {titled && <div className="lp-vsec-head"><Icon n={g.ico} size={20} /><b>{g.t}</b><small>{g.e}</small></div>}
+            {titled && <div className="lp-vsec-head"><span>{g.ico}</span><b>{g.t}</b><small>{g.e}</small></div>}
             {g.list.map(v => <LessonVideo key={v.id} v={v} poster={v.poster || poster} />)}
           </section>
         ))}
         {pics.length > 0 && (
           <section className="lp-vsec">
-            <div className="lp-vsec-head"><Icon n="image" size={20} /><b>صور الدرس</b><small>Lesson pictures</small></div>
+            <div className="lp-vsec-head"><span>🖼️</span><b>صور الدرس</b><small>Lesson pictures</small></div>
             <div className="lp-pics">
               {pics.map(g => (
                 <figure key={g.id} className="lp-pic">
@@ -379,12 +379,12 @@ function WatchPanel({ videos, poster, pics = [], next = [], onPick }) {
       </div>
       {next.length > 0 && (
         <aside className="lp-watch-side">
-          <div className="hd"><span><Icon n="compass" size={20} /></span><div><b>بعد المشاهدة</b><small>أكمل رحلة الدرس</small><small data-tr-en>After watching</small></div></div>
+          <div className="hd"><span>🧭</span><div><b>بعد المشاهدة</b><small>أكمل رحلة الدرس</small></div></div>
           <ol>
             {next.map((t, i) => (
               <li key={t.k}><button onClick={() => onPick(t.k)}>
-                <span className="n">{i + 1}</span><span className="ic"><Icon n={t.ico} size={18} /></span>
-                <span className="tx"><b>{t.t}</b><small data-tr-en>{t.e}</small></span>
+                <span className="n">{i + 1}</span><span className="ic">{t.ico}</span>
+                <span className="tx"><b>{t.t}</b><small>{t.e}</small></span>
                 {t.n ? <em>{t.n}</em> : null}<span className="go">←</span>
               </button></li>
             ))}
@@ -1043,16 +1043,16 @@ function LessonBody({ P, onDone, finished }) {
   const hasTools = (H.phrases?.length || 0) + (H.vocabulary?.length || 0) + (H.pronunciation?.length || 0) > 0 || !!H.grammar || P.learning_outcomes?.length > 0;
   // الخطوات المرقّمة: 1 شاهد · 2 اقرأ واستمع · 3 تدرّب · 4 العب
   const steps = [
-    (P.videos?.length > 0 || showPics(P)) && { k: 'watch', ico: 'video', t: 'شاهد', e: 'Watch', n: P.videos?.length || lessonPics(P).length },
-    (pass?.paragraphs?.length > 0 || pass?.audio) && { k: 'read', ico: 'book', t: 'اقرأ واستمع', e: 'Read and listen' },
-    (practiceN > 0 || P.self_check?.items?.length > 0) && { k: 'practice', ico: 'pen', t: 'تدرّب', e: 'Practise', n: practiceN },
+    (P.videos?.length > 0 || showPics(P)) && { k: 'watch', ico: '🎬', t: 'شاهد', e: 'Watch', n: P.videos?.length || lessonPics(P).length },
+    (pass?.paragraphs?.length > 0 || pass?.audio) && { k: 'read', ico: '📖', t: 'اقرأ واستمع', e: 'Read and listen' },
+    (practiceN > 0 || P.self_check?.items?.length > 0) && { k: 'practice', ico: '✍️', t: 'تدرّب', e: 'Practise', n: practiceN },
     // «الاختبار القصير | Quiz»: خطوة مستقلة بعد أسئلة الجزء (أسئلة «سؤال اختبار قصير» في الإدارة)
-    quizN > 0 && { k: 'quiz', ico: 'quiz', t: 'الاختبار القصير', e: 'Quiz', n: quizN },
-    P.journey?.length > 0 && { k: 'play', ico: 'puzzle', t: 'العب', e: 'Play', n: P.journey.length },
+    quizN > 0 && { k: 'quiz', ico: '📝', t: 'الاختبار القصير', e: 'Quiz', n: quizN },
+    P.journey?.length > 0 && { k: 'play', ico: '🧩', t: 'العب', e: 'Play', n: P.journey.length },
   ].filter(Boolean).map((t, i) => ({ ...t, step: i + 1 }));
   const extras = [
-    hasTools && { k: 'tools', ico: 'bag', t: 'أدواتي', e: 'My Toolkit' },
-    P.stories?.length > 0 && { k: 'stories', ico: 'book', t: 'قصص', e: 'Stories', n: P.stories.length },
+    hasTools && { k: 'tools', ico: '🧰', t: 'أدواتي', e: 'My Toolkit' },
+    P.stories?.length > 0 && { k: 'stories', ico: '📚', t: 'قصص', e: 'Stories', n: P.stories.length },
   ].filter(Boolean);
   const tabs = [...steps, ...extras];
   const [tab, setTab] = useState(() => (sp.get('quiz') && quizN ? 'quiz' : tabs[0]?.k));
@@ -1090,7 +1090,7 @@ function LessonBody({ P, onDone, finished }) {
   const part = P.part?.total > 0 ? P.part : null;
   const stepTab = (t) => (
     <button key={t.k} className={'lp-tab' + (t.step ? ' step' : ' extra') + (tab === t.k ? ' on' : '')} onClick={() => pick(t.k)}>
-      {t.step ? <span className="lp-step-n">{t.step}</span> : <span className="i"><Icon n={t.ico} size={20} /></span>}
+      {t.step ? <span className="lp-step-n">{t.step}</span> : <span className="i">{t.ico}</span>}
       <span className="tx"><b>{t.t}</b><small>{t.e}</small></span>
       {t.n > 0 && <span className="c">{t.n}</span>}
     </button>
@@ -1098,8 +1098,8 @@ function LessonBody({ P, onDone, finished }) {
   return (
     <>
       <div className="lp-core-head" id="lesson-core">
-        <span className="ic"><Icon n="book" size={22} /></span>
-        <div><b>خطوات الدرس الأساسية</b><small data-tr-en className="sec-en">Main lesson steps</small><small>{steps.map(s => `${s.step} ${s.t}`).join(' ← ') || 'ابدأ من هنا'}</small></div>
+        <span className="ic">📘</span>
+        <div><b>خطوات الدرس الأساسية</b><small>{steps.map(s => `${s.step} ${s.t}`).join(' ← ') || 'ابدأ من هنا'}</small></div>
         {part ? <em className="lp-part-ind">الجزء {part.number} من {part.total} <small dir="ltr">Part {part.number} of {part.total}</small></em> : <em>أساسي</em>}
       </div>
       <div className="lp-tabs" ref={barRef}>
@@ -1147,6 +1147,7 @@ export default function Lesson() {
       <TrTip />
       <FocusBar P={P} />
       <div className="container">
+        {P && <Crumbs items={[{ label: 'مساري', to: '/path' }, { label: P.unit?.title, to: P.unit?.id ? '/unit?id=' + P.unit.id : '/path' }]} />}
         {/* صفحة الدرس مقفلة في المسار (403) → نعرض أنشطة الدرس من مكتبة المنصة (لا تُقفل) بدل رسالة القفل */}
         {error && error.status === 403 && (
           <div style={{ marginTop: 26 }}>

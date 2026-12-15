@@ -3,7 +3,6 @@ import { Link, NavLink, useLocation } from 'react-router-dom';
 import { nav } from './data.js';
 import { useHome } from './api/useApi.js';
 import { logout } from './api/client.js';
-import { Icon } from './icons.jsx';
 
 /* شعار «مسار العربية» الرسمي — SVG العميل داخل لوحة بيضاء */
 export function Logo({ h = 60 }) {
@@ -24,28 +23,28 @@ export function TopBar() {
     <header className="topbar">
       <div className="container topbar-in">
         <Logo />
-        <button className="nav-toggle" onClick={() => setOpen(o => !o)} aria-label="القائمة — Menu"><Icon n="more" /><span className="nt-l">القائمة<small data-tr-en>Menu</small></span></button>
+        <button className="nav-toggle" onClick={() => setOpen(o => !o)} aria-label="القائمة">☰</button>
         <nav className={'nav' + (open ? ' open' : '')} onClick={() => setOpen(false)}>
           {nav.map(item => (
             <NavLink key={item.to} to={item.to} end={item.to === "/"}
               className={({ isActive }) => 'nav-item' + (isActive ? ' active' : '')}> 
-              <span className="ico" aria-hidden="true"><Icon n={item.ico} size={20} /></span>
+              <span className="ico" aria-hidden="true">{item.ico}</span>
               <span className="ar">{item.ar}</span>
-              <span className="en" data-tr-en>{item.en}</span>
+              <span className="en">{item.en}</span>
             </NavLink>
           ))}
         </nav>
         <div className="top-user">
           {/* ملخص سريع ظاهر في كل الصفحات (الشريط الكامل في الرئيسية فقط) */}
           {pathname !== '/' && <div className="top-mini">
-            <Link to="/notifications" title="التنبيهات" className="tm"><Icon n="bell" size={18} /><b>{st.notifications_count ?? 0}</b><span className="tm-l">التنبيهات<small data-tr-en>Alerts</small></span>{(st.notifications_count ?? 0) > 0 && <i className="tm-dot" />}</Link>
-            <Link to="/challenges" title="أيام متتالية" className="tm"><Icon n="flame" size={18} /><b>{st.streak_days ?? 0}</b><span className="tm-l">أيام متتالية<small data-tr-en>Streak</small></span></Link>
-            <Link to="/badges" title="النقاط" className="tm"><Icon n="star" size={18} /><b>{(st.points ?? 0).toLocaleString('en')}</b><span className="tm-l">النقاط<small data-tr-en>Points</small></span></Link>
+            <Link to="/notifications" title="التنبيهات" className="tm"><span>🔔</span><b>{st.notifications_count ?? 0}</b><span className="tm-l">التنبيهات<small>Alerts</small></span>{(st.notifications_count ?? 0) > 0 && <i className="tm-dot" />}</Link>
+            <Link to="/challenges" title="أيام متتالية" className="tm"><span>🔥</span><b>{st.streak_days ?? 0}</b><span className="tm-l">أيام متتالية<small>Streak</small></span></Link>
+            <Link to="/badges" title="النقاط" className="tm"><span>⭐</span><b>{(st.points ?? 0).toLocaleString('en')}</b><span className="tm-l">النقاط<small>Points</small></span></Link>
           </div>}
-          <button className="top-exit" title="تسجيل الخروج — Log out" onClick={logout}><Icon n="logout" size={18} /><span className="te-l">خروج<small data-tr-en>Log out</small></span></button>
+          <button className="top-exit" title="تسجيل الخروج" onClick={logout}>⎋</button>
           <div className="top-name">
             <div className="ar">{me?.name}</div>
-            <div className="en" data-tr-en>{me?.performance_level?.label_en ? me.performance_level.label_en + ' · Student' : 'Student'}</div>
+            <div className="en">{me?.performance_level?.label_en ? me.performance_level.label_en + ' · Student' : 'Student'}</div>
           </div>
           <div className="avatar">
             <img src={me?.user_image || '/img/logo-masar.svg'} alt="" />
@@ -71,42 +70,42 @@ export function StatsBar() {
       <div className="statsbar">
         <div className="hello">
           <div className="h">مرحباً {student.first}</div>
-          <div className="e" data-tr-en>Welcome back</div>
+          <div className="e">Welcome back</div>
           <div className="q">جاهز لمتابعة رحلتك اليوم؟</div>
         </div>
         <Link to="/notifications" className="stat" title="افتح الإشعارات">
           <div className="ico">
-            <Icon n="bell" size={26} />
+            <img src="/img/bell.png" alt="" />
             <span className="badge">{student.notifications}</span>
           </div>
           <div>
             <div className="num">{student.notifications}</div>
             <div className="lab">التنبيهات</div>
-            <div className="en" data-tr-en>Notifications</div>
+            <div className="en">Notifications</div>
           </div>
         </Link>
         <Link to="/challenges" className="stat" title="تحدي الاستمرارية">
-          <div className="ico"><Icon n="flame" size={26} /></div>
+          <div className="ico"><img src="/img/flame.png" alt="" /></div>
           <div>
             <div className="num">{student.streak}</div>
             <div className="lab">أيام متتالية</div>
-            <div className="en" data-tr-en>Day Streak</div>
+            <div className="en">Day Streak</div>
           </div>
         </Link>
         <Link to="/badges" className="stat" title="متجر المكافآت">
-          <div className="ico"><Icon n="star" size={26} /></div>
+          <div className="ico"><img src="/img/points.png" alt="" /></div>
           <div>
             <div className="num">{student.points}</div>
             <div className="lab">النقاط</div>
-            <div className="en" data-tr-en>Points</div>
+            <div className="en">Points</div>
           </div>
         </Link>
         <Link to="/reports" className="stat" title="تقدمي">
-          <div className="ico"><Icon n="level" size={26} /></div>
+          <div className="ico"><img src="/img/shield.png" alt="" /></div>
           <div>
             <div className="num">{student.level}</div>
             <div className="lab">المستوى الحالي</div>
-            <div className="en" data-tr-en>Current Level</div>
+            <div className="en">Current Level</div>
           </div>
         </Link>
         <Link to="/reports" className="level-progress" title="تقدمي">
@@ -114,7 +113,7 @@ export function StatsBar() {
             <span>نحو المستوى {student.nextLevel}</span>
           </div>
           <div className="bar"><i style={{ width: student.levelPct + '%' }} /></div>
-          <div className="pct">أنجزت <span dir="ltr">{student.levelPct}%</span><span className="en" data-tr-en>{student.levelPct}% complete</span></div>
+          <div className="pct">أنجزت <span dir="ltr">{student.levelPct}%</span><span className="en">{student.levelPct}% complete</span></div>
         </Link>
       </div>
     </div>
@@ -152,14 +151,12 @@ export function Crumbs({ items }) {
   );
 }
 
-/* صور العناوين القديمة (ثلاثية الأبعاد) → أيقونة مسطّحة واحدة بلون مسار (نقطة 29) */
-const SEC_ICO = { book: 'book', target: 'target', target2: 'target', clipboard: 'tasks', flashcards: 'words', speech: 'words', flame: 'flame', medal: 'badge', star: 'star', shield: 'level', bulb: 'star', bell: 'bell', puzzle: 'games', gamepad: 'games', gamepad2: 'games', calendar: 'calendar', teacher: 'words', mic: 'words', headphones: 'play', pencil: 'activities', trophy: 'badge', points: 'star' };
 export function SecHead({ ico, ar, en, link, to, onLink }) {
   return (
     <div className="sec-head">
       <div className="sec-title">
-        {ico && <span className="ico sec-ico"><Icon n={SEC_ICO[String(ico).replace(/^.*\/|\.\w+$/g, '')] || 'star'} size={20} /></span>}
-        <span className="sec-tx"><span>{ar}</span>{en && <small className="sec-en" data-tr-en>{en}</small>}</span>
+        {ico && <img className="ico" src={ico} alt="" />}
+        <span className="sec-tx"><span>{ar}</span>{en && <small className="sec-en">{en}</small>}</span>
       </div>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 14 }}>
         {link && to && <Link className="link" to={to}>{link}</Link>}
@@ -182,5 +179,20 @@ export function Empty({ t, e, d }) {
   );
 }
 
-/* الشريط التحفيزي السفلي بالنجوم الخمس حُذف بطلب العميل (نقطة 25) — تبقى الدالة كي لا تنكسر الصفحات */
-export function FooterStrip() { return null; }
+export function FooterStrip({ ar, en }) {
+  const stars = [8, 28, 52, 71, 90];
+  return (
+    <div className="container">
+      <div className="footer-strip">
+        {stars.map((x, i) => (
+          <span key={i} className="star" style={{ insetInlineStart: x + '%', top: i % 2 ? '18%' : '62%' }}>★</span>
+        ))}
+        <img src="/img/trophy.png" alt="" />
+        <div>
+          <div className="t">{ar}</div>
+          <div className="e">{en}</div>
+        </div>
+      </div>
+    </div>
+  );
+}

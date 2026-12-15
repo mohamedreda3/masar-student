@@ -360,7 +360,7 @@ function LevelTag({ level }) {
 function ScaleLegend({ scale }) {
   if (!scale?.levels?.length) return null;
   return (
-    <div className="card" style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 14px', alignItems: 'center', fontSize: 14, fontWeight: 700, padding: '10px 14px' }}>
+    <div className="card" style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 14px', alignItems: 'center', fontSize: 12, fontWeight: 700, padding: '10px 14px' }}>
       <span>{scale.title}:</span>
       {scale.levels.map(l => <span key={l.key} style={{ color: LEVEL_COLOR[l.key] }}>● {l.label} <small style={{ color: 'var(--mute)' }}>({l.range})</small></span>)}
     </div>
@@ -400,7 +400,7 @@ function OutcomesBox({ lo, fallback }) {
           <button key={t.key} type="button" onClick={() => { clickSound(); setTab(t.key); }}
             style={{ border: '2px solid ' + (tab === t.key ? t.color : 'var(--line)'), borderRadius: 14, padding: '8px 4px', background: 'var(--surface)', cursor: 'pointer', fontWeight: 800 }}>
             <div style={{ fontSize: 22, color: t.color }}>{t.n}</div>
-            <div style={{ fontSize: 14 }}>{t.ar}</div>
+            <div style={{ fontSize: 12 }}>{t.ar}</div>
           </button>
         ))}
       </div>
@@ -452,7 +452,7 @@ function OverviewTab({ c, onPeriod }) {
         {kpis.map(k => (
           <div className="kpi" key={k.ar}>
             <div className="head">
-              <div><h4>{k.ar}</h4><div className="en" data-tr-en>{k.en}</div></div>
+              <div><h4>{k.ar}</h4><div className="en">{k.en}</div></div>
               <img src={k.ico} alt="" />
             </div>
             <div className="n">{k.n} {k.sub && <small>{k.sub}</small>}</div>
@@ -463,11 +463,11 @@ function OverviewTab({ c, onPeriod }) {
 
       <ScaleLegend scale={c.mastery_scale} />
 
-      {/* الصفحة في شاشة أو شاشتين (نقطة 24): القائمة الطويلة تُفتح عند الطلب، والمهارات بيتها «مهاراتي» */}
-      <details className="fold-card">
-        <summary><span className="sec-tx"><span>نواتج التعلم</span><small className="sec-en" data-tr-en>Learning Outcomes</small></span><em>عرض<small data-tr-en>Show</small></em></summary>
-        <OutcomesBox lo={c.learning_outcomes} fallback={c.outcomes} />
-      </details>
+      <SecHead ico="/img/bulb.png" ar="نواتج التعلم" en="Learning Outcomes" />
+      <OutcomesBox lo={c.learning_outcomes} fallback={c.outcomes} />
+
+      <SecHead ico="/img/book.png" ar="تقدّم المهارات" en="Skills Progress" />
+      <SkillRings skills={c.skills || []} />
 
       <div className="result-cols" style={{ marginTop: 26 }}>
         <div className="card">
@@ -639,14 +639,14 @@ export default function Reports() {
     <div className="page">
       <StatsBar />
       <div className="container page-head">
-        <div><h1>تقاريري</h1><div className="en" data-tr-en>My Reports</div></div>
+        <div><h1>تقاريري</h1><div className="en">My Reports</div></div>
         <div className="tag">الملف الأكاديمي والتقدم.</div>
       </div>
       <div className="container">
         <div className="filters">
           {(D?.tabs || [{ key: 'overview', label: 'نظرة عامة', label_en: 'Overview' }]).map(t => (
             <button key={t.key} className={'filter' + (tab === t.key ? ' active' : '')} onClick={() => { clickSound(); setTab(t.key); }}>
-              <span>{t.label}<span className="en" data-tr-en>{t.label_en}</span></span>
+              <span>{t.label}<span className="en">{t.label_en}</span></span>
             </button>
           ))}
         </div>
@@ -663,6 +663,29 @@ export default function Reports() {
           {sb && (
             <div className="col">
               <AccuracyDonut acc={sb.accuracy} onSkill={setAccSkill} />
+              <div className="side-card">
+                <div className="badges-head">
+                  <div><h3>أهدافي</h3><div className="en">My Goals</div></div>
+                  <button className="btn-sm" onClick={() => setTab('skills')}>عرض الكل</button>
+                </div>
+                <div style={{ marginTop: 16 }}><GoalRows goals={sb.goals || []} thin /></div>
+              </div>
+              <div className="side-card">
+                <div className="badges-head">
+                  <div><h3>شاراتي ({sb.badges_count ?? 0})</h3><div className="en">My Badges</div></div>
+                  <Link to="/badges"><button className="btn-sm">عرض الكل</button></Link>
+                </div>
+                {!sb.badges?.length && <Empty t="لا شارات بعد" e="No badges yet" />}
+                <div className="badges-grid">
+                  {(sb.badges || []).map(b => (
+                    <div className="badge-item" key={b.id ?? b.key}>
+                      <BadgeIcon b={b} size={48} />
+                      <div className="t">{b.name ?? b.title}</div>
+                      <div className="e">{b.name_en ?? b.title_en}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
               <div className="side-card">
                 <div className="badges-head"><div><h3>أحدث الأنشطة</h3><div className="en">Recent Activity</div></div></div>
                 <div style={{ marginTop: 10 }}>

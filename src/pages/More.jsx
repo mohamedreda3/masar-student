@@ -1,9 +1,6 @@
 import { Link } from 'react-router-dom';
 import { StatsBar, FooterStrip } from '../components.jsx';
 import { moreLinks } from '../data.js';
-import { Icon } from '../icons.jsx';
-
-const ICO = { '/assignments': 'tasks', '/skills': 'skills', '/badges': 'badge', '/challenges': 'games', '/support': 'book', '/support-plan': 'target', '/notifications': 'bell', '/reports?tab=portfolio': 'reports', '/calendar': 'calendar', '/feedback': 'words', '/settings': 'more', '/rubric-evaluations': 'check' };
 
 export default function More() {
   return (
@@ -12,7 +9,7 @@ export default function More() {
       <div className="container page-head">
         <div>
           <h1>المزيد</h1>
-          <div className="en" data-tr-en>More</div>
+          <div className="en">More</div>
         </div>
         <div className="tag">كل ما تحتاجه خارج رحلتك اليومية، منظّماً في مكان واحد.</div>
       </div>
@@ -21,10 +18,10 @@ export default function More() {
           {moreLinks.map(m => (
             <Link to={m.to} key={m.ar} className="more-card">
               <div className="head">
-                <div className="ico"><Icon n={ICO[m.to] || 'star'} size={26} /></div>
+                <div className="ico"><img src={m.ico} alt="" /></div>
                 <div>
                   <h3>{m.ar}</h3>
-                  <div className="en" data-tr-en>{m.en}</div>
+                  <div className="en">{m.en}</div>
                 </div>
               </div>
               <div className="d">{m.d}</div>

@@ -4978,109 +4978,7 @@ button.lp-hero-img { display: block; width: 100%; padding: 0; font: inherit; cur
 .wb-rack-wrap .wb-hint { margin: 0 0 14px; font-size: 16px; color: var(--ink, #1e293b); }
 .wb-rack-wrap .wb-hint .wb-img { width: 120px; height: 120px; }
 
-/* ==========================================================================
-   تصميم بوابة الطالب — جولة 10 ديسمبر (نقاط 4، 24–29، 33–36، 38، 39)
-   سلّم أحجام ثابت: عنوان الصفحة 28px · عنوان القسم 20px عريض · النص 16px · الإنجليزية 14px داكنة · لا شيء أصغر من 12px
-   ========================================================================== */
-:root { --fs-page: 28px; --fs-sec: 20px; --fs-body: 16px; --fs-en: 14px; --en-ink: #374151; }
-.page { font-size: var(--fs-body); }
-.mi { display: inline-block; vertical-align: middle; flex-shrink: 0; }
-
-/* عناوين الصفحات والأقسام */
-.page-head h1, .hero h1, .lp-hero h1 { font-size: var(--fs-page) !important; line-height: 1.35; font-weight: 900; }
-.sec-title, .lp-core-head b, .lp-outcomes-head b, .badges-head h3, .side-card h3, .setting-card h3 { font-size: var(--fs-sec) !important; font-weight: 900; color: var(--ink); }
-.sec-tx { display: flex; flex-direction: column; line-height: 1.3; }
-
-/* الإنجليزية: 14px داكنة وفي سطر مستقل (لا رمادي فاتح) */
-.page [data-tr-en], .topbar [data-tr-en], .focus-bar [data-tr-en],
-.page .en, .page .sec-en, .page .en-sub, .page .te, .page .e, .page .lp-hero-en, .page .lp-hero-desc-en, .page .sub {
-  font-size: var(--fs-en) !important; color: var(--en-ink); opacity: 1; font-weight: 600;
-}
-.btn-primary [data-tr-en], .btn-primary .sub, .lp-cta [data-tr-en], .filter.active .en, .al-seg .on [data-tr-en], .al-types .on [data-tr-en],
-.lp-tab.on [data-tr-en], .map-theme-btn.on [data-tr-en] { color: inherit !important; opacity: .92; }
-.bi-btn { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.25; }
-.bi-btn small, .tm-l small, .te-l small, .nt-l small, .cc-kicker small, .cc-unit small, .cc-lesson small, .cc-week small, .ch-tx small, .tag-en, .path-prog small, .year-pill small { display: block; }
-.page small, .page .lab, .page .d, .page .pct, .page .st-chip, .page .chip { font-size: max(12px, 1em); }
-.page .lab, .page .d { font-size: 14px; }
-
-/* القائمة العليا: 5 عناصر بأيقونات مسطّحة وتسميات */
-.nav-item .ico { filter: none; display: grid; place-items: center; }
-.nav-item .en { font-size: 12px !important; opacity: .9; }
-.nav-item .ar { font-size: 16px; }
-.top-mini .tm { display: inline-flex; align-items: center; gap: 6px; }
-.top-mini .tm-l { font-size: 12px; line-height: 1.2; }
-.top-mini .tm-l small { font-size: 12px !important; color: inherit; opacity: .85; }
-.top-exit { width: auto; min-width: 40px; padding: 0 12px; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; }
-.top-exit .te-l { line-height: 1.15; text-align: start; }
-.top-exit .te-l small { font-size: 12px; opacity: .9; }
-.nav-toggle { width: auto; padding: 0 12px; display: none; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; }
-.nav-toggle .nt-l { line-height: 1.15; }
-.nav-toggle .nt-l small { font-size: 12px; }
-@media (max-width: 1100px) { .nav-toggle { display: inline-flex; } }
-
-/* الشريط العلوي الكامل (الرئيسية فقط): أيقونات مسطّحة بلون مسار */
-.statsbar .stat .ico { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; background: var(--blue-soft, #eaf2fd); color: var(--brand); }
-.statsbar .stat .ico .badge { font-size: 12px; }
-.statsbar .hello .h { font-size: var(--fs-page); }
-
-/* بطاقة «تابع» الكبيرة — غلاف الوحدة الحالية */
-.cont-card { display: grid; grid-template-columns: minmax(220px, 360px) 1fr; gap: 28px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 24px; padding: 24px; margin-top: 22px; box-shadow: 0 6px 22px rgba(15,58,117,.06); }
-.cc-cover { aspect-ratio: 4/3; border-radius: 18px; overflow: hidden; background: var(--blue-soft, #eaf2fd); }
-.cc-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.cc-kicker { font-size: 14px; font-weight: 800; color: var(--brand); }
-.cc-unit { margin-top: 8px; font-size: 16px; color: var(--ink2); }
-.cc-unit b { font-weight: 800; }
-.cc-lesson { font-size: var(--fs-page); font-weight: 900; color: var(--ink); line-height: 1.35; margin: 6px 0 0; }
-.cc-lesson small { font-size: 16px; font-weight: 700; color: var(--en-ink); margin-top: 2px; }
-.cc-prog { display: flex; align-items: center; gap: 12px; margin-top: 14px; font-weight: 800; font-size: 14px; }
-.cc-prog .bar { flex: 1; height: 10px; border-radius: 99px; background: var(--line2); overflow: hidden; }
-.cc-prog .bar i { display: block; height: 100%; background: var(--brand); border-radius: inherit; }
-.cont-card .hero-actions { margin-top: 18px; display: flex; gap: 12px; flex-wrap: wrap; }
-.cc-week { margin-top: 14px; font-size: 14px; color: var(--ink2); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.cc-week small { flex-basis: 100%; }
-.home-v3 .sec-head { margin-top: 30px; }
-.ch-card { display: flex; align-items: center; gap: 18px; padding: 20px 22px; }
-.ch-ico { width: 56px; height: 56px; border-radius: 16px; background: var(--blue-soft, #eaf2fd); color: var(--brand); display: grid; place-items: center; flex-shrink: 0; }
-.ch-tx { flex: 1; min-width: 0; }
-.ch-tx b { font-size: 18px; }
-.ch-tx p { margin: 6px 0 0; font-size: 16px; color: var(--ink2); }
-@media (max-width: 760px) {
-  .cont-card { grid-template-columns: 1fr; padding: 16px; gap: 16px; }
-  .cc-lesson { font-size: 22px; }
-  .ch-card { flex-wrap: wrap; }
-  .ch-card .btn { width: 100%; }
-}
-
-/* مساري: رأس مدمج — «السنة الثالثة | Year 3 of study» بدل الرموز */
-.path-head { align-items: center; flex-wrap: wrap; gap: 16px; }
-.year-pill { background: var(--blue-soft, #eaf2fd); color: var(--brand-ink); border-radius: 14px; padding: 8px 16px; font-size: 16px; line-height: 1.3; }
-.path-prog { display: flex; align-items: center; gap: 12px; min-width: 240px; flex: 1; max-width: 420px; font-size: 14px; font-weight: 700; }
-.path-prog .bar { flex: 1; }
-
-/* صفحة الدرس: شريط أخضر رفيع بسطر واحد «الوحدة ‹ الجزء» + الخروج */
-.focus-bar.thin-bar { padding-block: 8px; }
-.thin-bar .in { justify-content: space-between; }
-.fb-crumb { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.thin-bar .focus-exit { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; padding: 6px 14px; }
-.thin-bar .focus-exit small { font-size: 12px !important; color: inherit !important; opacity: .9; }
-.lp-hero-en { display: block; }
-.lp-hero-desc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 16px; }
-.lp-hero-desc-en { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.lp-hero-badge small { display: block; font-size: 12px !important; color: inherit !important; }
-.lp-core-head small.sec-en { display: block; }
-.lp-tab .tx small { font-size: 14px !important; }
-
-/* هدوء أكثر للأعمار 11+ (نقطة 34): بلا زخارف خريطة ولا ظلال إيموجي */
-.map-deco, .map-walker { display: none !important; }
-
-/* تقاريري: القوائم الطويلة تُطوى */
-.fold-card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; margin-top: 26px; padding: 4px 18px; }
-.fold-card > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; padding: 14px 0; font-size: var(--fs-sec); font-weight: 900; }
-.fold-card > summary::-webkit-details-marker { display: none; }
-.fold-card > summary em { font-style: normal; font-size: 14px; color: var(--brand); text-align: center; line-height: 1.2; }
-.fold-card > summary em small { display: block; font-size: 12px !important; }
-.fold-card[open] > summary em { opacity: .6; }
-.tag .tag-en { font-size: 14px; color: var(--en-ink); }
+:root { --en-ink: #374151; }
 /* unit map picture with admin-placed stations (units.map_stations) — the whole picture shows, a little faded; a white card behind every station name */
 .map-card.has-bg:has(.map-placed) { background: #fff !important; }
 .map-placed { overflow-x: auto; }
@@ -5150,19 +5048,6 @@ button.lp-hero-img { display: block; width: 100%; padding: 0; font: inherit; cur
 .lp-quiz-facts span { padding:8px 14px; border-radius:12px; background:#fff; box-shadow:inset 0 0 0 1.5px #ddd6fe; font-weight:900; }
 .lp-quiz-lock { padding:10px 14px; border-radius:12px; background:#f8fafc; font-weight:800; color:var(--ink2); }
 .lp-quiz-title b small { font-weight:600; font-size:12px; color:var(--mute); margin-inline-start:6px; }
-/* الإنجليزية فوق الخلفيات الملوّنة تأخذ لون النص المحيط (أبيض) بدل الرمادي الداكن */
-.topbar [data-tr-en], .focus-bar [data-tr-en], .page .lp-hero .lp-hero-en, .page .lp-hero .lp-hero-desc-en,
-.page .lp-hero .lp-cta [data-tr-en], .page .side-card.challenge .en { color: inherit !important; opacity: .92; }
-.lp-hero .lp-hero-chips [data-tr-en] { color: var(--en-ink) !important; }
-.sec-ico { width: 36px; height: 36px; border-radius: 10px; background: var(--blue-soft, #eaf2fd); color: var(--brand); display: grid; place-items: center; }
-.top-exit { white-space: nowrap; }
-@media (max-width: 560px) {
-  .top-exit .te-l small, .nav-toggle .nt-l small { display: none; }
-  .top-exit { padding: 0 10px; }
-}
-.thin-bar .in { flex-wrap: nowrap; }
-.thin-bar .fb-crumb { flex: 1; }
-.thin-bar .focus-exit { flex-shrink: 0; }
 /* writing task linked to a genre (فنون الكتابة) */
 .wg-box { margin: 10px 0; padding: 10px 14px; border-radius: 14px; background: #eef2ff; border: 1px solid #c7d2fe; }
 .wg-box summary { cursor: pointer; font-weight: 700; }

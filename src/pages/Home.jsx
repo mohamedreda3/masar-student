@@ -9,7 +9,6 @@ import { time12, routeOf as calendarRoute } from './Calendar.jsx';
 import { clickSound, playClip } from '../sounds.js';
 import { AccuracyDonut } from './Reports.jsx';
 import { Sparkline, SPARK_VARIANT } from '../Sparkline.jsx';
-import { Icon, splitArEn } from '../icons.jsx';
 import LiveQuizEntry from '../LiveQuizEntry.jsx';
 
 /* دعم النطق — كلمة اليوم بنقحرتها ونصيحة المخرج */
@@ -103,57 +102,49 @@ function UsefulPhrases() {
   );
 }
 
-/* بطاقة «تابع» الكبيرة — غلاف الوحدة الحالية بدل الصورة الكرتونية (نقطة 34) */
 function Hero() {
   const h = useHome().home;
-  const c = h?.continue_learning;
-  const unitId = c?.unit?.id || c?.activity?.unit?.id || h?.path?.current_unit_id;
-  const lessonId = c?.lesson?.id || h?.path?.current_lesson_id;
-  const { data: U } = useApi(() => (unitId ? api.unit(unitId) : Promise.resolve(null)), [unitId]);
-  const unit = splitArEn(U?.unit?.title || U?.title || c?.unit?.title || c?.activity?.unit?.name);
-  const unitEn = U?.unit?.title_en || U?.title_en || unit.en;
-  const lesson = splitArEn(c?.lesson?.name || c?.activity?.title);
-  const cover = photoOnly(U?.unit?.image || U?.image) || photoOnly(c?.lesson?.thumbnail) || unitArt(unit.ar, null);
-  const pct = Math.round(c?.progress || 0);
-  const resume = lessonId ? '/lesson?id=' + lessonId : unitId ? '/unit?id=' + unitId : '/path';
   const wp = h?.weekly_progress || { completed_tasks: 0, total_tasks: 0, percentage: 0 };
+  const unitId = h?.continue_learning?.activity?.unit?.id;
+  const resume = unitId ? '/unit?id=' + unitId : '/path';
   return (
     <div className="container">
-      <section className="cont-card">
-        <div className="cc-cover">{cover && <img src={cover} alt="" />}</div>
-        <div className="cc-body">
-          <div className="cc-kicker">تابع من حيث توقفت<small data-tr-en>Continue where you left off</small></div>
-          {unit.ar && <div className="cc-unit"><b>{unit.ar}</b>{unitEn && <small data-tr-en>{unitEn}</small>}</div>}
-          {lesson.ar && <h2 className="cc-lesson">{lesson.ar}{lesson.en && <small data-tr-en>{lesson.en}</small>}</h2>}
-          <div className="cc-prog"><div className="bar"><i style={{ width: pct + '%' }} /></div><span dir="ltr">{pct}%</span></div>
+      <div className="hero">
+        <div className="hero-txt">
+          <span className="hero-chip">🌟 رحلة اليوم</span>
+          <h1>هيّا نُكمل رحلتك</h1>
+          <svg className="path-underline" viewBox="0 0 300 26" aria-hidden="true">
+            <path className="trail" d="M296 8 C 240 24, 190 2, 140 14 C 100 23, 60 6, 8 14" />
+            <circle className="stop" cx="245" cy="15" r="4.5" />
+            <circle className="stop" cx="140" cy="14" r="4.5" />
+            <circle className="stop" cx="70" cy="12" r="4.5" />
+            <path className="goal" d="M8 4 l2.6 5.3 5.9 .9 -4.2 4.1 1 5.8 -5.3 -2.7 -5.2 2.7 1 -5.8 -4.3 -4.1 5.9 -.9 z" />
+          </svg>
+          <div className="en-sub">Let's continue your journey</div>
+          <p>تعلّم كل يوم خطوة، واكسب النقاط والشارات مع مسار.</p>
           <div className="hero-actions">
-            <Link to={resume} className="btn btn-primary btn-col"><span>تابع الدرس</span><span className="sub" data-tr-en>Resume lesson</span></Link>
-            <Link to="/path" className="btn btn-ghost btn-col"><span>مساري</span><span className="sub" data-tr-en>My path</span></Link>
+            <Link to={resume} className="btn btn-primary btn-col">
+              <span>⏵ تابع الدرس</span>
+              <span className="sub">Resume Lesson</span>
+            </Link>
+            <Link to="/path" className="btn btn-ghost btn-col">
+              <span>رحلة اليوم</span>
+              <span className="sub">Today's Path</span>
+            </Link>
           </div>
-          <div className="cc-week"><Icon n="calendar" size={18} /> أكملت {wp.completed_tasks} من {wp.total_tasks} مهام هذا الأسبوع<small data-tr-en>{wp.completed_tasks} of {wp.total_tasks} tasks this week</small></div>
         </div>
-      </section>
-    </div>
-  );
-}
-
-/* تحدي اليوم — بيته الكامل في «التحديات والألعاب» */
-function DailyChallenge() {
-  const ch = useHome().home?.daily_challenge;
-  if (!ch) return null;
-  return (
-    <>
-      <SecHead ar="تحدي اليوم" en="Today's Challenge" link="كل التحديات" to="/challenges" />
-      <div className="card ch-card">
-        <div className="ch-ico"><Icon n="target" size={28} /></div>
-        <div className="ch-tx">
-          <b>{ch.title}</b>{ch.title_en && <small data-tr-en>{ch.title_en}</small>}
-          <p>{ch.goal}{ch.goal_en && <small data-tr-en>{ch.goal_en}</small>}</p>
-          <div className="cc-prog"><div className="bar"><i style={{ width: Math.round(ch.progress_percentage ?? 0) + '%' }} /></div><span dir="ltr">{ch.current} / {ch.target}</span></div>
+        <div className="week-card">
+          <Ring pct={Math.round(wp.percentage)} />
+          <div>
+            <div className="t1">تقدّم الأسبوع</div>
+            <div className="te">Weekly Progress</div>
+            <div className="t2">أكملت {wp.completed_tasks} مهام<br /><span style={{ fontWeight: 400, color: 'var(--mute)' }}>of {wp.total_tasks} tasks</span></div>
+            <div className="ok">✓ أنت في الطريق الصحيح</div>
+          </div>
         </div>
-        <Link to="/challenges" className="btn btn-primary btn-col"><span>{ch.status === 'completed' ? 'أكملته' : ch.status === 'in_progress' ? 'تابع التحدي' : 'ابدأ التحدي'}</span><span className="sub" data-tr-en>{ch.status === 'completed' ? 'Completed' : 'Open challenge'}</span></Link>
+        <div className="hero-img"><img src="/img/scene-play.png" alt="" /></div>
       </div>
-    </>
+    </div>
   );
 }
 
@@ -250,7 +241,7 @@ function Tasks() {
           <div className="ico" style={{ background: t.soft }}><img src={t.ico} alt="" /></div>
           <div className="body">
             <h4>{t.ar}</h4>
-            <div className="en" data-tr-en>{t.en}</div>
+            <div className="en">{t.en}</div>
             <div className="d">{t.d}</div>
           </div>
           <div className="prog">
@@ -458,19 +449,30 @@ function SideColumn() {
   );
 }
 
-/* الرئيسية خمسة أقسام فقط (نقطة 24/38): التحية · «تابع» · مهام اليوم · مفردات اليوم · تحدي اليوم.
-   المهارات في «مهاراتي»، الشارات في «الشارات»، الألعاب في «التحديات والألعاب»، الأرقام في «تقاريري». */
 export default function Home() {
   return (
-    <div className="page home-v3">
+    <div className="page">
       <StatsBar />
       <Hero />
       <div className="container">
-        <LiveQuizEntry />
-        <Tasks />
-        <DailyVocab />
-        <DailyChallenge />
+        <div className="grid-main">
+          <div className="col">
+            <LiveQuizEntry />
+            <ContinueLearning />
+            <MySkills />
+            <Tasks />
+            <DailyVocab />
+            <UsefulPhrases />
+            <Games />
+          </div>
+          <SideColumn />
+        </div>
       </div>
+      <FooterStrip
+        ar="استمر في التعلّم، فكل إنجاز اليوم يصنع مستقبلك المشرق"
+        en="Keep learning — every achievement today builds your bright future!"
+      />
     </div>
   );
 }
+

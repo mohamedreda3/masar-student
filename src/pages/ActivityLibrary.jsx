@@ -21,7 +21,6 @@ const STATUS = [
   { key: 'in_progress', ar: 'جارية', en: 'In progress' },
   { key: 'completed', ar: 'مكتملة', en: 'Completed' },
 ];
-const TYPE_EN = { exercise: 'Exercise', flashcard: 'Flashcards', flashcards: 'Flashcards', game: 'Game', pronunciation: 'Pronunciation', quiz: 'Quiz', story: 'Story', video: 'Video' };
 const CHIP = { completed: 'مكتملة', in_progress: 'جارية', not_started: 'قادمة' };
 
 /* رابط النشاط داخل المكتبة: نفس مشغّل الأنشطة، بوضع «مكتبة» (مسارات /activities) */
@@ -72,17 +71,17 @@ export default function ActivityLibrary({ lessonId }) {
         <div className="al-seg">
           {STATUS.map(f => (
             <button key={f.key} className={status === f.key ? 'on' : ''} onClick={() => { clickSound(); setStatus(f.key); }}>
-              <span className="bi-btn">{f.ar}<small data-tr-en>{f.en}</small></span> <b>{cnt[f.key] ?? '—'}</b>
+              {f.ar} <b>{cnt[f.key] ?? '—'}</b>
             </button>
           ))}
         </div>
         <div className="al-types">
-          <button className={type === '' ? 'on' : ''} onClick={() => setType('')}><span className="bi-btn">الكل<small data-tr-en>All</small></span></button>
+          <button className={type === '' ? 'on' : ''} onClick={() => setType('')}>الكل</button>
           {(D?.types || []).map(t => (
-            <button key={t.key} className={type === t.key ? 'on' : ''} style={{ '--c': (TYPE_LOOK[t.key] || {}).color }} onClick={() => { clickSound(); setType(t.key); }}><span className="bi-btn">{t.label}<small data-tr-en>{t.label_en || TYPE_EN[t.key] || ''}</small></span></button>
+            <button key={t.key} className={type === t.key ? 'on' : ''} style={{ '--c': (TYPE_LOOK[t.key] || {}).color }} onClick={() => { clickSound(); setType(t.key); }}>{t.label}</button>
           ))}
         </div>
-        <input className="al-search" dir="rtl" placeholder="ابحث عن نشاط… · Search activities" value={search} onChange={e => setSearch(e.target.value)} />
+        <input className="al-search" dir="rtl" placeholder="🔍 ابحث عن نشاط…" value={search} onChange={e => setSearch(e.target.value)} />
       </div>
 
       {error && <Empty t={error.message} e="Could not load activities" />}
